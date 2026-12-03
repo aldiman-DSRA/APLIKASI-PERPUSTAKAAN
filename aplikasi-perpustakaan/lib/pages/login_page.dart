@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_backdrop.dart';
 import '../widgets/brand_mark.dart';
+import '../services/api_service.dart';
 import '../widgets/gradient_button.dart';
 import 'dashboard_page.dart';
 import 'register_page.dart';
@@ -67,13 +68,16 @@ class _LoginPageState extends State<LoginPage> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
     setState(() => _loading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 900));
+    final result = await ApiService.login(nimNidn: _nimController.text.trim(), password: _passwordController.text);
     if (!mounted) return;
     setState(() => _loading = false);
+    if (!result.ok || result.data == null) {
+      _showMessage(result.message.isEmpty ? 'Login gagal.' : result.message);
+      return;
+    }
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
-        builder: (BuildContext context) =>
-            DashboardPage(nim: _nimController.text.trim()),
+        builder: (BuildContext context) => DashboardPage(member: result.data!),
       ),
     );
   }

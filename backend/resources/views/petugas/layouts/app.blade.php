@@ -67,18 +67,7 @@
                         <rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/>
                     </svg>
                     <span>Meja Sirkulasi</span>
-                    <span class="nav__badge">6</span>
-                </a>
-
-                <a class="nav__item {{ request()->routeIs('petugas.validasi') ? 'is-active' : '' }}"
-                   href="{{ route('petugas.validasi') }}"
-                   @if(request()->routeIs('petugas.validasi')) aria-current="page" @endif>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-                        <path d="m16 11 2 2 4-4"/>
-                    </svg>
-                    <span>Validasi &amp; ACC Anggota</span>
-                    <span class="nav__badge nav__badge--warn">12</span>
+                    <span class="nav__badge">{{ $tindakanCount ?? 0 }}</span>
                 </a>
 
                 <a class="nav__item {{ request()->routeIs('petugas.transaksi') ? 'is-active' : '' }}"
@@ -91,35 +80,9 @@
                     <span>Transaksi Shift</span>
                 </a>
 
-                <a class="nav__item {{ request()->routeIs('petugas.kas') ? 'is-active' : '' }}"
-                   href="{{ route('petugas.kas') }}"
-                   @if(request()->routeIs('petugas.kas')) aria-current="page" @endif>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <rect x="3" y="6" width="18" height="13" rx="2"/>
-                        <path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1"/>
-                    </svg>
-                    <span>Kas &amp; Denda</span>
-                </a>
-
-                <a class="nav__item {{ request()->routeIs('petugas.rak') ? 'is-active' : '' }}"
-                   href="{{ route('petugas.rak') }}"
-                   @if(request()->routeIs('petugas.rak')) aria-current="page" @endif>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H11v18H5.5A1.5 1.5 0 0 1 4 19.5z"/>
-                        <path d="M13 3h5.5A1.5 1.5 0 0 1 20 4.5v15a1.5 1.5 0 0 1-1.5 1.5H13z"/>
-                    </svg>
-                    <span>Penataan Rak &amp; Stok</span>
-                </a>
             </nav>
 
             <div class="sidebar__foot">
-                <div class="secondary-staff">
-                    <span class="avatar avatar--sm" aria-hidden="true">DP</span>
-                    <div class="secondary-staff__body">
-                        <strong>Dimas Prasetyo, S.Sos.</strong>
-                        <span>Shift Pagi</span>
-                    </div>
-                </div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="logout-btn">
@@ -162,15 +125,9 @@
                         Shift Pagi: 07.30&ndash;15.30 WIB
                     </span>
                     <span class="queue-chip" id="topbar-queue">
-                        <span class="dot"></span>Antrean <b>6</b>
+                        <span class="dot"></span>Perlu Tindakan <b>{{ $tindakanCount ?? 0 }}</b>
                     </span>
-                    <label class="topbar__search">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
-                        </svg>
-                        <span class="visually-hidden">Cari anggota</span>
-                        <input type="search" placeholder="Scan barcode / cari NIM…" autocomplete="off">
-                    </label>
+
                     <button type="button" class="icon-btn" aria-label="Notifikasi">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
@@ -193,10 +150,8 @@
             <div class="shortcut-bar" role="toolbar" aria-label="Pintasan keyboard">
                 <span class="shortcut-bar__label">Pintasan</span>
                 <a href="{{ route('petugas.sirkulasi') }}" class="shortcut-item">Mulai Transaksi <kbd>F2</kbd></a>
-                <a href="{{ route('petugas.validasi') }}" class="shortcut-item">Cari Anggota <kbd>F3</kbd></a>
-                <a href="{{ route('petugas.transaksi') }}" class="shortcut-item">Riwayat Shift <kbd>F5</kbd></a>
-                <a href="{{ route('petugas.kas') }}" class="shortcut-item">Kas &amp; Denda <kbd>F7</kbd></a>
-                <a href="{{ route('petugas.rak') }}" class="shortcut-item">Stok Rak <kbd>F9</kbd></a>
+                <a href="{{ route('petugas.sirkulasi') }}" class="shortcut-item">Cari Anggota <kbd>F3</kbd></a>
+                <a href="{{ route('petugas.transaksi') }}" class="shortcut-item">Riwayat Transaksi <kbd>F5</kbd></a>
             </div>
         </div>
     </div>

@@ -14,6 +14,172 @@
     <style>
         /* ── Komponen tambahan khusus halaman dashboard ── */
 
+        .kpi-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .scan-hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(320px, 560px) auto;
+            align-items: center;
+            gap: 18px 24px;
+            margin-bottom: 20px;
+            padding: 20px 22px;
+            border: 1px solid color-mix(in srgb, var(--color-primary) 18%, var(--color-border));
+            border-radius: var(--radius-card);
+            background:
+                linear-gradient(135deg, color-mix(in srgb, var(--color-primary) 7%, var(--color-surface)), var(--color-surface) 58%);
+            box-shadow: var(--shadow-card);
+        }
+
+        .scan-hero__copy h2 {
+            margin: 6px 0 4px;
+            font-size: 17px;
+        }
+
+        .scan-hero__copy p {
+            margin: 0;
+            color: var(--color-text-muted);
+            font-size: 11px;
+        }
+
+        .scan-hero__form {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .scan-hero__field {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            flex: 1 1 auto;
+            min-width: 0;
+            min-height: 44px;
+            padding: 0 14px;
+            border: 1px solid var(--color-border);
+            border-radius: 10px;
+            background: var(--color-surface);
+        }
+
+        .scan-hero__field:focus-within {
+            border-color: var(--color-primary);
+            box-shadow: var(--ring);
+        }
+
+        .scan-hero__field svg {
+            width: 18px;
+            height: 18px;
+            flex: 0 0 18px;
+            color: var(--color-text-muted);
+        }
+
+        .scan-hero__field input {
+            width: 100%;
+            min-width: 0;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: var(--color-text);
+            font-size: 12px;
+            outline: 0;
+        }
+
+        .scan-hero__hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--color-text-muted);
+            font-size: 10px;
+            white-space: nowrap;
+        }
+
+        .scan-hero__hint .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--color-success);
+        }
+
+        .serving-panel__body {
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) minmax(150px, 0.7fr) minmax(160px, 0.8fr) auto;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 21px 20px;
+        }
+
+        .serving-person {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .serving-person strong {
+            display: block;
+            font-size: 12.5px;
+        }
+
+        .serving-person span:not(.avatar) {
+            display: block;
+            margin-top: 2px;
+            color: var(--color-text-muted);
+            font-size: 10px;
+        }
+
+        .serving-detail span {
+            display: block;
+            color: var(--color-text-muted);
+            font-size: 9.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .serving-detail strong {
+            display: block;
+            margin-top: 4px;
+            font-size: 11.5px;
+        }
+
+        .serving-detail .is-ok {
+            color: var(--color-success);
+        }
+
+        .serving-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .queue-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        @media (max-width: 980px) {
+            .scan-hero,
+            .serving-panel__body {
+                grid-template-columns: 1fr;
+            }
+
+            .serving-actions {
+                justify-content: flex-start;
+            }
+        }
+
+        @media (max-width: 720px) {
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .scan-hero__form {
+                align-items: stretch;
+                flex-direction: column;
+            }
+        }
+
         /* Validasi ACC strip inline di panel */
         .acc-panel {
             border: 1px solid var(--color-border);
@@ -436,10 +602,12 @@
             {{-- Kartu petugas aktif --}}
             <div class="staff-card">
                 <div class="staff-card__top">
-                    <span class="avatar avatar--lg" aria-hidden="true">TW</span>
+                    <span class="avatar avatar--lg" aria-hidden="true">
+                        {{ strtoupper(substr($petugas->nama_petugas ?? 'P', 0, 2)) }}
+                    </span>
                     <div class="staff-card__body">
-                        <strong>Tri Wardani, S.Hum.</strong>
-                        <span>Staf Sirkulasi Utama</span>
+                        <strong>{{ $petugas->nama_petugas ?? 'Petugas' }}</strong>
+                        <span>{{ $petugas->peran ?? 'Petugas' }} Sirkulasi</span>
                     </div>
                     <span class="status status--ok">
                         <span class="dot"></span>Aktif
@@ -469,16 +637,7 @@
                         <rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/>
                     </svg>
                     <span>Meja Sirkulasi</span>
-                    <span class="nav__badge">6</span>
-                </a>
-
-                <a class="nav__item" href="{{ route('petugas.validasi') }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-                        <path d="m16 11 2 2 4-4"/>
-                    </svg>
-                    <span>Validasi &amp; ACC Anggota</span>
-                    <span class="nav__badge nav__badge--warn">12</span>
+                    <span class="nav__badge">{{ $tindakanCount }}</span>
                 </a>
 
                 <a class="nav__item" href="{{ route('petugas.transaksi') }}">
@@ -486,36 +645,13 @@
                         <path d="M4 7h13"/><path d="m13 3 4 4-4 4"/>
                         <path d="M20 17H7"/><path d="m11 13-4 4 4 4"/>
                     </svg>
-                    <span>Transaksi Shift</span>
+                    <span>Riwayat Transaksi</span>
                 </a>
 
-                <a class="nav__item" href="{{ route('petugas.kas') }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <rect x="3" y="6" width="18" height="13" rx="2"/>
-                        <path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1"/>
-                    </svg>
-                    <span>Kas &amp; Denda</span>
-                </a>
-
-                <a class="nav__item" href="{{ route('petugas.rak') }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H11v18H5.5A1.5 1.5 0 0 1 4 19.5z"/>
-                        <path d="M13 3h5.5A1.5 1.5 0 0 1 20 4.5v15a1.5 1.5 0 0 1-1.5 1.5H13z"/>
-                    </svg>
-                    <span>Penataan Rak &amp; Stok</span>
-                </a>
             </nav>
 
             {{-- Footer sidebar --}}
             <div class="sidebar__foot">
-                <div class="secondary-staff">
-                    <span class="avatar avatar--sm" aria-hidden="true">DP</span>
-                    <div class="secondary-staff__body">
-                        <strong>Dimas Prasetyo, S.Sos.</strong>
-                        <span>Shift Pagi</span>
-                    </div>
-                </div>
-
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="logout-btn">
@@ -529,7 +665,7 @@
 
                 <div class="sidebar__version">
                     SiPustaka v2.4.0<br>
-                    ID: STF-0482
+                    ID: {{ $petugas->id_petugas ?? 'STF-000' }}
                 </div>
             </div>
         </aside>
@@ -566,18 +702,10 @@
                         Shift Pagi: 07.30&ndash;15.30 WIB
                     </span>
 
-                    <span class="queue-chip queue-chip--live" aria-label="Antrean sirkulasi aktif, 4 menunggu">
+                    <span class="queue-chip queue-chip--live" aria-label="Tindakan sirkulasi aktif, {{ $tindakanCount }} item">
                         <span class="dot"></span>
-                        Antrean Sirkulasi <b>4</b>
+                        Perlu Tindakan <b>{{ $tindakanCount }}</b>
                     </span>
-
-                    <label class="topbar__search">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
-                        </svg>
-                        <span class="visually-hidden">Cari anggota atau pindai barcode</span>
-                        <input type="search" placeholder="Scan barcode / cari NIM…" autocomplete="off">
-                    </label>
 
                     <button type="button" class="icon-btn" aria-label="Notifikasi, 3 belum dibaca">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -587,7 +715,9 @@
                         <span class="notif-dot" aria-hidden="true"></span>
                     </button>
 
-                    <span class="avatar avatar--top" aria-label="Tri Wardani">TW</span>
+                    <span class="avatar avatar--top" aria-label="{{ $petugas->nama_petugas ?? 'Petugas' }}">
+                        {{ strtoupper(substr($petugas->nama_petugas ?? 'P', 0, 2)) }}
+                    </span>
                 </div>
             </header>
 
@@ -600,7 +730,7 @@
                         <span class="eyebrow">Dashboard Meja Kerja</span>
                         <h1 id="page-title">Meja Sirkulasi A-02</h1>
                         <p class="page-sub">
-                            08.00&ndash;16.00 WIB
+                            07.30&ndash;15.30 WIB
                             <span class="page-sub__sep">&bull;</span>
                             <span class="status-inline">
                                 <span class="dot"></span>RFID &amp; Barcode Siap
@@ -615,29 +745,47 @@
                         </p>
                     </div>
                     <div class="page-actions">
-                        <button type="button" class="btn btn--secondary" id="btn-cari-anggota" aria-keyshortcuts="F3">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
-                            </svg>
-                            Cari Anggota
-                            <kbd>F3</kbd>
-                        </button>
-                        <button type="button" class="btn btn--primary" id="btn-mulai-transaksi" aria-keyshortcuts="F2">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M4 5h5v14H4z"/><path d="M15 5h5v14h-5z"/><path d="M4 12h16"/>
-                            </svg>
-                            Mulai Transaksi
+                        <a class="btn btn--secondary" href="{{ route('petugas.transaksi') }}">
+                            Riwayat Transaksi
+                        </a>
+                        <a class="btn btn--primary" href="{{ route('petugas.sirkulasi') }}">
+                            Buka Meja Sirkulasi
                             <kbd>F2</kbd>
-                        </button>
+                        </a>
                     </div>
                 </section>
 
                 {{-- ── KPI Grid ── --}}
+                @if (session('status') || session('error'))
+                    <div style="margin-bottom:20px;padding:12px 16px;border:1px solid {{ session('error') ? '#fecaca' : '#bbf7d0' }};border-radius:10px;background:{{ session('error') ? '#fef2f2' : '#f0fdf4' }};color:{{ session('error') ? '#b91c1c' : '#15803d' }};font-size:12px;font-weight:600;">
+                        {{ session('status') ?? session('error') }}
+                    </div>
+                @endif
+
+                <section class="scan-hero" aria-labelledby="scan-title">
+                    <div class="scan-hero__copy">
+                        <span class="tag tag--info">Mulai Layanan</span>
+                        <h2 id="scan-title">Scan NIM atau barcode anggota</h2>
+                        <p>Validasi anggota, cek pinjaman, lalu proses pinjam atau kembali.</p>
+                    </div>
+                    <form class="scan-hero__form" method="GET" action="{{ route('petugas.sirkulasi') }}">
+                        <label class="scan-hero__field">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+                            </svg>
+                            <span class="visually-hidden">Scan NIM atau barcode anggota</span>
+                            <input type="search" name="q" id="dashboard-scan" placeholder="Scan NIM / barcode / cari nama..." autocomplete="off">
+                        </label>
+                        <button class="btn btn--primary" type="submit">Lanjutkan</button>
+                    </form>
+                    <span class="scan-hero__hint"><span class="dot"></span>Reader RFID siap</span>
+                </section>
+
                 <section class="kpi-grid" aria-label="Ringkasan meja kerja">
 
                     <article class="kpi" id="antrean">
                         <div class="kpi__head">
-                            <span class="kpi__label">Antrean Meja</span>
+                            <span class="kpi__label">Perlu Tindakan</span>
                             <span class="kpi__icon kpi__icon--primary" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
@@ -647,13 +795,26 @@
                                 </svg>
                             </span>
                         </div>
-                        <div class="kpi__value">6 <small>pemustaka</small></div>
-                        <div class="kpi__meta">Rata-rata 1.8 mnt</div>
+                        <div class="kpi__value">{{ $tindakanCount }} <small>item</small></div>
+                        <div class="kpi__meta">{{ $terlambatCount }} terlambat &bull; {{ $reservasiSiapCount }} siap diambil</div>
+                    </article>
+
+                    <article class="kpi" id="dilayani">
+                        <div class="kpi__head">
+                            <span class="kpi__label">Sedang Dilayani</span>
+                            <span class="kpi__icon kpi__icon--info" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="kpi__value">{{ $anggota ? 1 : 0 }} <small>meja</small></div>
+                        <div class="kpi__meta">{{ $anggota->nama_lengkap ?? 'Belum ada anggota di meja' }}</div>
                     </article>
 
                     <article class="kpi" id="transaksi">
                         <div class="kpi__head">
-                            <span class="kpi__label">Transaksi Shift</span>
+                            <span class="kpi__label">Transaksi Hari Ini</span>
                             <span class="kpi__icon kpi__icon--info" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M4 7h13"/><path d="m13 3 4 4-4 4"/>
@@ -661,301 +822,138 @@
                                 </svg>
                             </span>
                         </div>
-                        <div class="kpi__value">84 <small>buku</small></div>
-                        <div class="kpi__meta">52 Pinjam &bull; 32 Kembali</div>
+                        <div class="kpi__value">{{ $transaksiHariIni }} <small>transaksi</small></div>
+                        <div class="kpi__meta">{{ $pinjamHariIni }} Pinjam &bull; {{ $kembaliHariIni }} Kembali</div>
                     </article>
 
-                    <article class="kpi" id="validasi">
-                        <div class="kpi__head">
-                            <span class="kpi__label">Menunggu ACC</span>
-                            <span class="kpi__icon kpi__icon--purple" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                                    <circle cx="9" cy="7" r="4"/>
-                                    <path d="m16 11 2 2 4-4"/>
-                                </svg>
-                            </span>
-                        </div>
-                        <div class="kpi__value">12 <small>pemohon</small></div>
-                        <div class="kpi__meta kpi__meta--warn">Perlu verifikasi</div>
-                    </article>
-
-                    <article class="kpi" id="kas">
-                        <div class="kpi__head">
-                            <span class="kpi__label">Kas &amp; Denda</span>
-                            <span class="kpi__icon kpi__icon--accent" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                    <rect x="3" y="6" width="18" height="13" rx="2"/>
-                                    <path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1"/>
-                                </svg>
-                            </span>
-                        </div>
-                        <div class="kpi__value">Rp 245rb</div>
-                        <div class="kpi__meta">QRIS 180k &bull; Tunai 65k</div>
-                    </article>
                 </section>
 
                 {{-- ── Stat strip ringkasan shift ── --}}
-                <div class="stat-strip" role="region" aria-label="Statistik shift hari ini">
-                    <div class="stat-strip__item">
-                        <span>Kas Denda Harian</span>
-                        <strong>Rp 245rb</strong>
-                        <em>QRIS 180k &bull; Tunai 65k</em>
-                    </div>
-                    <div class="stat-strip__item">
-                        <span>Penataan Rak &amp; Stok</span>
-                        <strong>Rata-rata 1.8 mnt</strong>
-                        <em>52 Pinjam &bull; 32 Kembali</em>
-                    </div>
-                    <div class="stat-strip__item">
-                        <span>Buku Rusak / Restorasi</span>
-                        <strong>2 Item</strong>
-                        <em>Perlu verifikasi</em>
-                    </div>
-                </div>
-
                 {{-- ══════════════ GRID UTAMA ══════════════ --}}
                 <div class="dashboard-grid">
 
                     {{-- ── Kolom kiri: Antrean + ACC ── --}}
                     <div style="display:flex;flex-direction:column;gap:20px;min-width:0;">
 
-                        {{-- Panel antrean sirkulasi --}}
+                        <section class="panel serving-panel" aria-labelledby="serving-title">
+                            <div class="panel__head">
+                                <div>
+                                    <h2 id="serving-title">Sedang Dilayani</h2>
+                                    <p>Meja A-02 &bull; {{ now()->format('H:i') }} WIB</p>
+                                </div>
+                                <span class="tag {{ $anggota ? 'tag--info' : 'tag--warn' }}">{{ $anggota ? 'Berjalan' : 'Kosong' }}</span>
+                            </div>
+                            <div class="serving-panel__body">
+                                @if ($anggota)
+                                    <div class="serving-person">
+                                        <span class="avatar avatar--lg" aria-hidden="true">{{ strtoupper(substr($anggota->nama_lengkap, 0, 2)) }}</span>
+                                        <div>
+                                            <strong>{{ $anggota->nama_lengkap }}</strong>
+                                            <span>{{ $anggota->nim_nidn }} &bull; {{ $anggota->program_studi ?: '-' }} &bull; {{ $anggota->jenis_anggota }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="serving-detail">
+                                        <span>Pinjaman Aktif</span>
+                                        <strong>{{ $pinjamanAnggota }} buku</strong>
+                                    </div>
+                                    <div class="serving-detail">
+                                        <span>Status Anggota</span>
+                                        <strong class="{{ $anggota->status_aktif && $dendaAnggota <= 0 ? 'is-ok' : '' }}">
+                                            @if (! $anggota->status_aktif)
+                                                Nonaktif
+                                            @elseif ($dendaAnggota > 0)
+                                                Denda Rp{{ number_format($dendaAnggota, 0, ',', '.') }}
+                                            @else
+                                                Aktif &bull; Bebas denda
+                                            @endif
+                                        </strong>
+                                    </div>
+                                    <div class="serving-actions">
+                                        <form method="POST" action="{{ route('petugas.dashboard.selesai') }}">
+                                            @csrf
+                                            <button type="submit" class="btn btn--xs btn--secondary">Selesai</button>
+                                        </form>
+                                        <a class="btn btn--xs btn--primary" href="{{ route('petugas.sirkulasi', ['q' => $anggota->nim_nidn]) }}">Buka Meja</a>
+                                    </div>
+                                @else
+                                    <div class="empty-state" style="grid-column:1/-1">
+                                        <strong>Belum ada anggota di meja</strong>
+                                        <span>Scan NIM pada kolom di atas untuk mulai melayani.</span>
+                                    </div>
+                                @endif
+                            </div>
+                        </section>
+
+                        {{-- Panel tindakan sirkulasi --}}
                         <section class="panel queue-panel" aria-labelledby="queue-title">
                             <div class="panel__head">
                                 <div>
-                                    <h2 id="queue-title">Antrean Sirkulasi Aktif</h2>
-                                    <p>Meja A-02</p>
+                                    <h2 id="queue-title">Perlu Tindakan</h2>
+                                    <p>Meja A-02 &bull; Diperbarui otomatis</p>
                                 </div>
-                                <span class="tag tag--info">4 Menunggu</span>
+                                <span class="tag tag--info">{{ $tindakanCount }} item</span>
                             </div>
 
                             <div class="queue-tools">
-                                <label class="search-field">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
-                                    </svg>
-                                    <span class="visually-hidden">Pindai barcode atau cari NIM</span>
-                                    <input type="search" placeholder="Scan barcode / cari NIM…" autocomplete="off">
-                                </label>
-                                <span class="queue-tools__hint">Antrean diperbarui otomatis</span>
+                                <div class="queue-tabs" role="tablist" aria-label="Filter tindakan">
+                                    <button type="button" class="filter-btn is-active" data-queue-filter="all">Semua</button>
+                                    <button type="button" class="filter-btn" data-queue-filter="kembali">Kembali</button>
+                                    <button type="button" class="filter-btn" data-queue-filter="reservasi">Reservasi</button>
+                                </div>
+                                <span class="queue-tools__hint">Pilih tab untuk memfilter layanan</span>
                             </div>
 
-                            {{-- Strip validasi cepat --}}
-                            <div class="validation-strip" role="region" aria-label="Validasi anggota cepat">
-                                <div class="validation-strip__info">
-                                    <span class="tag tag--purple">12 Pending</span>
-                                    <div>
-                                        <strong>Validasi Anggota Cepat</strong>
-                                        <span>Nurul Aini Syahril &bull; S1 Ilmu Hukum &bull; 240710101099</span>
-                                    </div>
-                                </div>
-                                <div class="validation-strip__actions">
-                                    <button type="button" class="btn btn--xs btn--ghost">Tolak</button>
-                                    <button type="button" class="btn btn--xs btn--soft">ACC Aktif</button>
-                                </div>
-                            </div>
-
-                            {{-- Tabel antrean --}}
+                            {{-- Tabel tindakan --}}
                             <div class="table-wrap">
-                                <table class="data-table" aria-label="Daftar antrean sirkulasi meja A-02">
+                                <table class="data-table" aria-label="Daftar tindakan sirkulasi meja A-02">
                                     <thead>
                                         <tr>
                                             <th scope="col">No</th>
                                             <th scope="col">Pemustaka</th>
                                             <th scope="col">Layanan</th>
-                                            <th scope="col">Waktu</th>
+                                            <th scope="col">Keterangan</th>
                                             <th scope="col">Status</th>
                                             <th scope="col" class="cell-right">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-
-                                        {{-- Baris 01 --}}
-                                        <tr class="row--called">
-                                            <td class="cell-no">
-                                                <span class="queue-number">01</span>
-                                            </td>
-                                            <td>
-                                                <div class="person">
-                                                    <span class="avatar avatar--row" aria-hidden="true">AL</span>
-                                                    <div>
-                                                        <strong>Anindya Larasati</strong>
-                                                        <span>220810201048 &bull; FISIP</span>
+                                        @forelse ($tindakan as $row)
+                                            <tr data-queue-row data-queue-type="{{ $row['jenis'] }}">
+                                                <td class="cell-no">
+                                                    <span class="queue-number">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                                                </td>
+                                                <td>
+                                                    <div class="person">
+                                                        <span class="avatar avatar--row" aria-hidden="true">{{ $row['inisial'] }}</span>
+                                                        <div>
+                                                            <strong>{{ $row['nama'] }}</strong>
+                                                            <span>{{ $row['identitas'] }}</span>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <span class="service-pill service-pill--pinjam">Pinjam 2 Buku</span>
-                                            </td>
-                                            <td class="cell-time">09.42 WIB</td>
-                                            <td>
-                                                <span class="status status--info">
-                                                    <span class="dot"></span>Dipanggil
-                                                </span>
-                                            </td>
-                                            <td class="cell-actions">
-                                                <button type="button" class="btn btn--xs btn--ghost">Tolak</button>
-                                                <button type="button" class="btn btn--xs btn--soft">Layani</button>
-                                            </td>
-                                        </tr>
-
-                                        {{-- Baris 02 --}}
-                                        <tr>
-                                            <td class="cell-no">
-                                                <span class="queue-number">02</span>
-                                            </td>
-                                            <td>
-                                                <div class="person">
-                                                    <span class="avatar avatar--row" aria-hidden="true">KW</span>
-                                                    <div>
-                                                        <strong>Kadek Wisnu Aditya</strong>
-                                                        <span>242010204011 &bull; S2 Manajemen &bull; <span class="role-badge role-badge--pasca">Pasca</span></span>
+                                                </td>
+                                                <td>
+                                                    <span class="service-pill service-pill--{{ $row['jenis'] }}">{{ $row['layanan'] }}</span>
+                                                </td>
+                                                <td class="cell-time">{{ $row['detail'] }}</td>
+                                                <td>
+                                                    <span class="status {{ $row['status_class'] }}">
+                                                        <span class="dot"></span>{{ $row['status'] }}
+                                                    </span>
+                                                </td>
+                                                <td class="cell-actions">
+                                                    <a href="{{ $row['url'] }}" class="btn btn--xs btn--primary">Layani</a>
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td colspan="6">
+                                                    <div class="empty-state">
+                                                        <strong>Tidak ada tindakan tertunda</strong>
+                                                        <span>Semua peminjaman dan reservasi sudah tertangani.</span>
                                                     </div>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <span class="service-pill service-pill--reservasi">Ambil Reservasi</span>
-                                            </td>
-                                            <td class="cell-time">
-                                                <span class="wait-time">
-                                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                        <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
-                                                    </svg>
-                                                    Tunggu 1.2 mnt
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span class="status status--warn">
-                                                    <span class="dot"></span>Menunggu
-                                                </span>
-                                            </td>
-                                            <td class="cell-actions">
-                                                <button type="button" class="btn btn--xs btn--ghost">Tolak</button>
-                                                <button type="button" class="btn btn--xs btn--soft">Panggil</button>
-                                            </td>
-                                        </tr>
-
-                                        {{-- Baris 03 --}}
-                                        <tr>
-                                            <td class="cell-no">
-                                                <span class="queue-number">03</span>
-                                            </td>
-                                            <td>
-                                                <div class="person">
-                                                    <span class="avatar avatar--row" aria-hidden="true">FM</span>
-                                                    <div>
-                                                        <strong>Farhan Maulana, M.Kom.</strong>
-                                                        <span>198804152019 &bull; P. Biologi &bull; <span class="role-badge role-badge--dosen">Dosen</span></span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <span class="service-pill service-pill--kembali">Kembali 1 Buku</span>
-                                            </td>
-                                            <td class="cell-time">09.44 WIB</td>
-                                            <td>
-                                                <span class="status status--warn">
-                                                    <span class="dot"></span>Menunggu
-                                                </span>
-                                            </td>
-                                            <td class="cell-actions">
-                                                <button type="button" class="btn btn--xs btn--ghost">Tolak</button>
-                                                <button type="button" class="btn btn--xs btn--soft">Panggil</button>
-                                            </td>
-                                        </tr>
-
-                                        {{-- Baris 04 --}}
-                                        <tr>
-                                            <td class="cell-no">
-                                                <span class="queue-number">04</span>
-                                            </td>
-                                            <td>
-                                                <div class="person">
-                                                    <span class="avatar avatar--row" aria-hidden="true">RI</span>
-                                                    <div>
-                                                        <strong>Dr. Ratna Indrayani</strong>
-                                                        <span>198804152019 &bull; Dosen Fasilkom &bull; <span class="role-badge role-badge--dosen">Dosen</span></span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <span class="service-pill service-pill--pinjam">Pinjam 3 Buku</span>
-                                            </td>
-                                            <td class="cell-time">
-                                                <span class="wait-time">
-                                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                        <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
-                                                    </svg>
-                                                    Tunggu 2.0 mnt
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span class="status status--warn">
-                                                    <span class="dot"></span>Menunggu
-                                                </span>
-                                            </td>
-                                            <td class="cell-actions">
-                                                <button type="button" class="btn btn--xs btn--soft">Panggil</button>
-                                            </td>
-                                        </tr>
-
-                                        {{-- Baris 05 --}}
-                                        <tr class="row--new">
-                                            <td class="cell-no">
-                                                <span class="queue-number">05</span>
-                                            </td>
-                                            <td>
-                                                <div class="person">
-                                                    <span class="avatar avatar--row" aria-hidden="true">BW</span>
-                                                    <div>
-                                                        <strong>Bagas Wicaksono</strong>
-                                                        <span>210510103012 &bull; T. Elektro &bull; <span class="role-badge role-badge--mhs">S1</span></span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <span class="service-pill service-pill--reservasi">Ambil Reservasi</span>
-                                            </td>
-                                            <td class="cell-time">09.47 WIB</td>
-                                            <td>
-                                                <span class="status status--purple">
-                                                    <span class="dot"></span>Baru Hadir
-                                                </span>
-                                            </td>
-                                            <td class="cell-actions">
-                                                <button type="button" class="btn btn--xs btn--soft">Panggil</button>
-                                            </td>
-                                        </tr>
-
-                                        {{-- Baris 06 --}}
-                                        <tr>
-                                            <td class="cell-no">
-                                                <span class="queue-number">06</span>
-                                            </td>
-                                            <td>
-                                                <div class="person">
-                                                    <span class="avatar avatar--row" aria-hidden="true">RA</span>
-                                                    <div>
-                                                        <strong>Rizka Amanda</strong>
-                                                        <span>230910102077 &bull; FIB &bull; <span class="role-badge role-badge--mhs">S1</span></span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <span class="service-pill service-pill--kembali">Kembali 1 Buku</span>
-                                            </td>
-                                            <td class="cell-time">09.49 WIB</td>
-                                            <td>
-                                                <span class="status status--warn">
-                                                    <span class="dot"></span>Menunggu
-                                                </span>
-                                            </td>
-                                            <td class="cell-actions">
-                                                <button type="button" class="btn btn--xs btn--soft">Panggil</button>
-                                            </td>
-                                        </tr>
-
+                                                </td>
+                                            </tr>
+                                        @endforelse
                                     </tbody>
                                 </table>
                             </div>
@@ -965,83 +963,7 @@
                                     <span class="dot"></span>RFID Tray Meja A-02: Aktif Siap Pindai
                                 </span>
                                 <div class="panel__links">
-                                    <a href="{{ route('petugas.validasi') }}">Semua Pengajuan ACC (12) &rarr;</a>
-                                    <a href="{{ route('petugas.sirkulasi') }}">Lihat Antrean Penuh (6) &rarr;</a>
-                                </div>
-                            </div>
-                        </section>
-
-                        {{-- Panel validasi ACC --}}
-                        <section class="acc-panel" aria-labelledby="acc-title" id="acc-section">
-                            <div class="panel__head">
-                                <div>
-                                    <h2 id="acc-title">Semua Pengajuan ACC</h2>
-                                    <p>Menunggu verifikasi petugas</p>
-                                </div>
-                                <span class="tag tag--purple">12 Pending</span>
-                            </div>
-
-                            <ul class="acc-list" aria-label="Daftar pengajuan ACC anggota">
-
-                                {{-- Item 01 --}}
-                                <li class="acc-list__item">
-                                    <span class="avatar avatar--row" aria-hidden="true">NA</span>
-                                    <div class="acc-list__meta">
-                                        <strong>Nurul Aini Syahril</strong>
-                                        <span>S1 Ilmu Hukum &bull; 240710101099 &bull; <span class="role-badge role-badge--mhs">Mahasiswa</span></span>
-                                    </div>
-                                    <span class="acc-list__badge">
-                                        <span class="tag tag--warn">A&ndash;</span>
-                                    </span>
-                                    <div class="acc-list__actions">
-                                        <button type="button" class="btn btn--xs btn--ghost">Tolak</button>
-                                        <button type="button" class="btn btn--xs btn--soft">ACC Aktif</button>
-                                    </div>
-                                </li>
-
-                                {{-- Item 02 --}}
-                                <li class="acc-list__item">
-                                    <span class="avatar avatar--row" aria-hidden="true">KW</span>
-                                    <div class="acc-list__meta">
-                                        <strong>Kadek Wisnu Aditya</strong>
-                                        <span>S2 Manajemen &bull; 242010204011 &bull; <span class="role-badge role-badge--pasca">Pasca</span></span>
-                                    </div>
-                                    <span class="acc-list__badge">
-                                        <span class="tag tag--warn">A&ndash;</span>
-                                    </span>
-                                    <div class="acc-list__actions">
-                                        <button type="button" class="btn btn--xs btn--ghost">Tolak</button>
-                                        <button type="button" class="btn btn--xs btn--soft">ACC Aktif</button>
-                                    </div>
-                                </li>
-
-                                {{-- Item 03 --}}
-                                <li class="acc-list__item">
-                                    <span class="avatar avatar--row" aria-hidden="true">RI</span>
-                                    <div class="acc-list__meta">
-                                        <strong>Dr. Ratna Indrayani</strong>
-                                        <span>P. Biologi &bull; NIDN: 0014088201 &bull; <span class="role-badge role-badge--dosen">Dosen</span></span>
-                                    </div>
-                                    <span class="acc-list__badge">
-                                        <span class="tag tag--warn">A&ndash;</span>
-                                    </span>
-                                    <div class="acc-list__actions">
-                                        <button type="button" class="btn btn--xs btn--ghost">Tolak</button>
-                                        <button type="button" class="btn btn--xs btn--soft">ACC Aktif</button>
-                                    </div>
-                                </li>
-
-                            </ul>
-
-                            <div class="panel__foot">
-                                <span class="status-inline" style="color:var(--color-purple)">
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
-                                    </svg>
-                                    9 pengajuan lain menunggu
-                                </span>
-                                <div class="panel__links">
-                                    <a href="{{ route('petugas.validasi') }}">Lihat Semua Pengajuan (12) &rarr;</a>
+                                    <a href="{{ route('petugas.sirkulasi') }}">Buka Meja Sirkulasi &rarr;</a>
                                 </div>
                             </div>
                         </section>
@@ -1062,94 +984,24 @@
                             </div>
 
                             <ul class="hold-list" aria-label="Daftar buku hold shelf">
-                                <li>
-                                    <span class="book-mark" aria-hidden="true">PH</span>
-                                    <div class="hold-list__body">
-                                        <strong>Pengantar Ilmu Hukum</strong>
-                                        <span>Bagas Wicaksono &bull; Loker R-03</span>
-                                    </div>
-                                    <button type="button" class="btn btn--xs btn--soft">Serahkan</button>
-                                </li>
-                                <li>
-                                    <span class="book-mark" aria-hidden="true">KM</span>
-                                    <div class="hold-list__body">
-                                        <strong>Kalkulus Multivariabel Ed.8</strong>
-                                        <span>Rizka Amanda &bull; Loker R-07</span>
-                                    </div>
-                                    <button type="button" class="btn btn--xs btn--soft">Serahkan</button>
-                                </li>
-                                <li>
-                                    <span class="book-mark" aria-hidden="true">AI</span>
-                                    <div class="hold-list__body">
-                                        <strong>Artificial Intelligence: Modern Approach</strong>
-                                        <span>Anindya Larasati &bull; Loker R-05</span>
-                                    </div>
-                                    <button type="button" class="btn btn--xs btn--soft">Serahkan</button>
-                                </li>
-                                <li>
-                                    <span class="book-mark" aria-hidden="true">MR</span>
-                                    <div class="hold-list__body">
-                                        <strong>Metodologi Riset Kualitatif Komunikasi</strong>
-                                        <span>Kadek Wisnu Aditya &bull; Loker R-02</span>
-                                    </div>
-                                    <button type="button" class="btn btn--xs btn--soft">Serahkan</button>
-                                </li>
+                                @forelse ($holdShelf as $reservasi)
+                                    <li>
+                                        <span class="book-mark" aria-hidden="true">{{ strtoupper(substr($reservasi->buku->judul_buku, 0, 2)) }}</span>
+                                        <div class="hold-list__body">
+                                            <strong>{{ $reservasi->buku->judul_buku }}</strong>
+                                            <span>{{ $reservasi->anggota->nama_lengkap }} &bull; {{ $reservasi->tanggal_reservasi->format('d M, H:i') }}</span>
+                                        </div>
+                                        <a href="{{ route('petugas.sirkulasi', ['q' => $reservasi->anggota->nim_nidn]) }}" class="btn btn--xs btn--soft">Serahkan</a>
+                                    </li>
+                                @empty
+                                    <li>
+                                        <div class="hold-list__body">
+                                            <strong>Tidak ada buku di hold shelf</strong>
+                                            <span>Reservasi berstatus tersedia akan muncul di sini.</span>
+                                        </div>
+                                    </li>
+                                @endforelse
                             </ul>
-                        </section>
-
-                        {{-- Buku rusak --}}
-                        <section class="panel damage-panel" aria-labelledby="damage-title" id="rak">
-                            <div class="panel__head">
-                                <div>
-                                    <h2 id="damage-title">Buku Rusak / Restorasi</h2>
-                                    <p>Pemeriksaan fisik selesai</p>
-                                </div>
-                                <span class="tag tag--danger">2 Item</span>
-                            </div>
-
-                            <ul class="damage-list" aria-label="Daftar buku rusak perlu restorasi">
-                                <li>
-                                    <div>
-                                        <strong>Pengantar Ilmu Hukum</strong>
-                                        <span>Jilid Robek &bull; Denda Lunas</span>
-                                    </div>
-                                    <button type="button" class="btn btn--xs btn--ghost">Kirim</button>
-                                </li>
-                                <li>
-                                    <div>
-                                        <strong>Kalkulus Multivariabel Ed.8</strong>
-                                        <span>Basah Halaman 1&ndash;40</span>
-                                    </div>
-                                    <button type="button" class="btn btn--xs btn--ghost">Kirim</button>
-                                </li>
-                            </ul>
-                        </section>
-
-                        {{-- Kas denda --}}
-                        <section class="panel" aria-labelledby="kas-title">
-                            <div class="panel__head">
-                                <div>
-                                    <h2 id="kas-title">Kas Denda Harian</h2>
-                                    <p>Shift Pagi &bull; Per 09.50 WIB</p>
-                                </div>
-                                <span class="tag tag--info">Rp 245rb</span>
-                            </div>
-                            <div class="kas-bar">
-                                <div class="kas-item">
-                                    <div class="kas-item__label">
-                                        <span class="kas-item__label-dot kas-item__label-dot--qris"></span>
-                                        QRIS
-                                    </div>
-                                    <div class="kas-item__value">Rp 180.000</div>
-                                </div>
-                                <div class="kas-item">
-                                    <div class="kas-item__label">
-                                        <span class="kas-item__label-dot kas-item__label-dot--tunai"></span>
-                                        Tunai
-                                    </div>
-                                    <div class="kas-item__value">Rp 65.000</div>
-                                </div>
-                            </div>
                         </section>
 
                         {{-- Status perangkat --}}
@@ -1204,7 +1056,7 @@
 
                 {{-- Footer halaman --}}
                 <footer class="page-foot">
-                    <span>SiPustaka v2.4.0 &bull; ID: STF-0482</span>
+                    <span>SiPustaka v2.4.0 &bull; ID: {{ $petugas->id_petugas ?? 'STF-000' }}</span>
                     <span>Shift Pagi: 07.30&ndash;15.30 WIB</span>
                 </footer>
 
@@ -1213,21 +1065,15 @@
             {{-- ── Shortcut bar bawah ── --}}
             <div class="shortcut-bar" role="toolbar" aria-label="Pintasan keyboard">
                 <span class="shortcut-bar__label">Pintasan</span>
-                <button type="button" class="shortcut-item" id="sc-transaksi">
+                <a href="{{ route('petugas.sirkulasi') }}" class="shortcut-item">
                     Mulai Transaksi <kbd>F2</kbd>
-                </button>
-                <button type="button" class="shortcut-item" id="sc-cari">
+                </a>
+                <a href="#dashboard-scan" class="shortcut-item" id="sc-cari">
                     Cari Anggota <kbd>F3</kbd>
-                </button>
-                <button type="button" class="shortcut-item" id="sc-panggil">
-                    Panggil Berikutnya <kbd>F4</kbd>
-                </button>
-                <button type="button" class="shortcut-item" id="sc-cetak">
-                    Cetak Resi <kbd>F6</kbd>
-                </button>
-                <button type="button" class="shortcut-item" id="sc-denda">
-                    Bayar Denda <kbd>F8</kbd>
-                </button>
+                </a>
+                <a href="{{ route('petugas.transaksi') }}" class="shortcut-item">
+                    Riwayat Transaksi <kbd>F5</kbd>
+                </a>
             </div>
 
         </div>{{-- /app__main --}}
@@ -1253,32 +1099,46 @@
 
             if (overlay) overlay.addEventListener('click', closeNav);
 
+            var mejaUrl = @json(route('petugas.sirkulasi'));
+            var riwayatUrl = @json(route('petugas.transaksi'));
+
             document.addEventListener('keydown', function (e) {
                 if (e.key === 'Escape') { closeNav(); return; }
 
-                /* Pintasan keyboard F2–F8 */
-                var map = {
-                    F2: 'btn-mulai-transaksi',
-                    F3: 'btn-cari-anggota',
-                    F4: null,   /* panggil berikutnya — klik tombol Panggil pertama */
-                };
-
-                if (e.key === 'F2' || e.key === 'F3') {
+                if (e.key === 'F2') {
                     e.preventDefault();
-                    var el = document.getElementById(map[e.key]);
-                    if (el) el.focus();
+                    window.location.href = mejaUrl;
                 }
 
-                if (e.key === 'F4') {
+                if (e.key === 'F3') {
                     e.preventDefault();
-                    var panggil = document.querySelector('.data-table .btn--soft');
-                    if (panggil) panggil.click();
+                    var scan = document.getElementById('dashboard-scan');
+                    if (scan) { scan.focus(); scan.select(); }
+                }
+
+                if (e.key === 'F5') {
+                    e.preventDefault();
+                    window.location.href = riwayatUrl;
                 }
             });
 
-            /* Jalankan clock aktual di topbar (opsional) */
-            var chips = document.querySelectorAll('.queue-chip b');
-            /* data live akan digantikan Ajax/Livewire */
+            var filterButtons = document.querySelectorAll('[data-queue-filter]');
+            var queueRows = document.querySelectorAll('[data-queue-row]');
+
+            filterButtons.forEach(function (button) {
+                button.addEventListener('click', function () {
+                    var filter = button.getAttribute('data-queue-filter');
+
+                    filterButtons.forEach(function (item) {
+                        item.classList.toggle('is-active', item === button);
+                    });
+
+                    queueRows.forEach(function (row) {
+                        var type = row.getAttribute('data-queue-type');
+                        row.hidden = filter !== 'all' && type !== filter;
+                    });
+                });
+            });
         })();
     </script>
 </body>

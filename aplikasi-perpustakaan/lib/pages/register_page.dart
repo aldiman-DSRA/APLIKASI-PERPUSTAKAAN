@@ -118,7 +118,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
     FocusScope.of(context).unfocus();
     setState(() => _loading = true);
-    final RegisterResult result = await ApiService.registerMember(
+    final result = await ApiService.registerMember(
       nimNidn: _nimController.text.trim(),
       namaLengkap: _nameController.text.trim(),
       password: _passwordController.text,
@@ -130,7 +130,7 @@ class _RegisterPageState extends State<RegisterPage> {
     );
     if (!mounted) return;
     setState(() => _loading = false);
-    if (!result.success) {
+    if (!result.ok) {
       _showMessage(result.message);
       return;
     }

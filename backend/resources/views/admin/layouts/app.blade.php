@@ -66,12 +66,42 @@
                         <path d="m16 11 2 2 4-4"/>
                     </svg>
                     <span>Pengajuan Anggota</span>
-                    <span class="nav__badge nav__badge--warn">5</span>
+                    @if(($pendingAnggotaCount ?? 0) > 0)<span class="nav__badge nav__badge--warn">{{ $pendingAnggotaCount }}</span>@endif
                 </a>
 
-                <a class="nav__item {{ request()->routeIs('admin.akun') ? 'is-active' : '' }}"
+                <a class="nav__item {{ request()->routeIs('admin.buku.*') ? 'is-active' : '' }}"
+                   href="{{ route('admin.buku.index') }}"
+                   @if(request()->routeIs('admin.buku.*')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H11v18H5.5A1.5 1.5 0 0 1 4 19.5z"/>
+                        <path d="M13 3h5.5A1.5 1.5 0 0 1 20 4.5v15a1.5 1.5 0 0 1-1.5 1.5H13z"/>
+                    </svg>
+                    <span>Data Buku</span>
+                </a>
+
+                <a class="nav__item {{ request()->routeIs('admin.anggota.*') ? 'is-active' : '' }}"
+                   href="{{ route('admin.anggota.index') }}"
+                   @if(request()->routeIs('admin.anggota.*')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                    </svg>
+                    <span>Data Anggota</span>
+                </a>
+
+                <a class="nav__item {{ request()->routeIs('admin.master.*') ? 'is-active' : '' }}"
+                   href="{{ route('admin.master.kategori.index') }}"
+                   @if(request()->routeIs('admin.master.*')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/>
+                        <path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/>
+                    </svg>
+                    <span>Master Data</span>
+                </a>
+
+                <a class="nav__item {{ request()->routeIs('admin.akun*') ? 'is-active' : '' }}"
                    href="{{ route('admin.akun') }}"
-                   @if(request()->routeIs('admin.akun')) aria-current="page" @endif>
+                   @if(request()->routeIs('admin.akun*')) aria-current="page" @endif>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
                     </svg>

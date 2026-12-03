@@ -15,7 +15,7 @@
         <p class="page-sub">
             Shift Pagi 07.30&ndash;15.30 WIB
             <span class="page-sub__sep">&bull;</span>
-            Petugas: Tri Wardani, S.Hum.
+            Petugas: {{ auth('petugas')->user()?->nama_petugas ?? 'Petugas' }}
         </p>
     </div>
     <div class="page-actions">
@@ -34,23 +34,23 @@
 <div class="summary-row">
     <div class="summary-card summary-card--ok">
         <span class="summary-card__label">Total Transaksi</span>
-        <strong class="summary-card__value">84</strong>
-        <span class="summary-card__sub">Buku diproses shift ini</span>
+        <strong class="summary-card__value">{{ $totalPinjam + $totalKembali }}</strong>
+        <span class="summary-card__sub">Pinjam dan kembali tercatat</span>
     </div>
     <div class="summary-card summary-card--info">
         <span class="summary-card__label">Pinjam</span>
-        <strong class="summary-card__value">52</strong>
-        <span class="summary-card__sub">Buku dipinjam</span>
+        <strong class="summary-card__value">{{ $totalPinjam }}</strong>
+        <span class="summary-card__sub">Transaksi peminjaman</span>
     </div>
     <div class="summary-card summary-card--info">
         <span class="summary-card__label">Kembali</span>
-        <strong class="summary-card__value">32</strong>
-        <span class="summary-card__sub">Buku dikembalikan</span>
+        <strong class="summary-card__value">{{ $totalKembali }}</strong>
+        <span class="summary-card__sub">Transaksi pengembalian</span>
     </div>
     <div class="summary-card summary-card--accent">
         <span class="summary-card__label">Denda Tercatat</span>
-        <strong class="summary-card__value">Rp 245rb</strong>
-        <span class="summary-card__sub">QRIS 180k &bull; Tunai 65k</span>
+        <strong class="summary-card__value">Rp{{ number_format($totalDenda, 0, ',', '.') }}</strong>
+        <span class="summary-card__sub">Akumulasi seluruh denda</span>
     </div>
 </div>
 
@@ -58,17 +58,16 @@
     {{-- Tabel transaksi --}}
     <section class="panel" aria-labelledby="trx-title">
         <div class="panel__head">
-            <div><h2 id="trx-title">Transaksi Shift Ini</h2><p>Urut terbaru &bull; Per 10.05 WIB</p></div>
-            <span class="tag tag--info">84 Transaksi</span>
+            <div><h2 id="trx-title">Transaksi Terbaru</h2><p>Urut terbaru &bull; Diperbarui otomatis</p></div>
+            <span class="tag tag--info">{{ $transaksi->count() }} Transaksi</span>
         </div>
 
         {{-- Filter --}}
         <div style="padding:0 21px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <button class="filter-btn is-active">Semua</button>
-            <button class="filter-btn">Pinjam</button>
-            <button class="filter-btn">Kembali</button>
-            <button class="filter-btn">Reservasi</button>
-            <button class="filter-btn">Denda</button>
+            <button type="button" class="filter-btn is-active" data-transaction-filter="all">Semua</button>
+            <button type="button" class="filter-btn" data-transaction-filter="pinjam">Pinjam</button>
+            <button type="button" class="filter-btn" data-transaction-filter="kembali">Kembali</button>
+            <button type="button" class="filter-btn" data-transaction-filter="denda">Denda</button>
         </div>
 
         <div class="table-wrap">
@@ -79,46 +78,42 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @php
-                    $trx = [
-                        ['TRX-P-001','Anindya Larasati','pinjam','Pinjam','Hukum Perdata Indonesia','10.02 WIB','ok','Selesai'],
-                        ['TRX-K-001','Kadek Wisnu Aditya','kembali','Kembali','Manajemen Strategik Ed.5','10.00 WIB','ok','Selesai'],
-                        ['TRX-P-002','Bagas Wicaksono','reservasi','Reservasi','Pengantar Ilmu Hukum','09.58 WIB','info','Diambil'],
-                        ['TRX-K-002','Rizka Amanda','kembali','Kembali','Kalkulus Multivariabel','09.55 WIB','warn','Denda'],
-                        ['TRX-P-003','Dr. Ratna Indrayani','pinjam','Pinjam','Biologi Sel & Molekuler','09.50 WIB','ok','Selesai'],
-                        ['TRX-P-004','Farhan Maulana','pinjam','Pinjam','Pedagogik Kontemporer','09.48 WIB','ok','Selesai'],
-                        ['TRX-K-003','Yoga Saputra','kembali','Kembali','Algoritma & Pemrograman','09.44 WIB','ok','Selesai'],
-                        ['TRX-P-005','Mega Putri Handayani','pinjam','Pinjam','Akuntansi Manajemen','09.40 WIB','ok','Selesai'],
-                    ];
-                    @endphp
-                    @foreach($trx as $t)
-                    <tr>
-                        <td style="font-size:10px;font-family:monospace;color:var(--color-text-muted);">{{ $t[0] }}</td>
+                    @forelse($transaksi as $t)
+                    <tr data-transaction-row data-transaction-type="{{ $t['jenis'] }}" data-transaction-status="{{ strtolower($t['status_label']) }}">
+                        <td style="font-size:10px;font-family:monospace;color:var(--color-text-muted);">{{ $t['id'] }}</td>
                         <td>
                             <div class="person">
-                                <span class="avatar avatar--row">{{ strtoupper(substr($t[1],0,2)) }}</span>
-                                <div><strong>{{ $t[1] }}</strong></div>
+                                <span class="avatar avatar--row">{{ strtoupper(substr($t['nama'], 0, 2)) }}</span>
+                                <div>
+                                    <strong>{{ $t['nama'] }}</strong>
+                                    <span>{{ $t['nim'] }}</span>
+                                </div>
                             </div>
                         </td>
-                        <td><span class="service-pill service-pill--{{ $t[2] }}">{{ $t[3] }}</span></td>
-                        <td style="font-size:10.5px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $t[4] }}</td>
-                        <td class="cell-time">{{ $t[5] }}</td>
-                        <td><span class="status status--{{ $t[6] }}"><span class="dot"></span>{{ $t[7] }}</span></td>
+                        <td><span class="service-pill service-pill--{{ $t['jenis'] }}">{{ $t['jenis_label'] }}</span></td>
+                        <td style="font-size:10.5px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $t['buku'] }}</td>
+                        <td class="cell-time">{{ $t['waktu'] }}</td>
+                        <td><span class="status status--{{ $t['status_class'] }}"><span class="dot"></span>{{ $t['status_label'] }}</span></td>
                         <td class="cell-actions">
-                            <button type="button" class="btn btn--xs btn--ghost">Resi</button>
-                            <button type="button" class="btn btn--xs btn--soft">Detail</button>
+                            <a href="{{ $t['url'] }}" class="btn btn--xs btn--soft">Buka</a>
                         </td>
                     </tr>
-                    @endforeach
+                    @empty
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <strong>Belum ada transaksi</strong>
+                                <span>Transaksi pinjam dan kembali akan muncul di sini.</span>
+                            </div>
+                        </td>
+                    </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
 
         <div class="panel__foot">
-            <span style="font-size:9.5px;color:var(--color-text-muted);">Menampilkan 8 dari 84 transaksi</span>
-            <div class="panel__links">
-                <a href="{{ route('petugas.kas') }}">Lihat Kas &amp; Denda &rarr;</a>
-            </div>
+            <span style="font-size:9.5px;color:var(--color-text-muted);">Menampilkan {{ $transaksi->count() }} transaksi terbaru</span>
         </div>
     </section>
 
@@ -129,16 +124,8 @@
                 <div><h2 id="timeline-title">Aktivitas Terkini</h2><p>10 transaksi terakhir</p></div>
             </div>
             <div class="timeline">
-                @foreach([
-                    ['pinjam','Anindya Larasati','Pinjam 1 buku','10.02'],
-                    ['kembali','Kadek Wisnu','Kembali 1 buku','10.00'],
-                    ['reservasi','Bagas Wicaksono','Ambil reservasi','09.58'],
-                    ['denda','Rizka Amanda','Bayar denda Rp 15.000','09.55'],
-                    ['pinjam','Dr. Ratna I.','Pinjam 3 buku','09.50'],
-                    ['pinjam','Farhan Maulana','Pinjam 2 buku','09.48'],
-                    ['kembali','Yoga Saputra','Kembali 1 buku','09.44'],
-                    ['pinjam','Mega Putri','Pinjam 1 buku','09.40'],
-                ] as [$jenis,$nama,$aksi,$jam])
+                @forelse($transaksi->take(8) as $t)
+                @php($jenis = $t['status_label'] === 'Denda' ? 'denda' : $t['jenis'])
                 <div class="timeline__item">
                     <span class="timeline__icon timeline__icon--{{ $jenis }}">
                         @if($jenis === 'pinjam')
@@ -152,12 +139,17 @@
                         @endif
                     </span>
                     <div class="timeline__body">
-                        <strong>{{ $nama }}</strong>
-                        <span>{{ $aksi }}</span>
+                        <strong>{{ $t['nama'] }}</strong>
+                        <span>{{ $t['jenis_label'] }} {{ $t['jumlah'] }} buku</span>
                     </div>
-                    <span class="timeline__time">{{ $jam }} WIB</span>
+                    <span class="timeline__time">{{ $t['waktu'] }}</span>
                 </div>
-                @endforeach
+                @empty
+                <div class="empty-state">
+                    <strong>Belum ada aktivitas</strong>
+                    <span>Transaksi terbaru akan tampil di sini.</span>
+                </div>
+                @endforelse
             </div>
         </section>
     </div>
@@ -167,4 +159,28 @@
     <span>SiPustaka v2.4.0 &bull; Shift Pagi</span>
     <span><a href="{{ route('petugas.dashboard') }}" style="color:var(--color-primary);">&larr; Kembali ke Dashboard</a></span>
 </footer>
+@push('scripts')
+<script>
+    (function () {
+        var buttons = document.querySelectorAll('[data-transaction-filter]');
+        var rows = document.querySelectorAll('[data-transaction-row]');
+
+        buttons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                var filter = button.getAttribute('data-transaction-filter');
+
+                buttons.forEach(function (item) {
+                    item.classList.toggle('is-active', item === button);
+                });
+
+                rows.forEach(function (row) {
+                    var type = row.getAttribute('data-transaction-type');
+                    var status = row.getAttribute('data-transaction-status');
+                    row.hidden = filter !== 'all' && type !== filter && status !== filter;
+                });
+            });
+        });
+    })();
+</script>
+@endpush
 @endsection

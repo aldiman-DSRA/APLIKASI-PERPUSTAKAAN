@@ -28,7 +28,7 @@
                 <path d="m16 11 2 2 4-4"/>
             </svg>
             Tinjau Pengajuan
-            <span class="admin-count-badge">5</span>
+            @if(($pendingAnggotaCount ?? 0) > 0)<span class="admin-count-badge">{{ $pendingAnggotaCount }}</span>@endif
         </a>
     </div>
 </section>
@@ -241,7 +241,7 @@
                     </span>
                     <span class="quick-card__body">
                         <strong>Verifikasi Anggota Baru</strong>
-                        <span>5 mahasiswa belum divalidasi</span>
+                        <span>{{ $pendingAnggotaCount ?? 0 }} anggota belum divalidasi</span>
                     </span>
                     <span class="quick-card__arrow" aria-hidden="true">&rarr;</span>
                 </a>
@@ -364,13 +364,13 @@
                     <h2 id="approval-title">Pengajuan Anggota</h2>
                     <p>Antrean validasi akun baru</p>
                 </div>
-                <span class="tag tag--warn">5 Menunggu</span>
+                <span class="tag tag--warn">{{ $pendingAnggotaCount ?? 0 }} Menunggu</span>
             </div>
             <div class="approval-panel__body">
-                <span class="approval-panel__count">5</span>
+                <span class="approval-panel__count">{{ $pendingAnggotaCount ?? 0 }}</span>
                 <div class="approval-panel__body-text">
                     <strong>Menunggu verifikasi</strong>
-                    <span>Mahasiswa belum divalidasi</span>
+                    <span>Anggota belum divalidasi</span>
                 </div>
                 <a class="btn btn--soft btn--xs" href="{{ route('admin.pengajuan') }}">Tinjau Pengajuan</a>
             </div>

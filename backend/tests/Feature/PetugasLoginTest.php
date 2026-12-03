@@ -14,10 +14,10 @@ class PetugasLoginTest extends TestCase
     private function makePetugas(string $username = 'admin', string $peran = 'Admin'): Petugas
     {
         return Petugas::create([
-            'id_petugas' => 'STF-' . substr(md5($username), 0, 3),
+            'id_petugas' => 'STF-'.substr(md5($username), 0, 3),
             'username' => $username,
-            'password_hash' => Hash::make($username . '12345'),
-            'nama_petugas' => ucfirst($username) . ' SiPustaka',
+            'password_hash' => Hash::make($username.'12345'),
+            'nama_petugas' => ucfirst($username).' SiPustaka',
             'peran' => $peran,
             'no_telepon' => '081200000001',
         ]);

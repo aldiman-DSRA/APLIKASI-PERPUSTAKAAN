@@ -20,183 +20,248 @@
         </p>
     </div>
     <div class="page-actions">
-        <button type="button" class="btn btn--secondary">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            Cari Anggota
-        </button>
-        <button type="button" class="btn btn--primary">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-            Transaksi Baru
-        </button>
+        <a class="btn btn--secondary" href="{{ route('petugas.transaksi') }}">Riwayat Transaksi</a>
+        <a class="btn btn--primary" href="{{ route('petugas.dashboard') }}">Dashboard Meja</a>
     </div>
 </section>
+
+@if (session('status') || session('error') || $errors->any())
+    <div style="margin-bottom:20px;padding:12px 16px;border:1px solid {{ session('error') || $errors->any() ? '#fecaca' : '#bbf7d0' }};border-radius:10px;background:{{ session('error') || $errors->any() ? '#fef2f2' : '#f0fdf4' }};color:{{ session('error') || $errors->any() ? '#b91c1c' : '#15803d' }};font-size:12px;font-weight:600;">
+        @if ($errors->any())
+            {{ $errors->first() }}
+        @else
+            {{ session('status') ?? session('error') }}
+        @endif
+    </div>
+@endif
 
 {{-- Summary --}}
 <div class="summary-row">
     <div class="summary-card summary-card--ok">
-        <span class="summary-card__label">Antrean Aktif</span>
-        <strong class="summary-card__value">6</strong>
-        <span class="summary-card__sub">Pemustaka menunggu</span>
+        <span class="summary-card__label">Pinjaman Aktif</span>
+        <strong class="summary-card__value">{{ $pinjamanAktif->count() }}</strong>
+        <span class="summary-card__sub">Transaksi berjalan</span>
     </div>
     <div class="summary-card summary-card--info">
-        <span class="summary-card__label">Pinjam Hari Ini</span>
-        <strong class="summary-card__value">52</strong>
-        <span class="summary-card__sub">Buku dipinjam shift ini</span>
-    </div>
-    <div class="summary-card summary-card--info">
-        <span class="summary-card__label">Kembali Hari Ini</span>
-        <strong class="summary-card__value">32</strong>
-        <span class="summary-card__sub">Buku dikembalikan</span>
+        <span class="summary-card__label">Buku di Tangan</span>
+        <strong class="summary-card__value">{{ $bukuUntukKembali->count() }}</strong>
+        <span class="summary-card__sub">Siap dikembalikan</span>
     </div>
     <div class="summary-card summary-card--accent">
-        <span class="summary-card__label">Rata-rata Tunggu</span>
-        <strong class="summary-card__value">1.8</strong>
-        <span class="summary-card__sub">Menit per pemustaka</span>
+        <span class="summary-card__label">Denda Belum Lunas</span>
+        <strong class="summary-card__value">Rp{{ number_format($dendaBelumLunas, 0, ',', '.') }}</strong>
+        <span class="summary-card__sub">{{ $anggota ? $anggota->nama_lengkap : 'Belum ada anggota' }}</span>
+    </div>
+    <div class="summary-card summary-card--info">
+        <span class="summary-card__label">Status Anggota</span>
+        <strong class="summary-card__value">{{ $anggota ? ($anggota->status_aktif ? 'Aktif' : 'Nonaktif') : '-' }}</strong>
+        <span class="summary-card__sub">{{ $anggota ? $anggota->jenis_anggota : 'Scan NIM untuk memulai' }}</span>
     </div>
 </div>
 
-<div class="dashboard-grid">
-    {{-- Tabel antrean --}}
-    <section class="panel" aria-labelledby="antrean-title">
+{{-- Pencarian anggota --}}
+<section class="panel" aria-labelledby="scan-title" style="margin-bottom:20px;">
+    <div class="panel__head">
+        <div>
+            <h2 id="scan-title">Scan / Cari Anggota</h2>
+            <p>Masukkan NIM, NIDN, atau nama pemustaka</p>
+        </div>
+        <span class="tag tag--info">Langkah 1</span>
+    </div>
+    <form method="GET" action="{{ route('petugas.sirkulasi') }}" style="display:flex;gap:10px;padding:0 21px 18px;flex-wrap:wrap;">
+        <input type="search" name="q" value="{{ $search }}" placeholder="Contoh: 250320574 atau Aldiman" autocomplete="off"
+            style="flex:1 1 240px;min-height:42px;padding:0 13px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-surface);color:var(--color-text);font-size:12px;outline:0;">
+        <button type="submit" class="btn btn--primary">Cari Anggota</button>
+        @if ($anggota)
+            <a class="btn btn--secondary" href="{{ route('petugas.sirkulasi') }}">Reset</a>
+        @endif
+    </form>
+    @if ($anggotaTidakDitemukan)
+        <p style="padding:0 21px 16px;margin:0;color:#b91c1c;font-size:11.5px;font-weight:600;">Anggota tidak ditemukan. Periksa NIM/NIDN atau nama.</p>
+    @endif
+</section>
+
+@if (! $anggota)
+    <section class="panel">
+        <div class="empty-state" style="padding:48px 24px;">
+            <strong>Belum ada anggota di meja</strong>
+            <span>Scan NIM/NIDN pada kolom di atas untuk melihat pinjaman dan memproses transaksi.</span>
+        </div>
+    </section>
+@else
+    {{-- Kartu anggota --}}
+    <section class="panel" aria-labelledby="member-title" style="margin-bottom:20px;">
         <div class="panel__head">
             <div>
-                <h2 id="antrean-title">Antrean Sirkulasi Aktif</h2>
-                <p>Meja A-02 &bull; Diperbarui otomatis</p>
+                <h2 id="member-title">Anggota di Meja</h2>
+                <p>Validasi identitas sebelum memproses pinjam atau kembali</p>
             </div>
-            <span class="tag tag--info">6 Menunggu</span>
+            <span class="tag {{ $anggota->status_aktif ? 'tag--info' : 'tag--warn' }}">
+                {{ $anggota->status_aktif ? 'Aktif' : 'Nonaktif' }}
+            </span>
         </div>
-
-        <div class="queue-tools" style="display:flex;gap:10px;padding:0 21px 14px;flex-wrap:wrap;align-items:center;">
-            <label style="display:flex;align-items:center;gap:8px;flex:1 1 230px;min-height:40px;padding:0 11px;border:1px solid var(--color-border);border-radius:11px;background:color-mix(in srgb,var(--color-background) 55%,var(--color-surface));">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="17" height="17" style="flex:0 0 17px;color:var(--color-text-muted)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                <span class="visually-hidden">Scan barcode atau cari NIM</span>
-                <input type="search" placeholder="Scan barcode / cari NIM…" autocomplete="off" style="width:100%;border:0;background:transparent;font-size:11.5px;outline:0;color:var(--color-text);">
-            </label>
-            <span style="font-size:9.5px;color:var(--color-text-muted);">RFID Tray: Aktif</span>
-        </div>
-
-        {{-- Validasi cepat --}}
-        <div class="validation-strip">
-            <div class="validation-strip__info">
-                <span class="tag tag--purple">12 Pending</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 21px 20px;flex-wrap:wrap;">
+            <div class="serving-person">
+                <span class="avatar avatar--lg" aria-hidden="true">{{ strtoupper(substr($anggota->nama_lengkap, 0, 2)) }}</span>
                 <div>
-                    <strong>Validasi Anggota Cepat</strong>
-                    <span>Nurul Aini Syahril &bull; S1 Ilmu Hukum &bull; 240710101099</span>
+                    <strong>{{ $anggota->nama_lengkap }}</strong>
+                    <span>{{ $anggota->nim_nidn }} &bull; {{ $anggota->program_studi ?: '-' }} &bull; {{ $anggota->jenis_anggota }}</span>
+                    <span>{{ $anggota->email ?: 'Email belum diisi' }} &bull; {{ $anggota->no_telepon ?: 'Telepon belum diisi' }}</span>
                 </div>
             </div>
-            <div class="validation-strip__actions">
-                <button type="button" class="btn btn--xs btn--ghost">Tolak</button>
-                <button type="button" class="btn btn--xs btn--soft">ACC Aktif</button>
-            </div>
-        </div>
-
-        <div class="table-wrap">
-            <table class="data-table" aria-label="Antrean sirkulasi">
-                <thead>
-                    <tr>
-                        <th>No</th><th>Pemustaka</th><th>Layanan</th><th>Waktu</th><th>Status</th><th class="cell-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @php
-                    $rows = [
-                        ['no'=>'01','init'=>'AL','nama'=>'Anindya Larasati','nim'=>'220810201048','prodi'=>'FISIP','layanan'=>'pinjam','layanan_text'=>'Pinjam 2 Buku','waktu'=>'09.42 WIB','status'=>'info','status_text'=>'Dipanggil','row'=>'row--called','aksi'=>'layani'],
-                        ['no'=>'02','init'=>'KW','nama'=>'Kadek Wisnu Aditya','nim'=>'242010204011','prodi'=>'S2 Manajemen','layanan'=>'reservasi','layanan_text'=>'Ambil Reservasi','waktu'=>'1.2 mnt','status'=>'warn','status_text'=>'Menunggu','row'=>'','aksi'=>'panggil'],
-                        ['no'=>'03','init'=>'FM','nama'=>'Farhan Maulana, M.Kom.','nim'=>'198804152019','prodi'=>'P. Biologi','layanan'=>'kembali','layanan_text'=>'Kembali 1 Buku','waktu'=>'09.44 WIB','status'=>'warn','status_text'=>'Menunggu','row'=>'','aksi'=>'panggil'],
-                        ['no'=>'04','init'=>'RI','nama'=>'Dr. Ratna Indrayani','nim'=>'198804152019','prodi'=>'Dosen Fasilkom','layanan'=>'pinjam','layanan_text'=>'Pinjam 3 Buku','waktu'=>'2.0 mnt','status'=>'warn','status_text'=>'Menunggu','row'=>'','aksi'=>'panggil'],
-                        ['no'=>'05','init'=>'BW','nama'=>'Bagas Wicaksono','nim'=>'210510103012','prodi'=>'T. Elektro','layanan'=>'reservasi','layanan_text'=>'Ambil Reservasi','waktu'=>'09.47 WIB','status'=>'purple','status_text'=>'Baru Hadir','row'=>'row--new','aksi'=>'panggil'],
-                        ['no'=>'06','init'=>'RA','nama'=>'Rizka Amanda','nim'=>'230910102077','prodi'=>'FIB','layanan'=>'kembali','layanan_text'=>'Kembali 1 Buku','waktu'=>'09.49 WIB','status'=>'warn','status_text'=>'Menunggu','row'=>'','aksi'=>'panggil'],
-                    ];
-                    @endphp
-                    @foreach($rows as $r)
-                    <tr class="{{ $r['row'] }}">
-                        <td class="cell-no"><span class="queue-number">{{ $r['no'] }}</span></td>
-                        <td>
-                            <div class="person">
-                                <span class="avatar avatar--row" aria-hidden="true">{{ $r['init'] }}</span>
-                                <div>
-                                    <strong>{{ $r['nama'] }}</strong>
-                                    <span>{{ $r['nim'] }} &bull; {{ $r['prodi'] }}</span>
-                                </div>
-                            </div>
-                        </td>
-                        <td><span class="service-pill service-pill--{{ $r['layanan'] }}">{{ $r['layanan_text'] }}</span></td>
-                        <td class="cell-time">{{ $r['waktu'] }}</td>
-                        <td><span class="status status--{{ $r['status'] }}"><span class="dot"></span>{{ $r['status_text'] }}</span></td>
-                        <td class="cell-actions">
-                            @if($r['aksi'] === 'layani')
-                                <button type="button" class="btn btn--xs btn--ghost">Tolak</button>
-                                <button type="button" class="btn btn--xs btn--soft">Layani</button>
-                            @else
-                                <button type="button" class="btn btn--xs btn--ghost">Tolak</button>
-                                <button type="button" class="btn btn--xs btn--soft">Panggil</button>
-                            @endif
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-
-        <div class="panel__foot">
-            <span class="status-inline"><span class="dot"></span>RFID Tray Meja A-02: Aktif</span>
-            <div class="panel__links">
-                <a href="{{ route('petugas.validasi') }}">Semua ACC (12) &rarr;</a>
-                <a href="{{ route('petugas.transaksi') }}">Riwayat Transaksi &rarr;</a>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <div class="serving-detail">
+                    <span>Pinjaman Aktif</span>
+                    <strong>{{ $pinjamanAktif->count() }} transaksi</strong>
+                </div>
+                <div class="serving-detail">
+                    <span>Denda</span>
+                    <strong class="{{ $dendaBelumLunas > 0 ? '' : 'is-ok' }}">Rp{{ number_format($dendaBelumLunas, 0, ',', '.') }}</strong>
+                </div>
+                <form method="POST" action="{{ route('petugas.dashboard.selesai') }}">
+                    @csrf
+                    <button type="submit" class="btn btn--xs btn--secondary">Selesai</button>
+                </form>
             </div>
         </div>
     </section>
 
-    {{-- Kolom kanan --}}
-    <div class="side-stack">
-        {{-- Hold shelf --}}
-        <section class="panel" aria-labelledby="hold-title">
-            <div class="panel__head">
-                <div><h2 id="hold-title">Buku Siap Diambil</h2><p>Hold Shelf &bull; Batas 15.30 WIB</p></div>
-                <span class="tag tag--warn">4 Buku</span>
-            </div>
-            <ul class="hold-list">
-                @foreach([
-                    ['PH','Pengantar Ilmu Hukum','Bagas Wicaksono','R-03'],
-                    ['KM','Kalkulus Multivariabel Ed.8','Rizka Amanda','R-07'],
-                    ['AI','Artificial Intelligence: Modern Approach','Anindya Larasati','R-05'],
-                    ['MR','Metodologi Riset Kualitatif','Kadek Wisnu Aditya','R-02'],
-                ] as [$init,$judul,$nama,$loker])
-                <li>
-                    <span class="book-mark" aria-hidden="true">{{ $init }}</span>
-                    <div class="hold-list__body">
-                        <strong>{{ $judul }}</strong>
-                        <span>{{ $nama }} &bull; Loker {{ $loker }}</span>
+    <div class="dashboard-grid">
+        {{-- Kolom kiri: pinjam buku --}}
+        <div style="display:flex;flex-direction:column;gap:20px;min-width:0;">
+            <section class="panel" aria-labelledby="pinjam-title">
+                <div class="panel__head">
+                    <div>
+                        <h2 id="pinjam-title">Pinjam Buku</h2>
+                        <p>Scan barcode/ISBN atau cari judul koleksi</p>
                     </div>
-                    <button type="button" class="btn btn--xs btn--soft">Serahkan</button>
-                </li>
-                @endforeach
-            </ul>
-        </section>
+                    <span class="tag tag--info">Langkah 2</span>
+                </div>
 
-        {{-- Status perangkat --}}
-        <section class="panel" aria-labelledby="device-title">
-            <div class="panel__head">
-                <div><h2 id="device-title">Status Perangkat</h2><p>Meja A-02</p></div>
-            </div>
-            <ul class="device-list">
-                <li>
-                    <span class="device-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8a14 14 0 0 1 14 0"/><path d="M8 12a9 9 0 0 1 8 0"/><path d="M11 16a4 4 0 0 1 2 0"/><circle cx="12" cy="19" r="1"/></svg></span>
-                    <div><strong>Koneksi RFID Reader</strong><span>Reader meja A-02</span></div>
-                    <span class="status status--ok"><span class="dot"></span>Terhubung</span>
-                </li>
-                <li>
-                    <span class="device-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V4h10v4"/><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M7 16h10v4H7z"/></svg></span>
-                    <div><strong>Printer Resi Thermal</strong><span>Resi transaksi</span></div>
-                    <span class="status status--ok"><span class="dot"></span>Siap</span>
-                </li>
-            </ul>
-        </section>
+                <form method="GET" action="{{ route('petugas.sirkulasi') }}" style="display:flex;gap:10px;padding:0 21px 16px;flex-wrap:wrap;">
+                    <input type="hidden" name="q" value="{{ $anggota->nim_nidn }}">
+                    <input type="search" name="buku" value="{{ $searchBuku }}" placeholder="Contoh: BK-000003, ISBN, atau judul..." autocomplete="off"
+                        style="flex:1 1 220px;min-height:40px;padding:0 12px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-surface);color:var(--color-text);font-size:11.5px;outline:0;">
+                    <button type="submit" class="btn btn--secondary">Cari Buku</button>
+                </form>
+
+                <div class="table-wrap">
+                    <table class="data-table" aria-label="Koleksi tersedia untuk dipinjam">
+                        <thead>
+                            <tr>
+                                <th>Buku</th>
+                                <th>Kategori</th>
+                                <th>Stok</th>
+                                <th class="cell-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($bukuList as $buku)
+                                <tr>
+                                    <td>
+                                        <div class="person">
+                                            <span class="book-mark" aria-hidden="true">{{ strtoupper(substr($buku->judul_buku, 0, 2)) }}</span>
+                                            <div>
+                                                <strong>{{ $buku->judul_buku }}</strong>
+                                                <span>{{ $buku->id_buku }} &bull; {{ $buku->isbn ?: 'Tanpa ISBN' }}</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ $buku->kategori->nama_kategori ?? '-' }}</td>
+                                    <td><span class="status status--ok"><span class="dot"></span>{{ $buku->stok_tersedia }} tersedia</span></td>
+                                    <td class="cell-actions">
+                                        <form method="POST" action="{{ route('petugas.sirkulasi.pinjam') }}">
+                                            @csrf
+                                            <input type="hidden" name="id_anggota" value="{{ $anggota->id_anggota }}">
+                                            <input type="hidden" name="id_buku" value="{{ $buku->id_buku }}">
+                                            <button type="submit" class="btn btn--xs btn--primary">Pinjamkan</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4">
+                                        <div class="empty-state">
+                                            <strong>Buku tidak ditemukan</strong>
+                                            <span>Coba barcode, ISBN, atau kata kunci judul lain.</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        {{-- Kolom kanan: kembali buku --}}
+        <div class="side-stack">
+            <section class="panel" aria-labelledby="kembali-title">
+                <div class="panel__head">
+                    <div>
+                        <h2 id="kembali-title">Kembalikan Buku</h2>
+                        <p>Pilih buku yang diserahkan pemustaka</p>
+                    </div>
+                    <span class="tag tag--info">Langkah 3</span>
+                </div>
+
+                <ul class="hold-list" aria-label="Daftar buku yang dapat dikembalikan">
+                    @forelse ($bukuUntukKembali as $detail)
+                        <li>
+                            <span class="book-mark" aria-hidden="true">{{ strtoupper(substr($detail->buku->judul_buku, 0, 2)) }}</span>
+                            <div class="hold-list__body">
+                                <strong>{{ $detail->buku->judul_buku }}</strong>
+                                <span>{{ $detail->id_detail_peminjaman }} &bull; Jatuh tempo {{ $detail->peminjaman->tanggal_jatuh_tempo->format('d M Y') }}</span>
+                            </div>
+                            <form method="POST" action="{{ route('petugas.sirkulasi.kembali') }}">
+                                @csrf
+                                <input type="hidden" name="id_detail_peminjaman" value="{{ $detail->id_detail_peminjaman }}">
+                                <button type="submit" class="btn btn--xs btn--soft">Kembalikan</button>
+                            </form>
+                        </li>
+                    @empty
+                        <li>
+                            <div class="hold-list__body">
+                                <strong>Tidak ada buku untuk dikembalikan</strong>
+                                <span>Semua pinjaman anggota ini sudah kembali.</span>
+                            </div>
+                        </li>
+                    @endforelse
+                </ul>
+            </section>
+
+            <section class="panel" aria-labelledby="device-title">
+                <div class="panel__head">
+                    <div><h2 id="device-title">Status Perangkat</h2><p>Meja A-02</p></div>
+                </div>
+                <ul class="device-list">
+                    <li>
+                        <span class="device-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8a14 14 0 0 1 14 0"/><path d="M8 12a9 9 0 0 1 8 0"/><path d="M11 16a4 4 0 0 1 2 0"/><circle cx="12" cy="19" r="1"/></svg></span>
+                        <div><strong>Koneksi RFID Reader</strong><span>Reader meja A-02</span></div>
+                        <span class="status status--ok"><span class="dot"></span>Terhubung</span>
+                    </li>
+                    <li>
+                        <span class="device-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V4h10v4"/><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M7 16h10v4H7z"/></svg></span>
+                        <div><strong>Printer Resi Thermal</strong><span>Resi transaksi</span></div>
+                        <span class="status status--ok"><span class="dot"></span>Siap</span>
+                    </li>
+                </ul>
+            </section>
+        </div>
     </div>
-</div>
+@endif
 
 <footer class="page-foot">
     <span>SiPustaka v2.4.0 &bull; Meja A-02</span>
     <span>Shift Pagi: 07.30&ndash;15.30 WIB</span>
 </footer>
+
+@push('scripts')
+<script>
+    (function () {
+        var input = document.querySelector('input[name="q"]');
+        if (input && !input.value) input.focus();
+    })();
+</script>
+@endpush
 @endsection

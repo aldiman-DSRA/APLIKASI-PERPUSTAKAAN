@@ -48,6 +48,11 @@ return [
             'driver' => 'session',
             'provider' => 'petugas',
         ],
+
+        'anggota' => [
+            'driver' => 'sanctum',
+            'provider' => 'anggota',
+        ],
     ],
 
     /*
@@ -76,6 +81,11 @@ return [
         'petugas' => [
             'driver' => 'eloquent',
             'model' => Petugas::class,
+        ],
+
+        'anggota' => [
+            'driver' => 'eloquent',
+            'model' => \App\Models\Anggota::class,
         ],
 
         // 'users' => [

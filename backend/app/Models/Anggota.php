@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
 
-class Anggota extends Model
+class Anggota extends Authenticatable
 {
+    use HasApiTokens;
+
     protected $table = 'anggota';
 
     protected $primaryKey = 'id_anggota';
@@ -40,5 +44,20 @@ class Anggota extends Model
             'status_aktif' => 'boolean',
             'password_hash' => 'hashed',
         ];
+    }
+
+    public function getAuthPassword(): string
+    {
+        return $this->password_hash;
+    }
+
+    public function peminjaman(): HasMany
+    {
+        return $this->hasMany(Peminjaman::class, 'id_anggota', 'id_anggota');
+    }
+
+    public function reservasi(): HasMany
+    {
+        return $this->hasMany(Reservasi::class, 'id_anggota', 'id_anggota');
     }
 }
