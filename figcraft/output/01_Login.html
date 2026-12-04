@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SiPustaka — Halaman Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Color tokens */
+            --color-surface-base: #FAF4EC;
+            --color-surface-card: #FFFFFF;
+            --color-border: #DDE5DF;
+            --color-brand-primary: #2F5D46;
+            --color-text-ink: #1F3A2E;
+            --color-text-muted: #6B7F73;
+            --color-accent: #E07B39;
+            --color-success: #10B981;
+            --color-status-danger: #EF4444;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--color-surface-base);
+            width: 1440px;
+            height: 960px;
+            margin: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* TOPBAR */
+        .topbar {
+            width: 1440px;
+            height: 72px;
+            background: var(--color-surface-card);
+            border-bottom: 1px solid var(--color-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-mark {
+            width: 32px;
+            height: 32px;
+            background: var(--color-brand-primary);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .brand-text h1 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--color-text-ink);
+        }
+
+        .brand-text p {
+            font-size: 10px;
+            font-weight: 400;
+            color: var(--color-text-muted);
+        }
+
+        .server-info {
+            text-align: center;
+        }
+
+        .server-info h2 {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--color-text-ink);
+        }
+
+        .server-info p {
+            font-size: 10px;
+            font-weight: 400;
+            color: var(--color-text-muted);
+        }
+
+        .badge-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            border: 1px solid var(--color-border);
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--color-text-ink);
+            background: white;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .badge .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--color-brand-primary);
+        }
+
+        /* TOPBAR STRIP */
+        .topbar-strip {
+            width: 1440px;
+            height: 32px;
+            background: var(--color-brand-primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            position: absolute;
+            top: 72px;
+            left: 0;
+        }
+
+        .strip-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .chip {
+            padding: 4px 12px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            font-size: 10px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .strip-text {
+            font-size: 10px;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.75);
+        }
+
+        .strip-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .strip-right span {
+            font-size: 10px;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.80);
+        }
+
+        .online-dot {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .online-dot::before {
+            content: '●';
+            font-size: 12px;
+        }
+
+        /* HERO SECTION */
+        .hero-section {
+            width: 1440px;
+            padding: 64px 80px 80px;
+            display: flex;
+            gap: 64px;
+            justify-content: center;
+            align-items: flex-start;
+            position: absolute;
+            top: 104px;
+            left: 0;
+        }
+
+        /* HERO INTRO */
+        .hero-intro {
+            width: 540px;
+        }
+
+        .eyebrow {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--color-text-muted);
+        }
+
+        .hero-intro h1 {
+            font-size: 30px;
+            font-weight: 700;
+            line-height: 120%;
+            color: var(--color-text-ink);
+            margin-top: 8px;
+        }
+
+        .lead {
+            font-size: 14px;
+            font-weight: 400;
+            color: var(--color-text-muted);
+            margin-top: 12px;
+        }
+
+        .lead span {
+            color: var(--color-border);
+        }
+
+        .notice-box {
+            margin-top: 24px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--color-border);
+            background: rgba(224, 123, 57, 0.06);
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .notice-box i {
+            color: var(--color-accent);
+            flex-shrink: 0;
+        }
+
+        .notice-body h3 {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--color-text-ink);
+        }
+
+        .notice-body p {
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--color-text-muted);
+        }
+
+        .desc {
+            font-size: 13px;
+            font-weight: 400;
+            line-height: 160%;
+            color: var(--color-text-muted);
+            margin-top: 20px;
+        }
+
+        .roles-label {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--color-text-muted);
+            margin-top: 24px;
+            margin-bottom: 10px;
+        }
+
+        .role-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .role-card {
+            padding: 14px;
+            border-radius: 14px;
+            border: 1px solid var(--color-border);
+            background: white;
+        }
+
+        .icon-box {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: rgba(47, 93, 70, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .icon-box i {
+            color: var(--color-brand-primary);
+        }
+
+        .role-card h4 {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--color-text-ink);
+            margin-bottom: 4px;
+        }
+
+        .role-card p {
+            font-size: 10px;
+            font-weight: 400;
+            line-height: 150%;
+            color: var(--color-text-muted);
+        }
+
+        /* HERO LOGIN */
+        .hero-login {
+            width: 420px;
+        }
+
+        .login-card {
+            width: 420px;
+            padding: 36px;
+            border-radius: 20px;
+            border: 1px solid var(--color-border);
+            background: white;
+            box-shadow: 0 4px 24px rgba(31, 58, 46, 0.08);
+        }
+
+        .login-card .eyebrow {
+            font-size: 10px;
+        }
+
+        .login-card h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--color-text-ink);
+            margin-top: 6px;
+        }
+
+        .login-card .sub {
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--color-text-muted);
+            margin-top: 6px;
+            margin-bottom: 20px;
+        }
+
+        .alert {
+            padding: 10px 14px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        .alert-ok {
+            border: 1px solid #bbf7d0;
+            background: #f0fdf4;
+            color: var(--color-success);
+        }
+
+        .alert-error {
+            border: 1px solid #fecaca;
+            background: #fef2f2;
+            color: var(--color-status-danger);
+        }
+
+        .alert i {
+            font-size: 14px;
+        }
+
+        .alert span {
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .form-field {
+            margin-top: 20px;
+        }
+
+        .form-field:first-of-type {
+            margin-top: 0;
+        }
+
+        .form-field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--color-text-ink);
+            margin-bottom: 8px;
+        }
+
+        .input-wrapper {
+            height: 44px;
+            border-radius: 14px;
+            border: 1px solid var(--color-border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 12px;
+            transition: all 0.2s;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--color-brand-primary);
+            box-shadow: 0 0 0 3px rgba(47, 93, 70, 0.12);
+        }
+
+        .input-wrapper.error {
+            border-color: var(--color-status-danger);
+        }
+
+        .input-wrapper i {
+            color: var(--color-text-muted);
+            flex-shrink: 0;
+        }
+
+        .input-wrapper input {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-family: 'Poppins', sans-serif;
+            font-size: 13px;
+            font-weight: 400;
+            color: var(--color-text-ink);
+        }
+
+        .input-wrapper input::placeholder {
+            color: var(--color-text-muted);
+        }
+
+        .toggle-btn {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--color-brand-primary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .help-text {
+            font-size: 11px;
+            font-weight: 400;
+            color: var(--color-text-muted);
+            margin-top: 10px;
+        }
+
+        .field-error {
+            font-size: 11px;
+            font-weight: 400;
+            color: var(--color-status-danger);
+            margin-top: 6px;
+        }
+
+        .remember-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .remember-check input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            border: 1px solid var(--color-border);
+            cursor: pointer;
+        }
+
+        .remember-check label {
+            font-size: 11px;
+            font-weight: 400;
+            color: var(--color-text-muted);
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            width: 100%;
+            height: 48px;
+            margin-top: 20px;
+            border-radius: 14px;
+            background: var(--color-brand-primary);
+            border: none;
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.90;
+        }
+
+        .btn-primary:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(47, 93, 70, 0.25);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .meta {
+            text-align: center;
+            font-size: 10px;
+            font-weight: 400;
+            color: var(--color-text-muted);
+            margin-top: 14px;
+        }
+
+        .login-foot {
+            width: 420px;
+            margin-top: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            color: var(--color-text-muted);
+        }
+
+        .login-foot .chip {
+            padding: 2px 8px;
+            font-size: 10px;
+        }
+
+        .login-foot .chip .dot {
+            background: var(--color-success);
+        }
+
+        /* SITE FOOTER */
+        .site-footer {
+            width: 1440px;
+            height: 56px;
+            background: var(--color-surface-card);
+            border-top: 1px solid var(--color-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+        }
+
+        .footer-brand h3 {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--color-text-ink);
+        }
+
+        .footer-brand p {
+            font-size: 10px;
+            font-weight: 400;
+            color: var(--color-text-muted);
+        }
+
+        .footer-meta {
+            font-size: 10px;
+            font-weight: 400;
+            color: var(--color-text-muted);
+        }
+    </style>
+</head>
+<body>
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <div class="brand">
+            <div class="brand-mark">S</div>
+            <div class="brand-text">
+                <h1>SiPustaka</h1>
+                <p>Sistem Perpustakaan Terpadu</p>
+            </div>
+        </div>
+
+        <div class="server-info">
+            <h2>Server Utama S1 & Pascasarjana</h2>
+            <p>Portal operasional & manajemen sistem...</p>
+        </div>
+
+        <div class="badge-group">
+            <div class="badge">V4.8 LTS</div>
+            <div class="badge">
+                <span class="dot"></span>
+                PostgreSQL Active
+            </div>
+            <div class="badge">BCrypt 256-bit</div>
+            <div class="badge">
+                <span class="dot"></span>
+                SIAKAD Sync
+            </div>
+        </div>
+    </div>
+
+    <!-- TOPBAR STRIP -->
+    <div class="topbar-strip">
+        <div class="strip-left">
+            <div class="chip">Akses Internal Pegawai</div>
+            <span class="strip-text">Integrasi Arsitektur ERD SiPustaka</span>
+        </div>
+
+        <div class="strip-right">
+            <span>Protokol Keamanan: ISO 27001</span>
+            <span class="online-dot">ONLINE</span>
+            <span>Latensi: 14ms</span>
+            <span>Enkripsi TLS 1.3 Aktif</span>
+        </div>
+    </div>
+
+    <!-- HERO SECTION -->
+    <div class="hero-section">
+        <!-- HERO INTRO -->
+        <div class="hero-intro">
+            <div class="eyebrow">Portal Khusus Petugas & Admin</div>
+            <h1>Satu sistem terpadu untuk pelayanan & tata kelola perpustakaan</h1>
+            <p class="lead">
+                Otentikasi kredensial pegawai internal perpustakaan kampus
+                <span>(bukan untuk mahasiswa/dosen umum)</span>
+            </p>
+
+            <div class="notice-box">
+                <i data-lucide="triangle-alert" width="20" height="20"></i>
+                <div class="notice-body">
+                    <h3>Akses terbatas</h3>
+                    <p>Hanya staf resmi perpustakaan yang terdaftar di sistem HRIS</p>
+                </div>
+            </div>
+
+            <p class="desc">
+                Portal ini dirancang khusus untuk mendukung operasional harian petugas perpustakaan dalam mengelola sirkulasi, administrasi, dan layanan anggota dengan integrasi penuh ke sistem akademik kampus.
+            </p>
+
+            <div class="roles-label">Peran penugasan (entitas petugas)</div>
+
+            <div class="role-grid">
+                <div class="role-card">
+                    <div class="icon-box">
+                        <i data-lucide="refresh-ccw" width="18" height="18"></i>
+                    </div>
+                    <h4>Petugas Sirkulasi</h4>
+                    <p>Peminjaman, pengembalian, perpanjangan koleksi</p>
+                </div>
+
+                <div class="role-card">
+                    <div class="icon-box">
+                        <i data-lucide="monitor" width="18" height="18"></i>
+                    </div>
+                    <h4>Admin Sistem (IT)</h4>
+                    <p>Konfigurasi sistem, hak akses, integrasi</p>
+                </div>
+
+                <div class="role-card">
+                    <div class="icon-box">
+                        <i data-lucide="headphones" width="18" height="18"></i>
+                    </div>
+                    <h4>Petugas Meja</h4>
+                    <p>Layanan informasi, registrasi anggota baru</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- HERO LOGIN -->
+        <div class="hero-login">
+            <div class="login-card">
+                <div class="eyebrow">Otentikasi Kredensial Pegawai</div>
+                <h2>Masuk ke Workspace Sirkulasi</h2>
+                <p class="sub">Gunakan NIP dan kata sandi dinas terdaftar</p>
+
+                <!-- Alerts (hidden by default) -->
+                <div class="alert alert-ok">
+                    <i data-lucide="check-circle" width="14" height="14"></i>
+                    <span>Login berhasil! Mengalihkan...</span>
+                </div>
+
+                <div class="alert alert-error">
+                    <i data-lucide="alert-triangle" width="14" height="14"></i>
+                    <span>NIP atau kata sandi tidak valid</span>
+                </div>
+
+                <!-- Form Fields -->
+                <div class="form-field">
+                    <label for="nip">Nomor Induk Pegawai (NIP) / Username</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="id-card" width="16" height="16"></i>
+                        <input type="text" id="nip" placeholder="19880412201201">
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label for="password">Kata Sandi Terdaftar</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="lock" width="16" height="16"></i>
+                        <input type="password" id="password" placeholder="Masukkan kata sandi dinas">
+                        <span class="toggle-btn" onclick="togglePassword()">Lihat</span>
+                    </div>
+                </div>
+
+                <p class="help-text">Lupa NIP? Hubungi Divisi IT Ext. 3120</p>
+
+                <div class="remember-check">
+                    <input type="checkbox" id="remember">
+                    <label for="remember">Ingat sesi terautentikasi selama 30 hari</label>
+                </div>
+
+                <button class="btn-primary">
+                    <span>Masuk ke Workspace Sirkulasi</span>
+                    <i data-lucide="arrow-right" width="16" height="16"></i>
+                </button>
+
+                <p class="meta">Dilindungi BCrypt 256-bit · TLS 1.3 · ISO 27001</p>
+            </div>
+
+            <div class="login-foot">
+                <span>Petugas PIC: Sdr. Dimas (NIP 1992…)</span>
+                <div class="chip">
+                    <span class="dot"></span>
+                    Terverifikasi
+                </div>
+                <span>Koordinator: Ibu Rahmawati, S.Sos.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- SITE FOOTER -->
+    <div class="site-footer">
+        <div class="footer-brand">
+            <h3>SiPustaka — Server Utama S1 & Pascasarjana</h3>
+            <p>Portal Operasional & Manajemen Sistem</p>
+        </div>
+        <div class="footer-meta">
+            Latensi: 14ms · TLS 1.3 · Host: 10.20.1.15
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Toggle password visibility
+        function togglePassword() {
+            const passwordInput = document.getElementById('password');
+            const toggleBtn = document.querySelector('.toggle-btn');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleBtn.textContent = 'Sembunyikan';
+            } else {
+                passwordInput.type = 'password';
+                toggleBtn.textContent = 'Lihat';
+            }
+        }
+    </script>
+</body>
+</html>

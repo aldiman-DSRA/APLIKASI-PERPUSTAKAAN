@@ -1,0 +1,184 @@
+# SiPustaka — Halaman Login
+# File: figcraft/01_Login.figcraft
+# Route: GET /login | POST /login
+# Referensi kode: backend/resources/views/auth/login.blade.php
+
+---
+
+## TOKENS
+
+```
+canvas.width         = 1440
+canvas.height        = 960
+canvas.background    = color/surface-base   (#FAF4EC)
+font.family          = Poppins
+```
+
+---
+
+## FRAME: Login — Desktop (1440 × 960)
+
+### LAYER: Topbar (W 1440 × H 72, Y 0)
+Latar: color/surface-card (#FFFFFF)
+Border-bottom: 1px color/border (#DDE5DF)
+
+  ├─ Brand (X 32, Y 20, H 32)
+  │    ├─ BrandMark — Rect 32×32, radius 10, fill color/brand-primary (#2F5D46)
+  │    │   └─ Text "S" — 16px Bold, fill #FFFFFF
+  │    └─ BrandText
+  │         ├─ Text "SiPustaka" — 14px Semibold, fill color/text-ink (#1F3A2E)
+  │         └─ Text "Sistem Perpustakaan Terpadu" — 10px Regular, fill color/text-muted
+  │
+  ├─ ServerInfo (anchor center)
+  │    ├─ Text "Server Utama S1 & Pascasarjana" — 12px Semibold, fill color/text-ink
+  │    └─ Text "Portal operasional & manajemen sistem..." — 10px Regular, fill color/text-muted
+  │
+  └─ BadgeGroup (anchor right-32, gap 8)
+       ├─ Badge "V4.8 LTS"           — pill 10px Semibold, border color/border
+       ├─ Badge "● PostgreSQL Active" — pill, dot fill color/brand-primary
+       ├─ Badge "BCrypt 256-bit"      — pill
+       └─ Badge "● SIAKAD Sync"       — pill, dot fill color/brand-primary
+
+### LAYER: TopbarStrip (W 1440 × H 32, Y 72)
+Latar: color/brand-primary (#2F5D46)
+
+  ├─ Chip "Akses Internal Pegawai" — pill 10px Semibold, fill #FFFFFF
+  ├─ Text "Integrasi Arsitektur ERD SiPustaka" — 10px, fill rgba(255,255,255,0.75)
+  └─ StripRight (anchor right-32, gap 16)
+       ├─ Text "Protokol Keamanan: ISO 27001"
+       ├─ OnlineDot "● ONLINE" — dot #FFFFFF, text #FFFFFF, 10px Semibold
+       ├─ Text "Latensi: 14ms"
+       └─ Text "Enkripsi TLS 1.3 Aktif"
+       Semua teks: 10px Regular, fill rgba(255,255,255,0.80)
+
+### LAYER: HeroSection (W 1440, Y 104)
+Layout: 2 kolom rata tengah, gap 64, padding 80 kiri-kanan, padding-top 64
+
+  ┌─ HeroIntro (kolom kiri W 540)
+  │
+  │  Eyebrow "Portal Khusus Petugas & Admin"
+  │    — 11px Semibold uppercase, fill color/text-muted, letter-spacing 0.08em
+  │
+  │  H1 "Satu sistem terpadu untuk pelayanan & tata kelola perpustakaan"
+  │    — 30px Bold, fill color/text-ink, line-height 120%, mt 8
+  │
+  │  Lead "Otentikasi kredensial pegawai internal perpustakaan kampus"
+  │    — 14px Regular, fill color/text-muted, mt 12
+  │    └─ span "(bukan untuk mahasiswa/dosen umum)" — fill color/border
+  │
+  │  NoticeBox (mt 24, radius 12, border 1px color/border,
+  │             latar rgba(#E07B39,0.06), padding 14 16)
+  │    Layout: row, gap 12
+  │    ├─ Icon triangle-warning 20px, fill color/accent (#E07B39)
+  │    └─ Body
+  │         ├─ "Akses terbatas" — 12px Semibold, fill color/text-ink
+  │         └─ "Hanya staf resmi perpustakaan..." — 12px Regular, fill color/text-muted
+  │
+  │  Desc — 13px Regular, fill color/text-muted, mt 20, line-height 160%
+  │
+  │  RolesLabel "Peran penugasan (entitas petugas)"
+  │    — 10px Semibold uppercase, fill color/text-muted, mt 24
+  │
+  │  RoleGrid (3 kolom gap 12, mt 10)
+  │    Tiap RoleCard — radius 14, border 1px color/border,
+  │                    latar #FFFFFF, padding 14, gap 10 vertikal
+  │    ├─ IconBox 36×36 radius 10, latar rgba(#2F5D46,0.08)
+  │    │   └─ Icon 18px fill color/brand-primary
+  │    ├─ Judul "Petugas Sirkulasi" — 12px Semibold
+  │    └─ Deskripsi — 10px Regular, fill color/text-muted, line-height 150%
+  │
+  │  Kartu role 1: Icon arrows-rotate, "Petugas Sirkulasi"
+  │  Kartu role 2: Icon monitor,       "Admin Sistem (IT)"
+  │  Kartu role 3: Icon headphones,    "Petugas Meja"
+
+  └─ HeroLogin (kolom kanan W 420)
+
+     LoginCard (W 420, radius 20, border 1px color/border,
+                latar #FFFFFF, shadow 0 4px 24px rgba(31,58,46,0.08),
+                padding 36)
+
+       Eyebrow "Otentikasi Kredensial Pegawai"
+         — 10px Semibold uppercase, fill color/text-muted
+
+       H2 "Masuk ke Workspace Sirkulasi"
+         — 20px Semibold, fill color/text-ink, mt 6
+
+       Sub "Gunakan NIP dan kata sandi dinas..."
+         — 12px Regular, fill color/text-muted, mt 6 mb 20
+
+       [VARIANT: AlertOk — hidden]
+         radius 10, border 1px #bbf7d0, latar #f0fdf4, padding 10 14
+         ├─ Icon check 14px fill color/success
+         └─ Text 12px Semibold fill color/success
+
+       [VARIANT: AlertError — hidden]
+         radius 10, border 1px #fecaca, latar #fef2f2, padding 10 14
+         ├─ Icon triangle-warn 14px fill color/status-danger
+         └─ Text 12px Semibold fill color/status-danger
+
+       FormField Username (mt 20)
+         Label "Nomor Induk Pegawai (NIP) / Username" — 12px Semibold
+         InputWrapper H 44, radius 14, border 1px color/border
+           ├─ Icon id-card 16px fill color/text-muted, ml 12
+           └─ Input placeholder "19880412201201" — 13px Regular
+         [focus] border color/brand-primary + ring 3px rgba(#2F5D46,0.12)
+         [error] border color/status-danger + FieldError 11px fill color/status-danger
+
+       FormField Password (mt 16)
+         Label "Kata Sandi Terdaftar" — 12px Semibold
+         InputWrapper H 44, radius 14, border 1px color/border
+           ├─ Icon lock 16px fill color/text-muted, ml 12
+           ├─ Input placeholder "Masukkan kata sandi dinas" — 13px Regular
+           └─ ToggleBtn "Lihat" — 11px Medium, fill color/brand-primary
+
+       HelpText "Lupa NIP? Hubungi Divisi IT Ext. 3120"
+         — 11px Regular, fill color/text-muted, mt 10
+
+       RememberCheck (H 32, mt 12, gap 8)
+         ├─ Checkbox 16×16 radius 4, border 1px color/border
+         └─ Text "Ingat sesi terautentikasi..." — 11px Regular fill color/text-muted
+
+       BtnPrimary "Masuk ke Workspace Sirkulasi" (W 100%, H 48, mt 20)
+         radius 14, latar color/brand-primary, teks #FFFFFF 14px Semibold
+         ├─ Span "Masuk ke Workspace Sirkulasi"
+         └─ Icon arrow-right 16px
+         [hover] opacity 0.90; [focus] ring 3px rgba(#2F5D46,0.25)
+
+       Meta "Dilindungi BCrypt 256-bit · TLS 1.3 · ISO 27001"
+         — 10px Regular, fill color/text-muted, center, mt 14
+
+     LoginFoot (W 420, mt 16, gap 16, layout row)
+       ├─ Text "Petugas PIC: Sdr. Dimas (NIP 1992…)" — 11px
+       ├─ Chip "● Terverifikasi" — dot color/success, 10px Semibold
+       └─ Text "Koordinator: Ibu Rahmawati, S.Sos." — 11px
+
+### LAYER: SiteFooter (W 1440 × H 56, anchor bottom)
+Latar: color/surface-card, border-top 1px color/border
+Layout: row space-between, padding 0 32
+
+  ├─ FooterBrand
+  │    ├─ Text "SiPustaka — Server Utama S1 & Pascasarjana" — 12px Semibold
+  │    └─ Text "Portal Operasional & Manajemen Sistem" — 10px Regular fill color/text-muted
+  └─ FooterMeta
+       └─ Text "Latensi: 14ms · TLS 1.3 · Host: 10.20.1.15" — 10px Regular fill color/text-muted
+
+---
+
+## STATES
+
+| State       | Perubahan                                                       |
+|-------------|------------------------------------------------------------------|
+| Default     | Form kosong, tombol aktif                                        |
+| Error       | AlertError tampil, border merah pada field yang gagal, focus     |
+| Loading     | Tombol teks "Menyimpan…" + spinner 16px kiri teks, disabled      |
+| Success     | AlertOk tampil, redirect ke /petugas/dashboard atau /admin/…     |
+
+---
+
+## CATATAN DESAIN
+
+- Tidak ada halaman daftar akun publik; login hanya untuk petugas/admin.
+- Form width maksimum 420px agar tidak melebar pada layar lebar.
+- Role cards di kiri bersifat informatif, bukan interaktif.
+- Tombol "Lihat" pada password field harus memiliki aria-label & aria-pressed.
+- Skip link "Lewati ke konten utama" tersembunyi secara visual, tampil saat fokus.

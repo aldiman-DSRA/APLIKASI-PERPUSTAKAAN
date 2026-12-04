@@ -1,0 +1,130 @@
+# SiPustaka — Dashboard Admin Sistem
+# File: figcraft/05_Dashboard_Admin.figcraft
+# Route: GET /admin/dashboard
+# Referensi kode: backend/resources/views/admin/dashboard.blade.php
+
+---
+
+## TOKENS
+canvas.width = 1440
+canvas.height = 1200
+
+Sidebar "Portal Admin & Manajemen Sistem", peran Admin IT.
+NavItem "Dashboard" [active].
+
+---
+
+## FRAME: Dashboard Admin — Desktop (1440 × 1200)
+
+### LAYER: Content (X 248, Y 72, W 1192, padding 32)
+
+  PageHead (row space-between mb 24)
+    Left:
+      Eyebrow "Admin Panel" 11px uppercase
+      H1 "Dashboard Sistem & Server Perpustakaan" 30px Bold
+      PageSub "Pemantauan integritas basis data, status server... · ● Sistem normal"
+    Right (gap 10):
+      BtnSecondary "Buat Laporan" icon document H 40
+      BtnPrimary "Tinjau Pengajuan" icon user-check H 40
+        Badge "3" radius 999 latar color/status-danger teks #FFFFFF 9px Bold
+        posisi top-right tombol
+
+  KpiGrid (4 kolom gap 20 mb 24)
+    KPI-1 "Total Anggota Terdaftar"
+      Icon users, Value "3.428  Sivitas", Meta "+14 minggu ini"
+    KPI-2 "Sirkulasi Koleksi Aktif"
+      Icon arrows-swap, Value "1.240  Buku Dipinjam", Meta "Rak 82,4% terisi · 14.820 eksemplar"
+    KPI-3 "Denda & Pembukuan"
+      Icon credit-card, Value "Rp 142.000  Menunggu", Meta "Rp 85.000 kas hari ini"
+    KPI-4 "Status Server & Database"
+      Icon server, Value "99.98%  Uptime", Meta "18ms Latency · Backup 02:00 WIB Sukses"
+
+  DashboardGrid (main + sidebar, kolom 7fr/3fr gap 24)
+
+  === Kolom Kiri: AdminDashboardMain ===
+
+  ServerPanel (radius 18 border 1px color/border latar #FFFFFF shadow tipis mb 20)
+    PanelHead "Penggunaan Sumber Daya & Sinkronisasi"
+    Tag "● PostgreSQL Synchronous Replicated" latar rgba(#3E6EC4,0.08) fill color/status-info
+
+    ResourceList (padding 20):
+      ResourceRow "Beban CPU (8 Cores)"
+        Label + Value "24%" 14px Semibold
+        Meter H 8 radius 999 latar color/border
+          Fill W 24% latar color/brand-primary
+        Meta "Load avg: 0.42, 0.58, 0.61" 10px fill color/text-muted
+
+      ResourceRow "RAM Terpakai"
+        Value "58%" / 32GB dari 64GB
+        Meter Fill W 58%
+
+      ResourceRow "Penyimpanan"
+        Value "280GB" / 280 GB dari 1 TB
+        Meter Fill W 28%
+
+    ReplicationCard (mt 16 padding 16 radius 12 border 1px color/border latar rgba(#2F5D46,0.03))
+      Layout row gap 16
+      Node Master "● Master DB" Icon database latar rgba(#2F5D46,0.08) fill color/brand-primary
+      Arrow → icon arrow-right fill color/border
+      Node Slave "● Slave DB" latar rgba(#3E6EC4,0.08) fill color/status-info
+      Timeline "Last sync: 1 detik lalu" 9.5px
+      LagIndicator "Lag: 0.02s" fill color/success
+
+  QuickActionsPanel (radius 18 border 1px color/border latar #FFFFFF shadow tipis mb 20)
+    PanelHead "Quick Actions" "Aksi cepat admin"
+    ActionGrid (5 kartu 2 baris grid, gap 12, padding 20)
+      QuickCard radius 12 border 1px color/border padding 14
+        Icon 20px + Text 11px Semibold + Sub 10px
+      Kartu 1: Icon database "Backup Database"
+      Kartu 2: Icon settings "Kelola Kuota & Denda"
+      Kartu 3: Icon user-check "Verifikasi Anggota Baru"
+      Kartu 4: Icon download "Download Log Sistem"
+      Kartu 5: Icon external-link "Pindah ke Portal Petugas"
+
+  ActivityLogPanel (radius 18 border 1px color/border latar #FFFFFF shadow tipis)
+    PanelHead "Activity Log" "Audit trail terbaru"
+    LogList (ul divider 1px):
+      LogItem (padding 12 20 row gap 12)
+        IconBox 32x32 radius 8:
+          Approve   latar rgba(#2F5D46,0.08) icon check fill color/brand-primary
+          Denda     latar rgba(#E07B39,0.08) icon alert fill color/accent
+          Pinjam    latar rgba(#3E6EC4,0.08) icon book fill color/status-info
+          Auth      latar rgba(#6E4FC7,0.08) icon lock fill color/status-purple
+        Body
+          Strong "Admin menyetujui anggota baru" 11px Semibold
+          Span "12 menit lalu · Admin IT" 9.5px fill color/text-muted
+
+  === Kolom Kanan: AdminDashboardSidebar ===
+
+  ApprovalPanel (radius 18 border 1px color/border latar #FFFFFF shadow tipis mb 20)
+    PanelHead "Verifikasi Pengajuan"
+    Body (padding 20):
+      Value "3" 28px Bold fill color/text-ink
+      Sub "Anggota menunggu verifikasi" 11px fill color/text-muted
+      BtnPrimary "Tinjau Pengajuan" W 100% H 42 radius 14 mt 14
+
+  ConfigPanel (radius 18 border 1px color/border latar #FFFFFF shadow tipis mb 20)
+    PanelHead "Konfigurasi Aktif"
+    Table (padding 0 20 16):
+      Baris-baris (Header: Kebijakan | Nilai):
+        "Plafon Denda"     "Rp 50.000"
+        "Durasi Pinjam"    "14 hari"
+        "Toleransi"        "1 hari"
+        "Maks Buku"        "3 buku"
+        "SSL"              Badge "● Aktif" fill color/success
+    SSLCard (mt 12 padding 12 radius 10 border 1px color/border)
+      Icon shield 16px fill color/brand-primary
+      Text "TLS 1.3 — ISO 27001 Compliant" 11px Semibold
+
+  IntegrityCard (radius 18 border 1px color/border latar #FFFFFF padding 20)
+    Icon award 20px fill color/brand-primary
+    Strong "Akreditasi A" 14px Semibold
+    Text "Perpustakaan Kampus Terakreditasi Nasional" 11px fill color/text-muted
+
+---
+
+## CATATAN DESAIN
+
+- KPI-3 value color/accent-text jika denda menunggu > 0.
+- Server resource bars dianimasikan hanya jika reduced-motion tidak aktif.
+- Badge count di tombol "Tinjau Pengajuan" hanya tampil jika pendingAnggotaCount > 0.

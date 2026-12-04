@@ -1,0 +1,115 @@
+# SiPustaka — Pengaturan Sistem (Admin)
+# File: figcraft/08_Pengaturan_Sistem.figcraft
+# Route: GET /admin/pengaturan
+# Referensi kode: backend/resources/views/admin/pengaturan.blade.php
+
+---
+
+## TOKENS
+canvas.width = 1440 / canvas.height = 1200
+Sidebar Admin [active: Pengaturan Sistem]
+
+---
+
+## FRAME: Pengaturan Sistem — Desktop (1440 × 1200)
+
+### LAYER: Content (X 248, Y 72, W 1192, padding 32)
+
+  PageHead (row space-between mb 24)
+    H1 "Pengaturan Sistem" 30px Bold
+    Sub "Konfigurasi kebijakan sirkulasi, denda, keamanan, dan identitas node" 12px
+    Right (gap 10):
+      BtnSecondary "Reset Default" H 40 radius 14
+      BtnPrimary "Simpan Perubahan" H 40 radius 14 (anchor ke #form-pengaturan)
+
+  SettingsGrid (2 kolom gap 24)
+
+  === Panel-1: Kebijakan Sirkulasi ===
+  radius 18 border 1px color/border latar #FFFFFF shadow tipis padding 24
+    Title "Kebijakan Sirkulasi" 16px Semibold mb 16
+    FormGroup gap 16:
+      FormField "Durasi Pinjam (hari)"
+        Input type=number H 44 radius 14 value "14"
+      FormField "Maks Buku per Anggota"
+        Input type=number H 44 radius 14 value "3"
+      FormField "Batas Perpanjangan"
+        Input type=number H 44 radius 14 value "1"
+      FormField "Toleransi Drop-Box (hari)"
+        Input type=number H 44 radius 14 value "1"
+
+  === Panel-2: Denda & Pembayaran ===
+  radius 18 border 1px color/border latar #FFFFFF shadow tipis padding 24
+    Title "Denda & Pembayaran" 16px Semibold mb 16
+    FormGroup gap 16:
+      FormField "Tarif Denda per Hari"
+        InputWrapper: Prefix "Rp" 12px fill color/text-muted + Input H 44
+        HelpText "Dihitung per hari keterlambatan" 10px fill color/text-muted
+      FormField "Plafon Denda Maksimum"
+        Prefix "Rp" + Input value "50000"
+      FormField "Metode Pembayaran Default"
+        Select H 44 radius 14 Options: Tunai / QRIS / Transfer
+      FormField "Denda Kerusakan"
+        Prefix "Rp" + Input value "25000"
+
+  === Panel-3: Keamanan & Sesi ===
+  radius 18 border 1px color/border latar #FFFFFF shadow tipis padding 24
+    Title "Keamanan & Sesi" 16px Semibold mb 16
+    FormGroup gap 16:
+      FormField "Batas Idle Sesi"
+        Select H 44 radius 14 Options: 30 menit / 60 menit / 120 menit
+      FormField "IP Whitelist (pisahkan koma)"
+        Textarea H 80 radius 14 border 1px color/border 12px
+        placeholder "10.20.1.0/24, 192.168.1.1"
+      ToggleGroup (gap 12):
+        ToggleRow "Wajib 2FA untuk Admin"
+          Switch 40x22 radius 999
+            [on]  latar color/brand-primary, knob #FFFFFF
+            [off] latar color/border
+          Label 12px Semibold fill color/text-ink
+        ToggleRow "Paksa Logout Sesi Lama"
+        ToggleRow "Login Terbatas (jam kantor)"
+
+  === Panel-4: Identitas & Node ===
+  radius 18 border 1px color/border latar #FFFFFF shadow tipis padding 24
+    Title "Identitas & Node" 16px Semibold mb 16
+    FormGroup gap 16:
+      FormField "Nama Perpustakaan"
+        Input value "Perpustakaan Kampus Utama"
+      FormField "Node ID"
+        Input value "NODE-S1-01" HelpText "Tidak dapat diubah setelah pertama kali diset"
+      FormField "Zona Waktu"
+        Select H 44 Options: WIB / WITA / WIT
+      FormField "Kontak Bantuan"
+        Input placeholder "helpdesk@perpustakaan.ac.id"
+      ToggleGroup (gap 12):
+        ToggleRow "Mode Maintenance"
+          Sub "Nonaktifkan akses portal sementara" 10px fill color/text-muted
+        ToggleRow "Sinkronisasi SIAKAD"
+          Sub "Sinkronisasi data mahasiswa otomatis" 10px fill color/text-muted
+
+  SettingsActionsBar (row justify-end gap 10 mt 24 pt 20 border-top 1px color/border)
+    BtnSecondary "Batalkan" H 44 radius 14
+    BtnPrimary "Simpan Perubahan" H 44 radius 14
+
+  === Bawah Grid: StatusKonfigurasiAktif + RiwayatPerubahan ===
+
+  StatusKonfigurasiAktif (W 100% mt 24 radius 18 border 1px color/border latar #FFFFFF padding 24)
+    Title "Status Konfigurasi Aktif" 16px Semibold mb 12
+    Table (W 100%):
+      Header: Kebijakan | Nilai
+      Baris: Plafon Denda / Durasi Pinjam / Toleransi / Maks Buku / SSL
+      Value kolom: 12px Semibold fill color/text-ink
+
+  RiwayatPerubahan (mt 20 radius 18 border 1px color/border latar #FFFFFF padding 24)
+    Title "Riwayat Perubahan" 16px Semibold mb 12
+    List 3 item (divider):
+      Item: "Admin mengubah Tarif Denda → Rp 1.000" / "2 Desember 2026 10:14 WIB"
+
+---
+
+## CATATAN DESAIN
+
+- Semua field dinonaktifkan saat loading; tombol Simpan menampilkan spinner.
+- Node ID readonly setelah diset pertama kali.
+- Mode Maintenance toggle menampilkan konfirmasi modal sebelum aktif.
+- Reset Default memerlukan konfirmasi modal terpisah.
