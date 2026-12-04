@@ -1,0 +1,185 @@
+# SiPustaka — Meja Sirkulasi
+# File: figcraft/03_Meja_Sirkulasi.figcraft
+# Route: GET /petugas/sirkulasi | POST /petugas/sirkulasi/pinjam | POST /petugas/sirkulasi/kembali
+# Referensi kode: backend/resources/views/petugas/sirkulasi.blade.php
+
+---
+
+## TOKENS
+
+```
+canvas.width  = 1440
+canvas.height = 1120
+layout.sidebar       = 248
+layout.topbar        = 72
+layout.page-padding  = 32
+```
+
+---
+
+## FRAME: Meja Sirkulasi — Desktop (1440 × 1120)
+Sidebar + Topbar identik dengan 02_Dashboard_Petugas.figcraft.
+NavItem "Meja Sirkulasi" [active].
+
+### LAYER: Content (X 248, Y 72, W 1192, padding 32)
+
+  ── PageHead (row space-between, mb 24)
+  │    Left
+  │      Eyebrow "Meja Sirkulasi" 11px Semibold uppercase fill color/text-muted
+  │      H1 "Meja Sirkulasi A-02" 30px Bold fill color/text-ink
+  │      PageSub "Shift Pagi 07.30–15.30 WIB · ● RFID & Barcode Siap" 12px
+  │    Right (gap 10)
+  │      BtnSecondary "Riwayat Transaksi" H 40 radius 14
+  │      BtnPrimary "Dashboard Meja" H 40 radius 14
+  │
+  ── [VARIANT: FlashAlert — hidden]
+  │   Muncul jika ada session status/error, mb 20
+  │   Border radius 10, padding 12 16, 12px Semibold
+  │   Sukses: border #bbf7d0 latar #f0fdf4 teks color/success
+  │   Error:  border #fecaca latar #fef2f2 teks color/status-danger
+  │
+  ── SummaryRow (4 kolom gap 16, mb 20)
+  │   Tiap kartu: radius 14, border 1px color/border, latar #FFFFFF,
+  │               shadow tipis, padding 16
+  │
+  │   SummaryCard-1 "Pinjaman Aktif"   latar-aksen rgba(#2F5D46,0.04)
+  │     Label "Pinjaman Aktif" 11px Semibold uppercase fill color/text-muted
+  │     Value "2" 24px Bold fill color/text-ink
+  │     Sub "Transaksi berjalan" 10px fill color/text-muted
+  │
+  │   SummaryCard-2 "Buku di Tangan"  latar-aksen rgba(#3E6EC4,0.04)
+  │     Value "3", Sub "Siap dikembalikan"
+  │
+  │   SummaryCard-3 "Denda Belum Lunas" latar-aksen rgba(#E07B39,0.04)
+  │     Value "Rp 15.000", Sub "Aldiman Maulana"
+  │     [variant denda > 0] Value fill color/accent-text (#9C4E1E)
+  │
+  │   SummaryCard-4 "Status Anggota"  latar-aksen rgba(#3E6EC4,0.04)
+  │     Value "Aktif", Sub "Mahasiswa"
+  │     [variant nonaktif] Value fill color/status-danger
+
+  ── PanelScanAnggota (radius 18 border 1px color/border latar #FFFFFF
+  │                    shadow tipis, mb 20)
+  │   PanelHead padding 20 20 14
+  │     H2 "Scan / Cari Anggota" 16px Semibold
+  │     Sub "Masukkan NIM, NIDN, atau nama pemustaka" 11px fill color/text-muted
+  │     Tag "Langkah 1" pill latar rgba(#3E6EC4,0.10) fill color/status-info 10px Semibold
+  │
+  │   SearchForm (padding 0 20 18, row gap 10, flex-wrap)
+  │     Input H 42 radius 10 border 1px color/border flex-1 min-w 240
+  │       placeholder "Contoh: 250320574 atau Aldiman" 12px Regular
+  │     BtnPrimary "Cari Anggota" H 42 radius 14
+  │     BtnSecondary "Reset" H 42 radius 14 [hanya tampil jika ada anggota]
+  │
+  │   [VARIANT: TidakDitemukan — hidden]
+  │     Text "Anggota tidak ditemukan. Periksa NIM/NIDN atau nama."
+  │     — 11.5px Semibold fill color/status-danger, padding 0 20 16
+
+  ── [VARIANT: EmptyState — tampil jika belum ada anggota di meja]
+  │   Panel radius 18 border 1px color/border latar #FFFFFF
+  │   EmptyState (padding 48 24, center)
+  │     Icon user-search 48px fill color/border
+  │     Strong "Belum ada anggota di meja" 14px Semibold fill color/text-ink, mt 12
+  │     Span "Scan NIM/NIDN pada kolom di atas untuk melihat pinjaman..." 12px fill color/text-muted
+
+  ── [VARIANT: AnggotaDitemukan — tampil setelah scan berhasil]
+
+     ── KartuAnggota (radius 18 border 1px color/border latar #FFFFFF
+     │                shadow tipis, mb 20)
+     │   PanelHead padding 20 20 14
+     │     H2 "Anggota di Meja" 16px Semibold
+     │     Sub "Validasi identitas sebelum memproses pinjam atau kembali" 11px
+     │     Tag "Aktif" pill latar rgba(#3E6EC4,0.10) fill color/status-info
+     │     [variant nonaktif] Tag "Nonaktif" latar rgba(#E07B39,0.10) fill color/accent-text
+     │
+     │   CardBody (padding 16 20 20, row space-between flex-wrap gap 16)
+     │     ServingPerson (row gap 12)
+     │       Avatar "AL" 44×44 radius 999 fill color/brand-primary teks #FFFFFF 16px Bold
+     │       Info
+     │         Strong "Aldiman Maulana" 12.5px Semibold fill color/text-ink
+     │         Span "AGR202501001 · Teknik Informatika · Mahasiswa" 10px fill color/text-muted
+     │         Span "aldiman@student.ac.id · 0812-3456-7890" 10px fill color/text-muted
+     │     Right (row gap 10 flex-wrap align-center)
+     │       ServingDetail
+     │         Span "Pinjaman Aktif" 9.5px uppercase fill color/text-muted
+     │         Strong "2 transaksi" 11.5px fill color/text-ink
+     │       ServingDetail
+     │         Span "Denda" 9.5px uppercase fill color/text-muted
+     │         Strong "Rp 15.000" 11.5px fill color/accent-text
+     │       BtnSecondary "Selesai" btn--xs H 32 radius 10
+
+     ── DashboardGrid (2 kolom 7fr/3fr gap 24)
+
+       Kolom Kiri — PinjamBuku
+       Panel radius 18 border 1px color/border latar #FFFFFF shadow tipis
+       ├─ PanelHead "Pinjam Buku" / "Scan barcode/ISBN atau cari judul" / Tag "Langkah 2"
+       ├─ SearchBuku (padding 0 20 16, row gap 10)
+       │    Input "Contoh: BK-000003, ISBN, atau judul…" flex 1
+       │    BtnSecondary "Cari Buku" H 40 radius 14
+       └─ TableWrap
+            Table data-table--wide
+            Header: Buku | Kategori | Stok | Aksi (cell-right)
+            Row contoh:
+              Buku — BookMark 32×32 + Strong "Pemrograman Web" + Span "BK-000001 · 978-…"
+              Kategori — "Teknologi"
+              Stok — StatusChip "● 4 tersedia" fill color/success
+              Aksi — BtnPrimary "Pinjamkan" btn--xs H 30 radius 10
+            Row 2: Stok "● 1 tersedia" fill color/accent-text (mendekati habis)
+            EmptyRow: EmptyState "Buku tidak ditemukan / Cari barcode, ISBN, atau judul lain."
+
+       Kolom Kanan — SideStack (gap 20)
+
+         Panel KembalikaBuku
+         ├─ PanelHead "Kembalikan Buku" / "Pilih buku yang diserahkan pemustaka" / Tag "Langkah 3"
+         └─ HoldList (ul tanpa bullet, divider 1px color/border)
+              HoldItem (padding 12 20, row gap 12 align-center)
+              ├─ BookMark 32×32 radius 8 latar rgba(#2F5D46,0.08)
+              │   Inisial 2 huruf 11px Bold fill color/brand-primary
+              ├─ Body (flex 1)
+              │    Strong "Pemrograman Web Dasar" 11px Semibold
+              │    Span "DTL-000001 · Jatuh tempo 10 Des 2026" 9.5px fill color/text-muted
+              └─ BtnSoft "Kembalikan" btn--xs H 30 radius 10
+                 latar rgba(#2F5D46,0.08) border color/border
+              [jatuh tempo terlewat] Span jatuh tempo fill color/status-danger
+              EmptyItem: "Tidak ada buku untuk dikembalikan"
+
+         Panel StatusPerangkat
+         ├─ PanelHead "Status Perangkat" / "Meja A-02"
+         └─ DeviceList (ul divider 1px color/border)
+              DeviceItem (padding 14 20, row gap 12 align-center)
+              ├─ DeviceIcon 32×32 radius 8 latar rgba(#2F5D46,0.06)
+              │   Icon wifi 16px fill color/brand-primary
+              ├─ Body
+              │    Strong "Koneksi RFID Reader" 11px Semibold
+              │    Span "Reader meja A-02" 10px fill color/text-muted
+              └─ Status "● Terhubung" 10px Semibold fill color/success
+
+              DeviceItem-2:
+              ├─ Icon printer fill color/brand-primary
+              ├─ Strong "Printer Resi Thermal" / Span "Resi transaksi"
+              └─ Status "● Siap" fill color/success
+
+  ── PageFoot (padding 24 0, row space-between border-top 1px color/border, mt 24)
+       Text "SiPustaka v2.4.0 · Meja A-02" 11px fill color/text-muted
+       Text "Shift Pagi: 07.30–15.30 WIB" 11px fill color/text-muted
+
+---
+
+## STATES
+
+| State                | Perubahan                                                        |
+|----------------------|------------------------------------------------------------------|
+| Belum scan           | EmptyState tampil di bawah PanelScan; SummaryCard semua "-"      |
+| Anggota ditemukan    | Variant AnggotaDitemukan muncul; SummaryCard terisi data nyata  |
+| Anggota tidak ada    | TidakDitemukan teks merah tampil di bawah form                  |
+| Denda > 0            | SummaryCard-3 value fill color/accent-text                      |
+| Buku dipinjamkan     | Flash hijau, buku hilang dari tabel bukuList                    |
+| Buku dikembalikan    | Flash hijau, item hilang dari HoldList                          |
+
+---
+
+## CATATAN DESAIN
+
+- Langkah 1 → 2 → 3 merupakan alur berurutan, ditandai Tag bernomor.
+- Kolom kanan (kembali + perangkat) stacked vertikal, tidak sejajar tabel pinjam.
+- Form pencarian buku menyertakan hidden field id_anggota agar sesi tidak hilang.

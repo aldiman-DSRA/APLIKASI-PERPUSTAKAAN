@@ -1,0 +1,103 @@
+# SiPustaka — Riwayat Transaksi (Petugas)
+# File: figcraft/04_Riwayat_Transaksi.figcraft
+# Route: GET /petugas/transaksi
+# Referensi kode: backend/resources/views/petugas/transaksi.blade.php
+
+---
+
+## TOKENS
+canvas.width  = 1440
+canvas.height = 1080
+
+Sidebar + Topbar identik dengan 02_Dashboard_Petugas.figcraft.
+NavItem "Riwayat Transaksi" [active].
+
+---
+
+## FRAME: Riwayat Transaksi — Desktop (1440 x 1080)
+
+### LAYER: Content (X 248, Y 72, W 1192, padding 32)
+
+  PageHead (row space-between, mb 24)
+    Left:
+      Eyebrow "Petugas" 11px uppercase fill color/text-muted
+      H1 "Riwayat Transaksi" 30px Bold fill color/text-ink
+      PageSub "50 transaksi terbaru · Hari ini: 24 total" 12px fill color/text-muted
+    Right (gap 10):
+      BtnSecondary "Ekspor Laporan" H 40 radius 14, icon download 16px
+      BtnPrimary "Transaksi Baru" H 40 radius 14
+
+  SummaryRow (4 kolom gap 16, mb 24)
+    Card-1 "Total Transaksi" / Value "24"
+    Card-2 "Pinjam"          / Value "12" / latar rgba(#2F5D46,0.04)
+    Card-3 "Kembali"         / Value "10" / latar rgba(#3E6EC4,0.04)
+    Card-4 "Denda Tercatat"  / Value "2"  / Sub "Rp 25.000 total" / latar rgba(#E07B39,0.04)
+
+  DashboardGrid (2 kolom 7fr/3fr gap 24)
+
+  === Kolom Kiri: TabelTransaksi ===
+  Panel radius 18 border 1px color/border latar #FFFFFF shadow tipis
+
+  PanelHead (padding 20 20 0 row space-between)
+    H2 "Riwayat Transaksi" 16px Semibold
+    Sub "20 transaksi ditampilkan" 11px fill color/text-muted
+    FilterGroup (gap 8):
+      FilterBtn "Semua"    [active] latar color/brand-primary teks #FFFFFF
+      FilterBtn "Pinjam"   border 1px color/border radius 999 10px Semibold H 30
+      FilterBtn "Kembali"
+      FilterBtn "Denda"
+
+  TableWrap mt 12
+    Headers: ID Transaksi | Pemustaka | Jenis | Buku | Waktu | Status | Aksi
+    Row-1 (Pinjam):
+      ID       "TRX-001" 11px Semibold
+      Pemustaka avatar 28x28 + "Aldiman Maulana" / "AGR202501001" 9.5px
+      Jenis    ServicePill "Pinjam" latar rgba(#2F5D46,0.09) fill color/brand-primary
+      Buku     "Pemrograman Web Dasar" 11px
+      Waktu    "09:14 WIB" 11px fill color/text-muted
+      Status   Badge "Aktif" latar rgba(#3E6EC4,0.09) fill color/status-info
+      Aksi     BtnSecondary "Buka" btn--xs H 30 radius 10
+
+    Row-2 (Kembali):
+      Jenis    ServicePill "Kembali" latar rgba(#3E6EC4,0.09) fill color/status-info
+      Status   Badge "Lunas"  fill color/success
+
+    Row-3 (Denda):
+      Jenis    ServicePill "Denda" latar rgba(#E07B39,0.09) fill color/accent-text
+      Status   Badge "Belum Lunas" fill color/accent-text
+
+  === Kolom Kanan: TimelineAktivitas ===
+  Panel radius 18 border 1px color/border latar #FFFFFF shadow tipis
+
+  PanelHead "Timeline Aktivitas" 16px Semibold
+  Sub "10 aktivitas terakhir" 11px fill color/text-muted
+
+  TimelineList (ul tanpa bullet, divider 1px color/border per item)
+    TimelineItem (padding 12 20, row gap 12)
+      IconBox 32x32 radius 8:
+        Pinjam   latar rgba(#2F5D46,0.08) icon book-open fill color/brand-primary
+        Kembali  latar rgba(#3E6EC4,0.08) icon check-circle fill color/status-info
+        Denda    latar rgba(#E07B39,0.08) icon alert fill color/accent (#E07B39)
+      Body
+        Strong "Aldiman meminjam 2 buku" 11px Semibold fill color/text-ink
+        Span   "09:14 WIB" 9.5px fill color/text-muted
+
+---
+
+## STATES
+
+| State                | Perubahan                                              |
+|----------------------|--------------------------------------------------------|
+| Filter "Semua"       | Semua baris tampil                                     |
+| Filter "Pinjam"      | Baris jenis Kembali/Denda tersembunyi (data-attr JS)   |
+| Filter "Kembali"     | Hanya baris Kembali tampil                             |
+| Filter "Denda"       | Hanya baris Denda tampil                               |
+| Kosong               | EmptyState "Belum ada transaksi hari ini"              |
+
+---
+
+## CATATAN DESAIN
+
+- Filter bekerja client-side via data-transaction-filter, tanpa reload.
+- Tabel menampilkan max 20 baris; lebih dari itu diarahkan ke laporan admin.
+- Timeline di kanan bersifat read-only, tidak ada aksi per item.

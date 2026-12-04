@@ -1,0 +1,114 @@
+# SiPustaka — Akun & Hak Akses (Admin)
+# File: figcraft/07_Akun_Hak_Akses.figcraft
+# Route: GET /admin/akun | CRUD /admin/akun/{id}
+# Referensi kode: backend/resources/views/admin/akun.blade.php
+#                 backend/resources/views/crud/akun-index.blade.php
+#                 backend/resources/views/crud/akun-form.blade.php
+
+---
+
+## TOKENS
+canvas.width = 1440 / canvas.height = 1080
+Sidebar Admin [active: Akun & Hak Akses]
+
+---
+
+## FRAME: Akun & Hak Akses — Desktop (1440 × 1080)
+
+### LAYER: Content (X 248, Y 72, W 1192, padding 32)
+
+  PageHead (row space-between mb 24)
+    H1 "Akun & Hak Akses" 30px Bold
+    Right (gap 10):
+      BtnSecondary "Audit Akses" icon shield H 40
+      BtnPrimary "Tambah Akun" icon plus H 40
+
+  KpiGrid (4 kolom gap 20 mb 24)
+    KPI-1 "Akun Staf"           Value "12"
+    KPI-2 "Peran Aktif"         Value "3"   Sub "Admin / Petugas / Kepala"
+    KPI-3 "Login 24 Jam"        Value "7"
+    KPI-4 "2FA Aktif"           Value "5"
+
+  DashboardGrid (kolom 7fr/3fr gap 24)
+
+  === Kolom Kiri: TabelAkun ===
+  Panel radius 18 border 1px color/border latar #FFFFFF shadow tipis
+  PanelHead (row space-between padding 20 20 0)
+    H2 "Daftar Akun Staf" 16px Semibold
+    Right (gap 10):
+      SearchField H 36 radius 10 border 1px color/border
+        icon search + placeholder "Cari nama atau username…" 11px
+      SelectPeran H 36 radius 10 border 1px color/border 11px
+        Options: Semua Peran / Admin / Petugas / Kepala
+
+  TableWrap mt 12
+    Headers: Akun | Username | Peran | Login Terakhir | 2FA | Status | Aksi
+    Row-1 (Admin):
+      Akun Avatar "DI" 32x32 + "Dimas Irwanto" / "STF-001 · admin" 9.5px
+      Username "admin" 11px
+      Peran Badge "Admin" radius 999 latar rgba(#2F5D46,0.10) fill color/brand-primary 9.5px
+      Login "5 menit lalu" 11px fill color/text-muted
+      2FA Badge "● Aktif" fill color/success 9.5px
+      Status Badge "● Aktif" fill color/success
+      Aksi BtnSecondary "Edit" btn--xs H 30
+
+    Row-2 (Petugas):
+      Peran Badge "Petugas" latar rgba(#3E6EC4,0.10) fill color/status-info
+
+    Row-3 (Kepala):
+      Peran Badge "Kepala" latar rgba(#6E4FC7,0.10) fill color/status-purple
+
+  === Kolom Kanan: Sidebar ===
+
+  MatriksHakAkses (radius 18 border 1px color/border latar #FFFFFF shadow tipis mb 20)
+    PanelHead "Matriks Hak Akses" 16px Semibold
+    Table (padding 0 20 16):
+      Header: Modul | Admin | Petugas | Kepala
+      Baris:
+        "Dashboard"       ✓ ✓ ✓
+        "Sirkulasi"       ✓ ✓ ✗
+        "Data Anggota"    ✓ ✗ ✓
+        "Laporan"         ✓ ✗ ✓
+        "Pengaturan"      ✓ ✗ ✗
+      Ikon centang fill color/success, silang fill color/status-danger 12px
+
+  KebijakanKeamanan (radius 18 border 1px color/border latar #FFFFFF padding 20)
+    Title "Kebijakan Keamanan" 14px Semibold
+    OrderedList 11px Regular fill color/text-muted gap 8:
+      "1. Password minimal 10 karakter"
+      "2. Idle session logout otomatis setelah 60 menit"
+      "3. 2FA wajib untuk peran Admin"
+      "4. Log akses disimpan 90 hari"
+
+---
+
+## FRAME TAMBAHAN: Form Akun (1440 x 760)
+
+Digunakan untuk: Tambah Akun (GET /admin/akun/create)
+                  Edit Akun  (GET /admin/akun/{id}/edit)
+
+  PageHead:
+    H1 "[Tambah / Ubah] Akun Staf" 30px Bold
+    BtnSecondary "Kembali" H 40
+
+  Panel radius 18 border 1px color/border latar #FFFFFF shadow tipis padding 32
+    FormGrid (2 kolom gap 24)
+      FormField "Username" — required, placeholder "contoh: petugas01"
+      FormField "Nama Petugas" — required
+      FormField "Peran" — Select radius 14 border 1px color/border H 44
+        Options: Petugas / Admin / Kepala
+      FormField "No. Telepon" — optional
+      FormField "Password" — required (tambah baru), optional (edit)
+        HelpText "Kosongkan jika tidak ingin mengubah kata sandi" 10px fill color/text-muted
+
+    FormActions (row gap 10 mt 24 justify-end)
+      BtnSecondary "Batal" H 44 radius 14
+      BtnPrimary "Simpan Akun" H 44 radius 14
+
+---
+
+## CATATAN DESAIN
+
+- Peran badge di tabel menggunakan 3 warna berbeda: hijau (Admin), biru (Petugas), ungu (Kepala).
+- Form edit tidak menampilkan password lama; hanya field baru opsional.
+- Destroy diblokir jika: akun = diri sendiri, atau peran Admin terakhir, atau punya riwayat transaksi.

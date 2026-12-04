@@ -1,0 +1,243 @@
+# SiPustaka — Dashboard Meja Kerja (Petugas)
+# File: figcraft/02_Dashboard_Petugas.figcraft
+# Route: GET /petugas/dashboard | POST /petugas/dashboard/selesai
+# Referensi kode: backend/resources/views/petugas/dashboard.blade.php
+
+---
+
+## TOKENS
+
+```
+canvas.width         = 1440
+canvas.height        = 1080
+canvas.background    = color/surface-base  (#FAF4EC)
+layout.sidebar       = 248
+layout.topbar        = 72
+layout.page-padding  = 32
+```
+
+---
+
+## FRAME: Dashboard Petugas — Desktop (1440 × 1080)
+
+### LAYER: Sidebar (W 248 × H 1080, X 0)
+Latar: color/surface-card (#FFFFFF)
+Border-right: 1px color/border (#DDE5DF)
+
+  ├─ Brand (X 20, Y 20, H 36)
+  │    ├─ BrandMark 32×32 radius 10 fill color/brand-primary
+  │    │   └─ "S" 16px Bold #FFFFFF
+  │    └─ BrandText
+  │         ├─ "SiPustaka" 14px Semibold fill color/text-ink
+  │         └─ "Sistem Perpustakaan Terpadu" 10px Regular fill color/text-muted
+  │
+  ├─ PortalLabel "Portal Staf & Sirkulasi"
+  │   — 10px Semibold uppercase, fill color/text-muted, X 20 mt 16
+  │
+  ├─ StaffCard (X 12, mt 8, W 224, radius 12,
+  │             latar rgba(#2F5D46,0.05), padding 12)
+  │    ├─ Top (layout row gap 10)
+  │    │    ├─ Avatar 40×40 radius 999 latar color/brand-primary
+  │    │    │   Text "DI" 15px Bold #FFFFFF (inisial 2 huruf)
+  │    │    ├─ Body
+  │    │    │    ├─ "Dimas Irwanto" 12px Semibold fill color/text-ink
+  │    │    │    └─ "Petugas Sirkulasi" 10px Regular fill color/text-muted
+  │    │    └─ StatusChip "● Aktif" 9px Semibold fill color/success
+  │    ├─ Meta "● Petugas Aktif Bertugas"
+  │    │   — 9.5px fill color/text-muted, mt 8
+  │    └─ Desk "Meja Sirkulasi A-02"
+  │        — 9.5px Semibold fill color/brand-primary
+  │
+  ├─ Nav (X 12, mt 20)
+  │    NavLabel "Menu Petugas" — 9px Semibold uppercase fill color/text-muted, mb 6
+  │
+  │    NavItem [active] "Dashboard Meja Kerja"
+  │      H 40, radius 10, latar rgba(#2F5D46,0.08)
+  │      ├─ Icon grid-2×2 18px fill color/brand-primary
+  │      └─ Text 12px Semibold fill color/brand-primary
+  │
+  │    NavItem "Meja Sirkulasi"
+  │      H 40, radius 10, latar transparent
+  │      ├─ Icon monitor 18px fill color/text-muted
+  │      ├─ Text 12px Regular fill color/text-muted
+  │      └─ Badge "3" — pill 9px Semibold
+  │               latar rgba(#E07B39,0.12) fill color/accent-text
+  │
+  │    NavItem "Riwayat Transaksi"
+  │      H 40, radius 10
+  │      ├─ Icon arrows-swap 18px fill color/text-muted
+  │      └─ Text 12px Regular fill color/text-muted
+  │
+  └─ SidebarFoot (anchor bottom-0, W 248, padding 16)
+       ├─ LogoutBtn (W 100%, H 36, radius 10,
+       │             border 1px color/border, latar transparent)
+       │   ├─ Icon log-out 16px fill color/text-muted
+       │   └─ "Keluar" 12px Medium fill color/text-muted
+       └─ Version "SiPustaka v2.4.0  |  ID: STF-001"
+           — 9.5px Regular fill color/text-muted, center, mt 8
+
+### LAYER: Topbar (X 248, Y 0, W 1192 × H 72)
+Latar: color/surface-card, border-bottom 1px color/border
+
+  ├─ Left (X 16, gap 12, layout row align-center)
+  │    ├─ HamburgerBtn — icon-btn 40×40 radius 10, Icon menu 20px
+  │    └─ Breadcrumb "SiPustaka / Petugas / Dashboard Meja Kerja"
+  │         11px Regular fill color/text-muted
+  │         Pemisah "/" fill color/border
+  │         Bagian terakhir "Dashboard Meja Kerja" — 11px Semibold fill color/text-ink
+  │
+  └─ Right (anchor right-16, gap 10, layout row align-center)
+       ├─ ShiftChip "⏱ Shift Pagi: 07.30–15.30 WIB"
+       │   — 10px Medium, border 1px color/border, radius 999, padding 4 10
+       ├─ QueueChip "● Perlu Tindakan  3"
+       │   — 10px Semibold, border color/accent latar rgba(#E07B39,0.08)
+       │   radius 999, padding 4 12
+       │   dot pulse animation 2s ease-in-out
+       ├─ NotifBtn — icon-btn 40×40 radius 10
+       │   Icon bell 18px fill color/text-muted
+       │   NotifDot 8×8 merah kanan atas
+       └─ AvatarTop "DI" 32×32 radius 999 fill color/brand-primary
+
+### LAYER: Content (X 248, Y 72, W 1192, padding 32)
+
+  ── PageHead (layout row space-between, mb 24)
+  │    ├─ Left
+  │    │    ├─ Eyebrow "Dashboard Meja Kerja"
+  │    │    │   — 11px Semibold uppercase fill color/text-muted
+  │    │    ├─ H1 "Meja Sirkulasi A-02"
+  │    │    │   — 30px Bold fill color/text-ink
+  │    │    └─ PageSub layout row gap 10
+  │    │         ├─ "07.30–15.30 WIB" 12px fill color/text-muted
+  │    │         ├─ Sep "●" fill color/border
+  │    │         ├─ "● RFID & Barcode Siap" 12px fill color/success
+  │    │         ├─ Sep "●"
+  │    │         └─ Chip "✓ Shift Aktif" radius 999 latar rgba(#2F5D46,0.08)
+  │    │                  10px Semibold fill color/success
+  │    └─ Right (gap 10)
+  │         ├─ BtnSecondary "Riwayat Transaksi" H 40 radius 14
+  │         └─ BtnPrimary "Buka Meja Sirkulasi  F2" H 40 radius 14
+  │               └─ Kbd "F2" 9px Semibold
+  │                    border 1px color/border radius 5 latar rgba(#FAF4EC,0.8)
+
+  ── ScanHero (W 100%, radius 16, border 1px rgba(#2F5D46,0.18),
+  │            latar gradient 135° rgba(#2F5D46,0.07)→#FFFFFF,
+  │            padding 20 22, mb 20, layout row gap 24)
+  │    ├─ Copy (flex 1)
+  │    │    ├─ Tag "Mulai Layanan" — pill 10px latar rgba(#3E6EC4,0.10) fill color/status-info
+  │    │    ├─ H2 "Scan NIM atau barcode anggota" — 17px Semibold fill color/text-ink, mt 6
+  │    │    └─ P "Validasi anggota, cek pinjaman, lalu proses pinjam atau kembali."
+  │    │       12px Regular fill color/text-muted
+  │    ├─ Form (flex max-w 560, layout row gap 10)
+  │    │    ├─ SearchField (H 44, radius 10, border 1px color/border, flex 1)
+  │    │    │    ├─ Icon search 18px fill color/text-muted, ml 12
+  │    │    │    └─ Input "Scan NIM / barcode / cari nama…" 12px Regular
+  │    │    └─ BtnPrimary "Lanjutkan" H 44 radius 14
+  │    └─ Hint "● Reader RFID siap" 10px fill color/success
+  │         layout row gap 6
+  │         dot 7×7 fill color/success
+
+  ── KpiGrid (3 kolom gap 20, mb 16)
+  │
+  │  KPI-1 "Perlu Tindakan"
+  │    radius 18, border 1px color/border, latar #FFFFFF, padding 20
+  │    shadow 0 4px 16px rgba(31,58,46,0.06)
+  │    ├─ Head (row space-between)
+  │    │    ├─ Label "Perlu Tindakan" 11px Semibold uppercase fill color/text-muted
+  │    │    └─ IconBox 36×36 radius 10 latar rgba(#2F5D46,0.08)
+  │    │         Icon users 18px fill color/brand-primary
+  │    ├─ Value "3  item" — "3" 28px Bold fill color/text-ink, "item" 12px fill color/text-muted
+  │    └─ Meta "2 terlambat · 1 siap diambil" 11px fill color/text-muted
+  │
+  │  KPI-2 "Sedang Dilayani"
+  │    IconBox latar rgba(#3E6EC4,0.08), Icon clock fill color/status-info
+  │    Value "1  meja"
+  │    Meta "Aldiman Maulana (sedang di meja)"
+  │
+  │  KPI-3 "Transaksi Hari Ini"
+  │    IconBox latar rgba(#3E6EC4,0.08), Icon arrows-swap fill color/status-info
+  │    Value "24  transaksi"
+  │    Meta "12 pinjam · 10 kembali · 2 denda"
+
+  ── StatStrip (3 kolom gap 1px, mb 20, radius 16, border 1px color/border,
+  │             overflow hidden, shadow soft)
+  │  Pemisah background color/border, tiap sel background #FFFFFF
+  │
+  │  Sel-1: Label "PINJAM HARI INI" 10px Semibold uppercase fill color/text-muted
+  │          Value "12" 22px Bold fill color/text-ink
+  │          Sub "transaksi" 10px fill color/text-muted
+  │
+  │  Sel-2: Label "KEMBALI HARI INI"
+  │          Value "10", Sub "buku dikembalikan"
+  │
+  │  Sel-3: Label "TOTAL TRANSAKSI"
+  │          Value "24", Sub "sejak 07.30 WIB"
+
+  ── DashboardGrid (2 kolom 7fr/3fr gap 24)
+
+    Kolom Kiri — AccPanel
+    Panel radius 18 border 1px color/border latar #FFFFFF shadow tipis
+    ├─ PanelHead (padding 20 20 14, row space-between)
+    │    ├─ Title "Perlu Tindakan" 16px Semibold fill color/text-ink
+    │    │   Sub "Anggota perlu dilayani hari ini" 11px fill color/text-muted
+    │    └─ Actions (gap 10)
+    │         ├─ FilterBtn "Terlambat" — pill aktif: latar color/brand-primary teks #FFFFFF
+    │         ├─ FilterBtn "Siap Diambil" — pill nonaktif: border 1px color/border
+    │         └─ BtnSecondary "Lihat Semua" btn--xs H 32
+    │
+    └─ AccList (list tanpa bullet, divider 1px color/border per item)
+         AccItem (grid 4 kolom: 38px · 1fr · auto · auto, padding 11 20)
+         Contoh 3 item:
+         ├─ Avatar "AL" 32×32 radius 999 fill color/brand-primary teks #FFFFFF 11px Bold
+         ├─ Meta
+         │    ├─ Strong "Aldiman Maulana" 11px Semibold fill color/text-ink
+         │    └─ Span "AGR202501001 · Mahasiswa" 9.5px fill color/text-muted
+         ├─ ServicePill "Pinjam"
+         │   radius 999, latar rgba(#2F5D46,0.09), fill color/brand-primary, 9.5px Semibold
+         ├─ StatusBadge "Terlambat"
+         │   radius 999, latar rgba(#C13232,0.09), fill color/status-danger, 9.5px Semibold
+         └─ BtnPrimary "Layani" btn--xs H 30 radius 10
+
+         Item 2: "Budi Santoso" — Siap Diambil badge (purple)
+         Item 3: "Sinta Dewi" — Terlambat badge (merah)
+
+    Kolom Kanan — HoldShelfPanel
+    Panel radius 18 border 1px color/border latar #FFFFFF
+    ├─ PanelHead "Hold Shelf" / "Buku Siap Diambil"
+    └─ HoldList (tiap item padding 12 20, divider)
+         ├─ BookMark 32×32 radius 8 latar rgba(#2F5D46,0.08)
+         │   Inisial 2 huruf 11px Bold fill color/brand-primary
+         ├─ Body
+         │    ├─ Strong "Pemrograman Web Dasar" 11px Semibold
+         │    └─ Span "Dipesan: Budi Santoso · 1 hari lalu" 9.5px fill color/text-muted
+         └─ BtnSoft "Serahkan" btn--xs H 30 radius 10
+
+  ── ShortcutBar (position sticky bottom 0, W 100%, H 48)
+     latar rgba(#FFFFFF,0.94) backdrop-blur 14px, border-top 1px color/border
+     layout row gap 10, padding 0 32
+     Label "PINTASAN CEPAT" 10px Semibold uppercase fill color/text-muted mr 4
+     ShortcutItem "F2 Meja Sirkulasi" radius 9 border 1px color/border padding 6 11
+       kbd "F2" 9px Bold fill color/brand-primary border radius 5
+     ShortcutItem "F3 Riwayat"
+     ShortcutItem "F4 Scan RFID"
+     ShortcutItem "F5 Selesai Layani"
+
+---
+
+## STATES
+
+| State                   | Perubahan                                                              |
+|-------------------------|-------------------------------------------------------------------------|
+| Tidak ada tindakan      | AccList menampilkan EmptyState; KPI "Perlu Tindakan" = 0               |
+| Sedang melayani anggota | KPI-2 "Sedang Dilayani" = 1, nama anggota tampil di meta               |
+| Flash success           | Alert hijau tampil di bawah PageHead, hilang setelah 3 detik           |
+| Flash error             | Alert merah tampil, tetap sampai ditutup                               |
+
+---
+
+## CATATAN DESAIN
+
+- Sidebar lebar tetap 248px; tidak collapasible pada breakpoint >= 1280.
+- QueueChip animasi pulse pada dot jika tindakanCount > 0.
+- ShortcutBar sticky bottom, hanya muncul pada desktop.
+- AccList maksimum 10 item; selebihnya lewat link "Lihat Semua".
+- KPI menggunakan angka nyata dari controller, bukan data statis.

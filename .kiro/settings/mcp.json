@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "figcraft": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/zuna107/figcraft-mcp",
+        "figcraft-mcp"
+      ],
+      "env": {
+        "FIGCRAFT_PORT": "7979",
+        "FIGCRAFT_STREAM_STEPS": "1",
+        "FIGCRAFT_STREAM_DELAY_MS": "85"
+      },
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}

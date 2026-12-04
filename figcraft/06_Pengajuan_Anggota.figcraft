@@ -1,0 +1,77 @@
+# SiPustaka — Pengajuan Anggota Baru (Admin)
+# File: figcraft/06_Pengajuan_Anggota.figcraft
+# Route: GET /admin/pengajuan | POST /admin/pengajuan/{id}/approve | POST /admin/pengajuan/{id}/reject
+# Referensi kode: backend/resources/views/admin/pengajuan.blade.php
+
+---
+
+## TOKENS
+canvas.width = 1440 / canvas.height = 960
+Sidebar Admin [active: Pengajuan Anggota]
+
+---
+
+## FRAME: Pengajuan Anggota — Desktop (1440 × 960)
+
+### LAYER: Content (X 248, Y 72, W 1192, padding 32)
+
+  PageHead (row space-between mb 24)
+    H1 "Pengajuan Anggota Baru" 30px Bold
+    StatusChip "3 Menunggu Verifikasi"
+      radius 999 latar rgba(#E07B39,0.10) fill color/accent-text 11px Semibold padding 6 14
+
+  [VARIANT: FlashAlert] — tampil jika ada session, mb 20
+
+  KpiRow (2 kolom gap 16 mb 24 max-w 480)
+    KPI-1 "Menunggu Verifikasi"
+      Value "3" latar rgba(#E07B39,0.04)
+    KPI-2 "Total Anggota Aktif"
+      Value "3.425"
+
+  Panel (radius 18 border 1px color/border latar #FFFFFF shadow tipis)
+    PanelHead padding 20 20 0
+      H2 "Daftar Pengajuan" 16px Semibold
+      Sub "Tinjau kelengkapan data, lalu setujui atau tolak" 11px fill color/text-muted
+
+    TableWrap mt 12
+      Headers: No | Pemohon | NIM / NIDN | Program Studi | Fakultas | Status | Aksi
+      Row (1 baris contoh):
+        No    "1" 11px fill color/text-muted
+        Pemohon
+          Avatar inisial 32x32 radius 999 fill color/brand-primary
+          Strong "Sinta Dewi Rahayu" 11px Semibold
+          Span "sinta@student.ac.id" 9.5px fill color/text-muted
+        NIM/NIDN "250310234" 11px
+        Prodi  "Teknik Informatika" 11px
+        Fakultas "FTI" 11px fill color/text-muted
+        Status Badge "Menunggu" radius 999
+          latar rgba(#E07B39,0.10) fill color/accent-text 9.5px Semibold
+        Aksi (row gap 8):
+          BtnPrimary "ACC" btn--xs H 30 radius 10 latar color/brand-primary
+          BtnDanger  "Tolak" btn--xs H 30 radius 10
+            latar rgba(#C13232,0.08) border 1px color/status-danger
+            fill color/status-danger
+
+    [VARIANT: EmptyState — jika tidak ada pengajuan]
+      Icon user-check 48px fill color/border mt 48
+      Strong "Tidak ada pengajuan baru" 14px Semibold fill color/text-ink mt 12
+      Span "Semua pengajuan telah ditinjau." 12px fill color/text-muted
+
+---
+
+## STATES
+
+| State       | Perubahan                                              |
+|-------------|--------------------------------------------------------|
+| Ada pending | Tabel tampil dengan baris; KPI-1 > 0                  |
+| Kosong      | EmptyState tampil menggantikan tabel                   |
+| ACC sukses  | Flash hijau "Anggota disetujui", baris hilang          |
+| Tolak       | Flash hijau "Pengajuan ditolak", baris hilang          |
+
+---
+
+## CATATAN DESAIN
+
+- Aksi ACC = POST approve → set status_aktif true.
+- Aksi Tolak = POST reject → delete record anggota.
+- Konfirmasi sebelum tolak (modal atau browser confirm) untuk mencegah salah klik.
