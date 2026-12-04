@@ -1,0 +1,147 @@
+# SiPustaka — Sistem Informasi Perpustakaan Kampus
+
+**SiPustaka** adalah sistem informasi perpustakaan kampus (Web & Mobile) yang terdiri dari backend & dashboard web berbasis **Laravel 12**, aplikasi mobile anggota berbasis **Flutter**, serta dokumentasi desain UI/UX dan arsitektur sistem.
+
+---
+
+## Struktur Direktori
+
+```text
+APLIKASI-PERPUSTAKAAN/
+├── backend/                  # Backend REST API (Sanctum) & Web Dashboard Admin/Petugas (Laravel 12)
+├── aplikasi-perpustakaan/    # Aplikasi Mobile Anggota (Flutter)
+├── figcraft/                 # Aset desain UI/UX (.figcraft & preview HTML)
+├── Aturan_Desain_UI_UX_Website_Perpustakaan.md
+├── DOKUMENTASI_FLOWCHART_DAN_ERD.md
+└── PRD_-_Sistem_Informasi_Perpustakaan_Kampus__Web___Mobile_.docx
+```
+
+---
+
+## Tech Stack
+
+### Backend & Web Dashboard (`backend/`)
+- **PHP** `^8.2` & **Laravel Framework** `^12.0`
+- **Laravel Sanctum** `^4.5` (autentikasi token API untuk aplikasi mobile)
+- **Blade Templates**, **Tailwind CSS** `^4.0.0`, **Vite** `^7.0.7`, **Axios** `^1.11.0`
+- **Database**: SQLite (default `.env.example`) atau MySQL (`database/sipustaka.sql` & `database/seeders/sipustaka_seed.sql`)
+- **Testing**: PHPUnit `^11.5.50`
+
+### Aplikasi Mobile (`aplikasi-perpustakaan/`)
+- **Flutter** (Dart SDK `^3.13.5`)
+- **Dependencies**:
+  - `http` (`^1.6.0`) — komunikasi REST API
+  - `shared_preferences` (`^2.5.3`) — penyimpanan token autentikasi lokal
+  - `qr_flutter` (`^4.1.0`) — render QR Code anggota
+  - `cupertino_icons` (`^1.0.8`)
+
+---
+
+## Fitur Utama
+
+### 1. Web Dashboard Petugas & Admin (`backend/`)
+- **Autentikasi Petugas (`/login`, `/logout`, `/workspace`)**: Login berbasis session guard `auth:petugas` dengan rate limiter (`throttle:10,1`).
+- **Panel Petugas (`/petugas/*`)**:
+  - **Dashboard Petugas** (`/petugas/dashboard`): Ringkasan aktivitas dan penyelesaian transaksi.
+  - **Meja Sirkulasi** (`/petugas/sirkulasi`): Proses peminjaman dan pengembalian buku.
+  - **Riwayat Transaksi** (`/petugas/transaksi`): Daftar histori sirkulasi.
+- **Panel Admin (`/admin/*`, khusus peran Admin)**:
+  - **Dashboard Admin** (`/admin/dashboard`)
+  - **Pengajuan Anggota** (`/admin/pengajuan`): Persetujuan (`approve`) dan penolakan (`reject`) pendaftaran anggota baru.
+  - **Manajemen Buku & Anggota** (`/admin/buku`, `/admin/anggota`): CRUD koleksi buku dan data anggota.
+  - **Master Data** (`/admin/master/*`): Pengelolaan **Kategori**, **Penerbit**, **Penulis**, dan **Lokasi Rak**.
+  - **Akun & Hak Akses** (`/admin/akun`): Manajemen akun petugas.
+  - **Pengaturan Sistem & Laporan** (`/admin/pengaturan`, `/admin/laporan`).
+
+### 2. Aplikasi Mobile Anggota (`aplikasi-perpustakaan/` & `/api/*`)
+- **Registrasi & Autentikasi**: Daftar anggota baru (`POST /api/register`), login (`POST /api/login`), dan logout (`POST /api/logout`).
+- **Profil & Kartu QR**: Lihat/ubah profil (`GET/PUT /api/me`), ubah password (`PUT /api/me/password`), serta tampilan QR Code anggota.
+- **Dashboard Anggota**: Ringkasan status pinjaman, denda, dan reservasi (`GET /api/dashboard`).
+- **Katalog Buku**: Pencarian dan filter kategori buku (`GET /api/catalog`, `GET /api/catalog/{id}`).
+- **Peminjaman & Perpanjangan**: Daftar pinjaman aktif/riwayat (`GET /api/loans`) dan perpanjangan masa pinjam (`POST /api/loans/{id}/renew`).
+- **Denda**: Informasi tagihan dan status pembayaran denda (`GET /api/fines`).
+- **Reservasi Buku**: Buat, lihat, dan batalkan reservasi buku (`GET/POST /api/reservations`, `POST /api/reservations/{id}/cancel`).
+
+---
+
+## Panduan Instalasi & Menjalankan Proyek
+
+### 1. Backend & Web (`backend/`)
+
+```bash
+cd backend
+composer install
+cp .env.example .env
+php artisan key:generate
+```
+
+Konfigurasi database di `.env` (default menggunakan `sqlite`, atau ubah ke `mysql` jika menggunakan MySQL):
+
+```bash
+php artisan migrate
+```
+
+Jika menggunakan MySQL dan ingin mengisi data contoh (`database/seeders/sipustaka_seed.sql`):
+
+```bash
+mysql -u root sipustaka < database/seeders/sipustaka_seed.sql
+```
+
+Install dependency frontend dan build aset:
+
+```bash
+npm install
+npm run build
+```
+
+Jalankan server pengembangan:
+
+```bash
+php artisan serve
+```
+
+> Alternatifnya, jalankan `composer run dev` untuk menjalankan `php artisan serve`, queue listener, log (`pail`), dan Vite dev server secara bersamaan.
+
+Menjalankan unit/feature test backend:
+
+```bash
+composer test
+```
+
+### 2. Aplikasi Mobile Flutter (`aplikasi-perpustakaan/`)
+
+```bash
+cd aplikasi-perpustakaan
+flutter pub get
+flutter run
+```
+
+Secara default (`lib/services/api_service.dart`), aplikasi mobile mengarah ke:
+- **Android Emulator**: `http://10.0.2.2:8000/api`
+- **Web / Desktop**: `http://127.0.0.1:8000/api`
+
+Untuk mengarahkan ke IP atau host server lain (misalnya saat testing di perangkat fisik), gunakan `--dart-define`:
+
+```bash
+flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000/api
+```
+
+---
+
+## Akun Demo (dari `sipustaka_seed.sql`)
+
+Jika Anda mengimpor `backend/database/seeders/sipustaka_seed.sql`, tersedia akun petugas demo berikut:
+
+| Peran | Username | Password |
+| :--- | :--- | :--- |
+| Admin | `admin` | `admin12345` |
+| Petugas | `petugas` | `petugas12345` |
+| Kepala | `kepala` | `kepala12345` |
+
+---
+
+## Dokumentasi Tambahan
+
+- Desain UI/UX & Preview HTML: [`figcraft/FRAME_INDEX.md`](figcraft/FRAME_INDEX.md)
+- Aturan Desain UI/UX Web: [`Aturan_Desain_UI_UX_Website_Perpustakaan.md`](Aturan_Desain_UI_UX_Website_Perpustakaan.md)
+- Flowchart & ERD: [`DOKUMENTASI_FLOWCHART_DAN_ERD.md`](DOKUMENTASI_FLOWCHART_DAN_ERD.md)
