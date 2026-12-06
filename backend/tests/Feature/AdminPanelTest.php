@@ -239,7 +239,7 @@ class AdminPanelTest extends TestCase
         }
     }
 
-    public function test_security_preview_routes_blocked_and_api_throttled_and_kepala_ringkasan(): void
+    public function test_security_preview_routes_blocked_and_api_throttled_and_ringkasan_petugas(): void
     {
         $this->get('/__preview-admin')->assertNotFound();
         $this->get('/__preview-sirkulasi')->assertNotFound();
@@ -250,11 +250,18 @@ class AdminPanelTest extends TestCase
         $this->actingAs($kepala, 'petugas')
             ->get('/petugas/ringkasan')
             ->assertOk()
-            ->assertSee('Ringkasan Operasional Perpustakaan');
+            ->assertSee('Ringkasan Operasional')
+            ->assertSee('Ringkasan KPI')
+            ->assertSee('Sedang Dilayani')
+            ->assertSee('Persetujuan Mobile')
+            ->assertSee('Perlu Tindakan')
+            ->assertSee('Hold Shelf')
+            ->assertSee('Pengajuan Menunggu Persetujuan');
 
         $this->actingAs($petugas, 'petugas')
             ->get('/petugas/ringkasan')
-            ->assertForbidden();
+            ->assertOk()
+            ->assertSee('Ringkasan Operasional');
 
         for ($i = 0; $i < 10; $i++) {
             $this->postJson('/api/login', [
