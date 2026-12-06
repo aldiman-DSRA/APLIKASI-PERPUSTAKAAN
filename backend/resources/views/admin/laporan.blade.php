@@ -9,26 +9,36 @@
         <span class="eyebrow">Admin Panel</span>
         <h1>Laporan &amp; Backup</h1>
         <p class="page-sub">
-            Unduh laporan operasional, pantau audit trail, dan kelola arsip basis data perpustakaan.
-            <span class="status-inline"><span class="dot"></span>Backup terakhir berhasil</span>
+            Unduh laporan operasional (CSV/PDF), pantau audit trail, dan kelola arsip basis data perpustakaan.
+            <span class="status-inline"><span class="dot"></span>{{ $lastBackup ? 'Backup terakhir '.$lastBackup['modified_at'] : 'Siap backup' }}</span>
         </p>
     </div>
     <div class="page-actions">
-        <button type="button" class="btn btn--secondary">
+        <a class="btn btn--secondary" href="{{ route('admin.laporan.export', ['jenis' => 'sirkulasi', 'format' => 'csv', 'periode' => $periode]) }}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+                <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
+                <path d="M14 3v6h6"/>
             </svg>
-            Jadwalkan Backup
-        </button>
-        <a class="btn btn--primary" href="#backup">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>
-            </svg>
-            Backup Sekarang
+            Ekspor Sirkulasi CSV
         </a>
+        <form method="POST" action="{{ route('admin.laporan.backup') }}">
+            @csrf
+            <button type="submit" class="btn btn--primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>
+                </svg>
+                Backup Sekarang
+            </button>
+        </form>
     </div>
 </section>
+
+@if (session('status'))
+    <div style="margin-bottom:18px;padding:12px 16px;border:1px solid #bbf7d0;border-radius:10px;background:#f0fdf4;color:#15803d;font-size:12px;font-weight:600;" role="status">
+        {{ session('status') }}
+    </div>
+@endif
 
 <section class="kpi-grid admin-kpi-grid" aria-label="Ringkasan laporan dan backup">
     <article class="kpi">
@@ -41,13 +51,13 @@
                 </svg>
             </span>
         </div>
-        <div class="kpi__value">128 <small>berkas</small></div>
-        <div class="kpi__meta">Didominasi laporan sirkulasi</div>
+        <div class="kpi__value">{{ $unduhanBulanIni }} <small>berkas</small></div>
+        <div class="kpi__meta">Tercatat di audit trail sistem</div>
     </article>
 
     <article class="kpi">
         <div class="kpi__head">
-            <span class="kpi__label">Laporan Terjadwal</span>
+            <span class="kpi__label">Jenis Laporan Tersedia</span>
             <span class="kpi__icon kpi__icon--info" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4"/><path d="M8 3v4"/>
@@ -55,8 +65,8 @@
                 </svg>
             </span>
         </div>
-        <div class="kpi__value">6 <small>jadwal</small></div>
-        <div class="kpi__meta">Semua jadwal aktif</div>
+        <div class="kpi__value">{{ $catalog->count() }} <small>laporan</small></div>
+        <div class="kpi__meta">Format CSV &amp; Cetak PDF</div>
     </article>
 
     <article class="kpi">
@@ -69,21 +79,21 @@
                 </svg>
             </span>
         </div>
-        <div class="kpi__value">06:00 <small>WIB</small></div>
-        <div class="kpi__meta">03 Des 2026 &middot; 1,8 GB</div>
+        <div class="kpi__value">{{ $lastBackup ? $lastBackup['size_label'] : '-' }}</div>
+        <div class="kpi__meta">{{ $lastBackup ? $lastBackup['modified_at'] : 'Belum ada backup' }}</div>
     </article>
 
     <article class="kpi">
         <div class="kpi__head">
-            <span class="kpi__label">Retensi Arsip</span>
+            <span class="kpi__label">Total Arsip Backup</span>
             <span class="kpi__icon kpi__icon--purple" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/>
                 </svg>
             </span>
         </div>
-        <div class="kpi__value">30 <small>hari</small></div>
-        <div class="kpi__meta">Enkripsi AES-256</div>
+        <div class="kpi__value">{{ count($backupFiles) }} <small>file .sql</small></div>
+        <div class="kpi__meta">Total ukuran {{ $totalBackupSizeLabel }}</div>
     </article>
 </section>
 
@@ -95,109 +105,51 @@
                     <h2 id="report-catalog-title">Katalog Laporan</h2>
                     <p>Pilih format dan rentang periode sebelum mengunduh</p>
                 </div>
-                <span class="tag tag--info">PDF &amp; CSV</span>
+                <span class="tag tag--info">CSV &amp; PDF</span>
             </div>
 
-            <div class="queue-tools">
+            <form method="GET" action="{{ route('admin.laporan') }}" class="queue-tools">
                 <label class="search-field">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
                     </svg>
                     <span class="visually-hidden">Cari laporan</span>
-                    <input type="search" placeholder="Cari jenis laporan..." autocomplete="off">
+                    <input type="search" name="q" value="{{ $q }}" placeholder="Cari jenis laporan..." autocomplete="off">
                 </label>
-                <select class="admin-select" aria-label="Pilih periode">
-                    <option>Periode: Desember 2026</option>
-                    <option>Periode: November 2026</option>
-                    <option>Periode: 2026</option>
+                <select class="admin-select" name="periode" aria-label="Pilih periode" onchange="this.form.submit()">
+                    <option value="bulan-ini" @selected($periode === 'bulan-ini')>Periode: Bulan Ini</option>
+                    <option value="bulan-lalu" @selected($periode === 'bulan-lalu')>Periode: Bulan Lalu</option>
+                    <option value="tahun-ini" @selected($periode === 'tahun-ini')>Periode: Tahun {{ now()->year }}</option>
+                    <option value="semua" @selected($periode === 'semua')>Periode: Semua Data</option>
                 </select>
-            </div>
+                <button type="submit" class="btn btn--secondary btn--xs">Terapkan</button>
+            </form>
 
             <div class="report-grid">
-                <article class="report-card">
-                    <span class="report-card__icon report-card__icon--primary" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-                        </svg>
-                    </span>
-                    <div class="report-card__body">
-                        <strong>Laporan Sirkulasi</strong>
-                        <span>Peminjaman, pengembalian, dan perpanjangan.</span>
+                @forelse ($catalog as $item)
+                    <article class="report-card">
+                        <span class="report-card__icon report-card__icon--{{ $item['warna'] }}" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
+                                <path d="M14 3v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/>
+                            </svg>
+                        </span>
+                        <div class="report-card__body">
+                            <strong>{{ $item['judul'] }}</strong>
+                            <span>{{ $item['deskripsi'] }}</span>
+                        </div>
+                        <div class="report-card__meta"><span>Terakhir: {{ $item['terakhir'] }}</span><span>CSV / PDF</span></div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <a href="{{ route('admin.laporan.export', ['jenis' => $item['jenis'], 'format' => 'csv', 'periode' => $periode]) }}" class="btn btn--soft btn--xs">Unduh CSV</a>
+                            <a href="{{ route('admin.laporan.export', ['jenis' => $item['jenis'], 'format' => 'pdf', 'periode' => $periode]) }}" target="_blank" class="btn btn--secondary btn--xs">Cetak PDF</a>
+                        </div>
+                    </article>
+                @empty
+                    <div class="empty-state" style="grid-column:1/-1;">
+                        <strong>Jenis laporan tidak ditemukan</strong>
+                        <span>Ubah kata kunci pencarian untuk melihat katalog laporan.</span>
                     </div>
-                    <div class="report-card__meta"><span>Terakhir: 03 Des 2026</span><span>CSV</span></div>
-                    <button type="button" class="btn btn--soft btn--xs">Unduh</button>
-                </article>
-
-                <article class="report-card">
-                    <span class="report-card__icon report-card__icon--accent" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
-                        </svg>
-                    </span>
-                    <div class="report-card__body">
-                        <strong>Laporan Keterlambatan</strong>
-                        <span>Daftar tunggakan dan akumulasi denda.</span>
-                    </div>
-                    <div class="report-card__meta"><span>Terakhir: 02 Des 2026</span><span>PDF</span></div>
-                    <button type="button" class="btn btn--soft btn--xs">Unduh</button>
-                </article>
-
-                <article class="report-card">
-                    <span class="report-card__icon report-card__icon--info" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                        </svg>
-                    </span>
-                    <div class="report-card__body">
-                        <strong>Laporan Keanggotaan</strong>
-                        <span>Pertumbuhan anggota dan status sivitas.</span>
-                    </div>
-                    <div class="report-card__meta"><span>Terakhir: 01 Des 2026</span><span>CSV</span></div>
-                    <button type="button" class="btn btn--soft btn--xs">Unduh</button>
-                </article>
-
-                <article class="report-card">
-                    <span class="report-card__icon report-card__icon--purple" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>
-                        </svg>
-                    </span>
-                    <div class="report-card__body">
-                        <strong>Laporan Koleksi</strong>
-                        <span>Inventaris, kondisi, dan koleksi populer.</span>
-                    </div>
-                    <div class="report-card__meta"><span>Terakhir: 30 Nov 2026</span><span>PDF</span></div>
-                    <button type="button" class="btn btn--soft btn--xs">Unduh</button>
-                </article>
-
-                <article class="report-card">
-                    <span class="report-card__icon report-card__icon--primary" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>
-                        </svg>
-                    </span>
-                    <div class="report-card__body">
-                        <strong>Laporan Kinerja</strong>
-                        <span>Indikator layanan dan pemanfaatan fasilitas.</span>
-                    </div>
-                    <div class="report-card__meta"><span>Terakhir: 30 Nov 2026</span><span>PDF</span></div>
-                    <button type="button" class="btn btn--soft btn--xs">Unduh</button>
-                </article>
-
-                <article class="report-card">
-                    <span class="report-card__icon report-card__icon--info" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
-                        </svg>
-                    </span>
-                    <div class="report-card__body">
-                        <strong>Laporan Audit</strong>
-                        <span>Jejak aktivitas administrator dan petugas.</span>
-                    </div>
-                    <div class="report-card__meta"><span>Terakhir: 03 Des 2026</span><span>CSV</span></div>
-                    <button type="button" class="btn btn--soft btn--xs">Unduh</button>
-                </article>
+                @endforelse
             </div>
         </section>
 
@@ -205,9 +157,9 @@
             <div class="panel__head">
                 <div>
                     <h2 id="audit-title">Audit Trail &amp; Riwayat Unduhan</h2>
-                    <p>Aktivitas terakhir pada modul laporan dan backup</p>
+                    <p>Aktivitas terakhir pada modul laporan, backup, dan sistem</p>
                 </div>
-                <span class="tag tag--ok">Tercatat</span>
+                <span class="tag tag--ok">{{ $auditLogs->count() }} Tercatat</span>
             </div>
 
             <div class="table-wrap">
@@ -222,62 +174,45 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td class="cell-time">03 Des 2026, 08:42</td>
-                            <td><strong>Backup database</strong></td>
-                            <td>Admin Sistem IT</td>
-                            <td>Scheduler harian</td>
-                            <td><span class="status status--ok"><span class="dot"></span>Berhasil</span></td>
-                        </tr>
-                        <tr>
-                            <td class="cell-time">03 Des 2026, 07:28</td>
-                            <td><strong>Unduh laporan sirkulasi</strong></td>
-                            <td>Petugas Sirkulasi</td>
-                            <td>sirkulasi-des-2026.csv</td>
-                            <td><span class="status status--ok"><span class="dot"></span>Berhasil</span></td>
-                        </tr>
-                        <tr>
-                            <td class="cell-time">02 Des 2026, 16:11</td>
-                            <td><strong>Unduh laporan audit</strong></td>
-                            <td>Kepala Perpustakaan</td>
-                            <td>audit-nov-2026.csv</td>
-                            <td><span class="status status--ok"><span class="dot"></span>Berhasil</span></td>
-                        </tr>
-                        <tr>
-                            <td class="cell-time">02 Des 2026, 06:00</td>
-                            <td><strong>Backup database</strong></td>
-                            <td>Admin Sistem IT</td>
-                            <td>Scheduler harian</td>
-                            <td><span class="status status--ok"><span class="dot"></span>Berhasil</span></td>
-                        </tr>
-                        <tr>
-                            <td class="cell-time">01 Des 2026, 14:35</td>
-                            <td><strong>Unduh laporan koleksi</strong></td>
-                            <td>Petugas Sirkulasi</td>
-                            <td>koleksi-nov-2026.pdf</td>
-                            <td><span class="status status--warn"><span class="dot"></span>Kedaluwarsa</span></td>
-                        </tr>
+                        @forelse ($auditLogs as $log)
+                            <tr>
+                                <td class="cell-time">{{ $log->created_at ? $log->created_at->format('d M Y, H:i') : '-' }}</td>
+                                <td><strong>{{ $log->judul }}</strong></td>
+                                <td>{{ $log->pelaku ?: '-' }}</td>
+                                <td>{{ $log->objek ?: '-' }}</td>
+                                <td><span class="status status--ok"><span class="dot"></span>{{ $log->status }}</span></td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5">
+                                    <div class="empty-state">
+                                        <strong>Belum ada riwayat unduhan atau backup</strong>
+                                        <span>Unduh laporan atau jalankan backup untuk melihat audit trail di sini.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
 
             <div class="panel__foot">
-                <span>Audit trail disimpan selama 90 hari sesuai kebijakan retensi.</span>
+                <span>Seluruh unduhan laporan dan backup tersimpan di tabel log_aktivitas.</span>
                 <div class="panel__links">
-                    <a href="{{ route('admin.pengaturan') }}">Atur retensi</a>
+                    <a href="{{ route('admin.pengaturan') }}">Pengaturan Sistem</a>
                 </div>
             </div>
         </section>
     </div>
 
-    <aside class="side-stack" aria-label="Backup dan jadwal">
+    <aside class="side-stack" aria-label="Backup dan arsip">
         <section class="panel" id="backup" aria-labelledby="backup-title">
             <div class="panel__head">
                 <div>
                     <h2 id="backup-title">Backup Database</h2>
-                    <p>Arsip penuh basis data SiPustaka</p>
+                    <p>Arsip SQL basis data SiPustaka</p>
                 </div>
-                <span class="tag tag--ok">Sehat</span>
+                <span class="tag tag--ok">Siap</span>
             </div>
             <div class="backup-card">
                 <div class="backup-card__head">
@@ -288,67 +223,50 @@
                         </svg>
                     </span>
                     <div>
-                        <strong>Backup harian terakhir</strong>
-                        <span>03 Des 2026 &middot; 06:00 WIB</span>
+                        <strong>{{ $lastBackup ? $lastBackup['name'] : 'Belum ada snapshot' }}</strong>
+                        <span>{{ $lastBackup ? $lastBackup['modified_at'] : 'Klik tombol di bawah untuk membuat backup' }}</span>
                     </div>
                 </div>
                 <div class="backup-card__meta">
-                    <div><span>Ukuran</span><strong>1,8 GB</strong></div>
-                    <div><span>Durasi</span><strong>2 m 14 s</strong></div>
-                    <div><span>Lokasi</span><strong>Node standby</strong></div>
+                    <div><span>Ukuran</span><strong>{{ $lastBackup ? $lastBackup['size_label'] : '-' }}</strong></div>
+                    <div><span>Total Arsip</span><strong>{{ count($backupFiles) }}</strong></div>
+                    <div><span>Format</span><strong>SQL Dump</strong></div>
                 </div>
-                <div class="backup-card__meter">
-                    <div class="backup-card__meter-head"><span>Kapasitas penyimpanan</span><strong>18%</strong></div>
-                    <div class="meter"><span class="meter__fill meter__fill--primary" style="width: 18%"></span></div>
-                    <small>1,8 GB dari 10 GB terpakai &middot; retensi 30 hari</small>
-                </div>
-                <button type="button" class="btn btn--primary btn--block">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                        <path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>
-                    </svg>
-                    Jalankan Backup Sekarang
-                </button>
+                <form method="POST" action="{{ route('admin.laporan.backup') }}">
+                    @csrf
+                    <button type="submit" class="btn btn--primary btn--block">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>
+                        </svg>
+                        Jalankan Backup Sekarang
+                    </button>
+                </form>
             </div>
         </section>
 
         <section class="panel">
             <div class="panel__head">
                 <div>
-                    <h2>Jadwal Otomatis</h2>
-                    <p>Backup berkala dan retensi arsip</p>
+                    <h2>Daftar File Backup</h2>
+                    <p>Snapshot tersimpan di storage/app/backups</p>
                 </div>
             </div>
             <div class="config-list">
-                <div class="config-row">
-                    <div><span>Backup Harian</span><small>Setiap hari pukul 02:00 WIB</small></div>
-                    <span class="status status--ok"><span class="dot"></span>Aktif</span>
-                </div>
-                <div class="config-row">
-                    <div><span>Backup Mingguan</span><small>Minggu pukul 01:00 WIB</small></div>
-                    <span class="status status--ok"><span class="dot"></span>Aktif</span>
-                </div>
-                <div class="config-row">
-                    <div><span>Retensi</span><small>30 hari &middot; arsip lebih lama dihapus</small></div>
-                    <strong>30 Hari</strong>
-                </div>
-                <div class="config-row">
-                    <div><span>Enkripsi</span><small>AES-256 sebelum dikirim ke storage</small></div>
-                    <strong>AES-256</strong>
-                </div>
+                @forelse (array_slice($backupFiles, 0, 5) as $file)
+                    <div class="config-row">
+                        <div>
+                            <span style="font-family:monospace;font-size:10.5px;">{{ $file['name'] }}</span>
+                            <small>{{ $file['modified_at'] }} &bull; {{ $file['size_label'] }}</small>
+                        </div>
+                        <a href="{{ route('admin.laporan.backup.download', $file['name']) }}" class="btn btn--soft btn--xs">Unduh</a>
+                    </div>
+                @empty
+                    <div class="config-row">
+                        <div><span>Belum ada arsip</span><small>Jalankan backup untuk menghasilkan file .sql</small></div>
+                    </div>
+                @endforelse
             </div>
-            <div class="panel__foot">
-                <span>Backup berikutnya: 04 Des 2026, 02:00</span>
-                <div class="panel__links">
-                    <a href="#backup">Ubah jadwal</a>
-                </div>
-            </div>
-        </section>
-
-        <section class="integrity-card">
-            <span class="integrity-card__badge">Arsip Aman</span>
-            <strong>Enkripsi end-to-end</strong>
-            <p>Seluruh berkas laporan dan backup ditandatangani digital serta direplikasi ke node standby perpustakaan.</p>
         </section>
     </aside>
 </div>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Concerns;
 
 use App\Models\Anggota;
+use App\Services\ReservationService;
 use App\Support\IdGenerator;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -96,6 +97,10 @@ trait ManagesAnggota
         }
 
         $anggota->update($data);
+
+        if (! $anggota->status_aktif) {
+            app(ReservationService::class)->cancelForInactiveMember($anggota);
+        }
 
         return redirect()
             ->route($this->routePrefix.'.index')

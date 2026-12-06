@@ -13,6 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Percayai proxy lokal (adb reverse, tunnel, port forwarding) supaya
+        // skema/host URL yang dibuat Laravel tetap sesuai yang diakses perangkat.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+
         $middleware->alias([
             'admin.petugas' => EnsurePetugasIsAdmin::class,
         ]);

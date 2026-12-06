@@ -10,16 +10,19 @@
         <h1>Pengaturan Sistem</h1>
         <p class="page-sub">
             Konfigurasi kebijakan sirkulasi, denda, keamanan, dan identitas layanan perpustakaan.
-            <span class="status-inline"><span class="dot"></span>Konfigurasi valid</span>
+            <span class="status-inline"><span class="dot"></span>Tersimpan di database</span>
         </p>
     </div>
     <div class="page-actions">
-        <button type="reset" form="settings-form" class="btn btn--secondary">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/>
-            </svg>
-            Reset Default
-        </button>
+        <form method="POST" action="{{ route('admin.pengaturan.reset') }}" onsubmit="return confirm('Kembalikan semua pengaturan ke nilai default?')">
+            @csrf
+            <button type="submit" class="btn btn--secondary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/>
+                </svg>
+                Reset Default
+            </button>
+        </form>
         <button type="submit" form="settings-form" class="btn btn--primary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
@@ -30,7 +33,21 @@
     </div>
 </section>
 
-<form id="settings-form" method="GET" action="{{ route('admin.pengaturan') }}" class="settings-layout">
+@if (session('status'))
+    <div style="margin-bottom:18px;padding:12px 16px;border:1px solid #bbf7d0;border-radius:10px;background:#f0fdf4;color:#15803d;font-size:12px;font-weight:600;" role="status">
+        {{ session('status') }}
+    </div>
+@endif
+@if (session('error') || $errors->any())
+    <div style="margin-bottom:18px;padding:12px 16px;border:1px solid #fecaca;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:12px;font-weight:600;" role="alert">
+        {{ $errors->any() ? $errors->first() : session('error') }}
+    </div>
+@endif
+
+<form id="settings-form" method="POST" action="{{ route('admin.pengaturan.update') }}" class="settings-layout">
+    @csrf
+    @method('PUT')
+
     <div class="settings-grid">
         <section class="panel settings-card" id="kebijakan" aria-labelledby="policy-title">
             <div class="panel__head">
@@ -45,31 +62,31 @@
                     <label class="field">
                         <span>Durasi Pinjam Reguler</span>
                         <div class="field-control">
-                            <input type="number" value="7" min="1" max="30">
+                            <input type="number" name="durasi_pinjam_reguler" value="{{ old('durasi_pinjam_reguler', $settings['durasi_pinjam_reguler']) }}" min="1" max="30" required>
                             <span class="field-control__suffix">hari</span>
                         </div>
-                        <small>Masa pinjam standar untuk mahasiswa S1.</small>
+                        <small>Masa pinjam default saat petugas mencatat peminjaman.</small>
                     </label>
                     <label class="field">
                         <span>Maksimal Buku per Anggota</span>
                         <div class="field-control">
-                            <input type="number" value="3" min="1" max="10">
+                            <input type="number" name="maksimal_buku_per_anggota" value="{{ old('maksimal_buku_per_anggota', $settings['maksimal_buku_per_anggota']) }}" min="1" max="10" required>
                             <span class="field-control__suffix">judul</span>
                         </div>
-                        <small>Berlaku untuk jenjang S1 / Sarjana.</small>
+                        <small>Berlaku di meja sirkulasi maupun aplikasi mobile.</small>
                     </label>
                     <label class="field">
                         <span>Batas Perpanjangan</span>
                         <div class="field-control">
-                            <input type="number" value="1" min="0" max="5">
+                            <input type="number" name="batas_perpanjangan" value="{{ old('batas_perpanjangan', $settings['batas_perpanjangan']) }}" min="0" max="5" required>
                             <span class="field-control__suffix">kali</span>
                         </div>
-                        <small>Perpanjangan dapat dilakukan sebelum jatuh tempo.</small>
+                        <small>Maksimal perpanjangan per transaksi sebelum jatuh tempo.</small>
                     </label>
                     <label class="field">
                         <span>Toleransi Drop-Box</span>
                         <div class="field-control">
-                            <input type="number" value="1" min="0" max="7">
+                            <input type="number" name="toleransi_drop_box" value="{{ old('toleransi_drop_box', $settings['toleransi_drop_box']) }}" min="0" max="7" required>
                             <span class="field-control__suffix">hari</span>
                         </div>
                         <small>Grace period pengembalian mandiri.</small>
@@ -82,7 +99,7 @@
             <div class="panel__head">
                 <div>
                     <h2 id="fine-title">Denda &amp; Pembayaran</h2>
-                    <p>Tarif keterlambatan dan metode pembayaran</p>
+                    <p>Tarif keterlambatan, kerusakan, kehilangan, dan metode pembayaran</p>
                 </div>
                 <span class="tag tag--warn">Keuangan</span>
             </div>
@@ -92,7 +109,7 @@
                         <span>Tarif Denda per Hari</span>
                         <div class="field-control">
                             <span class="field-control__prefix">Rp</span>
-                            <input type="number" value="1000" min="0" step="500">
+                            <input type="number" name="tarif_denda_per_hari" value="{{ old('tarif_denda_per_hari', $settings['tarif_denda_per_hari']) }}" min="0" step="500" required>
                         </div>
                         <small>Dihitung per hari keterlambatan per buku.</small>
                     </label>
@@ -100,27 +117,35 @@
                         <span>Plafon Denda Maksimum</span>
                         <div class="field-control">
                             <span class="field-control__prefix">Rp</span>
-                            <input type="number" value="31000" min="0" step="1000">
+                            <input type="number" name="plafon_denda_maksimum" value="{{ old('plafon_denda_maksimum', $settings['plafon_denda_maksimum']) }}" min="0" step="1000" required>
                         </div>
-                        <small>Batas pemblokiran pinjam baru.</small>
+                        <small>Referensi batas denda peminjaman.</small>
                     </label>
                     <label class="field">
                         <span>Metode Pembayaran</span>
-                        <select class="field-select">
-                            <option selected>QRIS &amp; Tunai</option>
-                            <option>QRIS saja</option>
-                            <option>Tunai saja</option>
-                            <option>Transfer bank</option>
+                        @php($metode = old('metode_pembayaran', $settings['metode_pembayaran']))
+                        <select class="field-select" name="metode_pembayaran">
+                            @foreach (['QRIS & Tunai', 'QRIS saja', 'Tunai saja', 'Transfer bank'] as $opt)
+                                <option value="{{ $opt }}" @selected($metode === $opt)>{{ $opt }}</option>
+                            @endforeach
                         </select>
-                        <small>Gateway utama: Midtrans.</small>
+                        <small>Metode pelunasan di meja sirkulasi.</small>
                     </label>
                     <label class="field">
                         <span>Denda Kerusakan</span>
                         <div class="field-control">
                             <span class="field-control__prefix">Rp</span>
-                            <input type="number" value="25000" min="0" step="5000">
+                            <input type="number" name="denda_kerusakan" value="{{ old('denda_kerusakan', $settings['denda_kerusakan']) }}" min="0" step="1000" required>
                         </div>
-                        <small>Biaya penggantian kondisi buku rusak.</small>
+                        <small>Default biaya penggantian buku kondisi Rusak.</small>
+                    </label>
+                    <label class="field">
+                        <span>Denda Kehilangan</span>
+                        <div class="field-control">
+                            <span class="field-control__prefix">Rp</span>
+                            <input type="number" name="denda_kehilangan" value="{{ old('denda_kehilangan', $settings['denda_kehilangan']) }}" min="0" step="1000" required>
+                        </div>
+                        <small>Default biaya penggantian buku kondisi Hilang.</small>
                     </label>
                 </div>
             </div>
@@ -132,24 +157,24 @@
                     <h2 id="security-title">Keamanan &amp; Sesi</h2>
                     <p>Perlindungan akun dan kontrol akses portal</p>
                 </div>
-                <span class="tag tag--ok">SSL A+</span>
+                <span class="tag tag--ok">Aktif</span>
             </div>
             <div class="settings-card__body">
                 <div class="field-grid">
                     <label class="field">
                         <span>Batas Idle Sesi</span>
-                        <select class="field-select">
-                            <option>15 menit</option>
-                            <option selected>30 menit</option>
-                            <option>60 menit</option>
-                            <option>120 menit</option>
+                        @php($idle = (int) old('batas_idle_sesi', $settings['batas_idle_sesi']))
+                        <select class="field-select" name="batas_idle_sesi">
+                            @foreach ([15, 30, 60, 120] as $menit)
+                                <option value="{{ $menit }}" @selected($idle === $menit)>{{ $menit }} menit</option>
+                            @endforeach
                         </select>
                         <small>Sesi otomatis berakhir saat tidak aktif.</small>
                     </label>
                     <label class="field">
                         <span>IP Whitelist</span>
                         <div class="field-control">
-                            <input type="text" value="192.168.10.0/24">
+                            <input type="text" name="ip_whitelist" value="{{ old('ip_whitelist', $settings['ip_whitelist']) }}">
                         </div>
                         <small>Jaringan yang diizinkan mengakses portal admin.</small>
                     </label>
@@ -157,16 +182,28 @@
 
                 <div class="switch-list">
                     <label class="switch-row">
-                        <span><strong>Autentikasi Dua Faktor</strong><small>Wajib untuk seluruh akun admin dan petugas.</small></span>
-                        <span class="switch"><input type="checkbox" checked><span class="switch__track"></span></span>
+                        <span><strong>Autentikasi Dua Faktor</strong><small>Kebijakan keamanan akun admin dan petugas.</small></span>
+                        <span class="switch">
+                            <input type="hidden" name="two_factor_enabled" value="0">
+                            <input type="checkbox" name="two_factor_enabled" value="1" @checked(old('two_factor_enabled', $settings['two_factor_enabled']) == '1')>
+                            <span class="switch__track"></span>
+                        </span>
                     </label>
                     <label class="switch-row">
                         <span><strong>Paksa Logout Sesi Lain</strong><small>Cabut sesi lama setiap kali password berubah.</small></span>
-                        <span class="switch"><input type="checkbox" checked><span class="switch__track"></span></span>
+                        <span class="switch">
+                            <input type="hidden" name="force_logout_other_sessions" value="0">
+                            <input type="checkbox" name="force_logout_other_sessions" value="1" @checked(old('force_logout_other_sessions', $settings['force_logout_other_sessions']) == '1')>
+                            <span class="switch__track"></span>
+                        </span>
                     </label>
                     <label class="switch-row">
-                        <span><strong>Percobaan Login Terbatas</strong><small>Blokir sementara setelah 5 percobaan gagal.</small></span>
-                        <span class="switch"><input type="checkbox" checked><span class="switch__track"></span></span>
+                        <span><strong>Percobaan Login Terbatas</strong><small>Pembatasan percobaan gagal via rate limiter.</small></span>
+                        <span class="switch">
+                            <input type="hidden" name="limit_login_attempts" value="0">
+                            <input type="checkbox" name="limit_login_attempts" value="1" @checked(old('limit_login_attempts', $settings['limit_login_attempts']) == '1')>
+                            <span class="switch__track"></span>
+                        </span>
                     </label>
                 </div>
             </div>
@@ -178,46 +215,55 @@
                     <h2 id="identity-title">Identitas &amp; Node Layanan</h2>
                     <p>Informasi instance dan zona waktu sistem</p>
                 </div>
-                <span class="tag">cluster-pustaka-01</span>
+                <span class="tag">{{ $settings['node_id'] }}</span>
             </div>
             <div class="settings-card__body">
                 <div class="field-grid">
                     <label class="field">
                         <span>Nama Perpustakaan</span>
                         <div class="field-control">
-                            <input type="text" value="SiPustaka — Perpustakaan Universitas">
+                            <input type="text" name="nama_perpustakaan" value="{{ old('nama_perpustakaan', $settings['nama_perpustakaan']) }}" required>
                         </div>
                     </label>
                     <label class="field">
                         <span>Node ID</span>
                         <div class="field-control">
-                            <input type="text" value="cluster-pustaka-01">
+                            <input type="text" name="node_id" value="{{ old('node_id', $settings['node_id']) }}" required>
                         </div>
                     </label>
                     <label class="field">
                         <span>Zona Waktu</span>
-                        <select class="field-select">
-                            <option selected>UTC+7 (WIB)</option>
-                            <option>UTC+8 (WITA)</option>
-                            <option>UTC+9 (WIT)</option>
+                        @php($zona = old('zona_waktu', $settings['zona_waktu']))
+                        <select class="field-select" name="zona_waktu">
+                            @foreach (['UTC+7 (WIB)', 'UTC+8 (WITA)', 'UTC+9 (WIT)'] as $z)
+                                <option value="{{ $z }}" @selected($zona === $z)>{{ $z }}</option>
+                            @endforeach
                         </select>
                     </label>
                     <label class="field">
                         <span>Kontak Bantuan</span>
                         <div class="field-control">
-                            <input type="text" value="Ext. 3120 — Divisi IT">
+                            <input type="text" name="kontak_bantuan" value="{{ old('kontak_bantuan', $settings['kontak_bantuan']) }}">
                         </div>
                     </label>
                 </div>
 
                 <div class="switch-list">
                     <label class="switch-row">
-                        <span><strong>Mode Maintenance</strong><small>Tampilkan halaman pemeliharaan untuk pengguna umum.</small></span>
-                        <span class="switch"><input type="checkbox"><span class="switch__track"></span></span>
+                        <span><strong>Mode Maintenance</strong><small>Tandai layanan sedang dalam pemeliharaan terjadwal.</small></span>
+                        <span class="switch">
+                            <input type="hidden" name="maintenance_mode" value="0">
+                            <input type="checkbox" name="maintenance_mode" value="1" @checked(old('maintenance_mode', $settings['maintenance_mode']) == '1')>
+                            <span class="switch__track"></span>
+                        </span>
                     </label>
                     <label class="switch-row">
-                        <span><strong>Sinkronisasi SIAKAD Otomatis</strong><small>Perbarui data sivitas akademika setiap 6 jam.</small></span>
-                        <span class="switch"><input type="checkbox" checked><span class="switch__track"></span></span>
+                        <span><strong>Sinkronisasi SIAKAD Otomatis</strong><small>Perbarui data sivitas akademika secara berkala.</small></span>
+                        <span class="switch">
+                            <input type="hidden" name="siakad_sync_auto" value="0">
+                            <input type="checkbox" name="siakad_sync_auto" value="1" @checked(old('siakad_sync_auto', $settings['siakad_sync_auto']) == '1')>
+                            <span class="switch__track"></span>
+                        </span>
                     </label>
                 </div>
             </div>
@@ -225,7 +271,7 @@
     </div>
 
     <div class="settings-actions">
-        <span>Perubahan akan dicatat pada audit trail sistem.</span>
+        <span>Perubahan disimpan ke database dan dicatat pada audit trail sistem.</span>
         <div>
             <button type="reset" class="btn btn--secondary">Batalkan</button>
             <button type="submit" class="btn btn--primary">Simpan Perubahan</button>
@@ -238,30 +284,30 @@
         <div class="panel__head">
             <div>
                 <h2 id="config-summary-title">Status Konfigurasi Aktif</h2>
-                <p>Ringkasan parameter yang sedang berlaku</p>
+                <p>Ringkasan parameter yang sedang berlaku di sistem</p>
             </div>
             <span class="tag tag--ok">Valid</span>
         </div>
         <div class="config-list config-list--wide">
             <div class="config-row">
-                <div><span>Plafon Denda Maksimum</span><small>Batas pemblokiran pinjam baru</small></div>
-                <strong>Rp 31.000</strong>
+                <div><span>Tarif Denda Harian</span><small>Denda keterlambatan per buku per hari</small></div>
+                <strong>Rp {{ number_format((float) $settings['tarif_denda_per_hari'], 0, ',', '.') }}</strong>
             </div>
             <div class="config-row">
-                <div><span>Durasi Pinjam Reguler</span><small>Maksimal perpanjangan 1x</small></div>
-                <strong>7 Hari</strong>
+                <div><span>Denda Kerusakan / Hilang</span><small>Default inspeksi pengembalian</small></div>
+                <strong>Rp {{ number_format((float) $settings['denda_kerusakan'], 0, ',', '.') }} / Rp {{ number_format((float) $settings['denda_kehilangan'], 0, ',', '.') }}</strong>
             </div>
             <div class="config-row">
-                <div><span>Toleransi Drop-Box</span><small>Grace period pengembalian</small></div>
-                <strong>Aktif (+1 Hari)</strong>
+                <div><span>Durasi Pinjam Reguler</span><small>Maksimal perpanjangan {{ $settings['batas_perpanjangan'] }}x</small></div>
+                <strong>{{ $settings['durasi_pinjam_reguler'] }} Hari</strong>
             </div>
             <div class="config-row">
-                <div><span>Maksimal Buku per Mahasiswa</span><small>Jenjang S1 / Sarjana</small></div>
-                <strong>3 Judul</strong>
+                <div><span>Maksimal Buku per Anggota</span><small>Pinjaman aktif + pengajuan + reservasi</small></div>
+                <strong>{{ $settings['maksimal_buku_per_anggota'] }} Judul</strong>
             </div>
             <div class="config-row">
-                <div><span>Enkripsi &amp; SSL</span><small>Sertifikat valid hingga 28 Feb 2026</small></div>
-                <strong>A+ Grade</strong>
+                <div><span>Plafon Denda Maksimum</span><small>Parameter pembatasan pinjam</small></div>
+                <strong>Rp {{ number_format((float) $settings['plafon_denda_maksimum'], 0, ',', '.') }}</strong>
             </div>
         </div>
     </section>
@@ -275,46 +321,36 @@
                 </div>
             </div>
             <ol class="activity-list activity-list--compact">
-                <li class="activity-item">
-                    <span class="activity-icon activity-icon--ok" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20 6 9 17l-5-5"/>
-                        </svg>
-                    </span>
-                    <div class="activity-item__body">
-                        <div class="activity-item__head"><strong>Plafon denda diperbarui</strong><span>2 jam lalu</span></div>
-                        <p>Admin Sistem IT mengubah plafon dari Rp 25.000 menjadi Rp 31.000.</p>
-                    </div>
-                </li>
-                <li class="activity-item">
-                    <span class="activity-icon activity-icon--info" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
-                        </svg>
-                    </span>
-                    <div class="activity-item__body">
-                        <div class="activity-item__head"><strong>Batas idle sesi diubah</strong><span>Kemarin</span></div>
-                        <p>Durasi sesi diperpanjang dari 15 menit menjadi 30 menit.</p>
-                    </div>
-                </li>
-                <li class="activity-item">
-                    <span class="activity-icon activity-icon--purple" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                        </svg>
-                    </span>
-                    <div class="activity-item__body">
-                        <div class="activity-item__head"><strong>2FA diaktifkan</strong><span>3 hari lalu</span></div>
-                        <p>Seluruh akun admin dan petugas wajib menggunakan 2FA.</p>
-                    </div>
-                </li>
+                @forelse ($riwayat as $item)
+                    <li class="activity-item">
+                        <span class="activity-icon activity-icon--ok" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 6 9 17l-5-5"/>
+                            </svg>
+                        </span>
+                        <div class="activity-item__body">
+                            <div class="activity-item__head">
+                                <strong>{{ $item->judul }}</strong>
+                                <span>{{ $item->created_at ? $item->created_at->diffForHumans() : 'Baru saja' }}</span>
+                            </div>
+                            <p>{{ $item->deskripsi ?: '-' }}</p>
+                        </div>
+                    </li>
+                @empty
+                    <li class="activity-item">
+                        <div class="activity-item__body">
+                            <div class="activity-item__head"><strong>Belum ada perubahan</strong><span>-</span></div>
+                            <p>Riwayat perubahan pengaturan akan tercatat otomatis setelah Anda menyimpan.</p>
+                        </div>
+                    </li>
+                @endforelse
             </ol>
         </section>
 
         <section class="integrity-card">
             <span class="integrity-card__badge">SiPustaka Integritas</span>
             <strong>Konfigurasi tersinkron</strong>
-            <p>Parameter aktif telah direplikasi ke node standby dan sesuai dengan kebijakan perpustakaan.</p>
+            <p>Parameter yang disimpan langsung diterapkan ke Meja Sirkulasi dan API Aplikasi Mobile.</p>
         </section>
     </aside>
 </div>

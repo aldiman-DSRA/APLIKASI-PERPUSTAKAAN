@@ -421,7 +421,11 @@ erDiagram
         varchar id_anggota FK
         varchar id_buku FK
         datetime tanggal_reservasi
+        datetime batas_ambil
+        datetime tanggal_selesai
         enum status_reservasi "Menunggu, Tersedia, Batal, Selesai"
+        varchar alasan_batal
+        varchar id_peminjaman FK
     }
 
     KATEGORI {
@@ -475,7 +479,8 @@ erDiagram
         date tanggal_pinjam
         date tanggal_jatuh_tempo
         int jumlah_perpanjangan
-        enum status_peminjaman "Dipinjam, Sebagian, Selesai"
+        int durasi_hari
+        enum status_peminjaman "Menunggu, Dipinjam, Sebagian, Selesai, Ditolak"
     }
 
     DETAIL_PEMINJAMAN {
@@ -579,9 +584,11 @@ erDiagram
 * `id_peminjaman` (VARCHAR(20), Primary Key): Nomor transaksi sirkulasi (contoh: `TRX-P-20261104-001`).
 * `id_anggota` (VARCHAR(15), Foreign Key ke ANGGOTA).
 * `id_petugas` (VARCHAR(15), Foreign Key ke PETUGAS).
-* `tanggal_pinjam` (DATE): Waktu transaksi peminjaman diproses di meja sirkulasi.
-* `tanggal_jatuh_tempo` (DATE): Batas akhir waktu pengembalian buku (+7 hari kalender).
-* `status_peminjaman` (ENUM('Dipinjam', 'Sebagian', 'Selesai')): Status penyelesaian transaksi sirkulasi.
+* `tanggal_pinjam` (DATE): Tanggal petugas menyetujui (ACC) pengajuan pinjam langsung.
+* `tanggal_jatuh_tempo` (DATE): Batas akhir pengembalian, dihitung dari tanggal ACC + `durasi_hari`.
+* `jumlah_perpanjangan` (INT): Jumlah perpanjangan yang sudah dilakukan (maksimal 1 kali).
+* `durasi_hari` (SMALLINT): Lama pinjam pilihan anggota (1–14 hari).
+* `status_peminjaman` (ENUM('Menunggu', 'Dipinjam', 'Sebagian', 'Selesai', 'Ditolak')): Status pengajuan dan penyelesaian transaksi sirkulasi.
 
 ### 10. Entitas DETAIL_PEMINJAMAN
 * `id_detail_peminjaman` (VARCHAR(20), Primary Key): Kode unik baris item pinjaman.
@@ -636,13 +643,13 @@ Berikut adalah dokumentasi keputusan desain dan justifikasi teknis perbaikan ERD
 * **Penghapusan Kolom Redundan:** Kolom boolean `terlambat` pada tabel `PENGEMBALIAN` dihapus karena merupakan atribut turunan murni (*derived attribute*) yang selalu dapat dihitung secara dinamis dari rumus `tanggal_kembali > tanggal_jatuh_tempo`.
 * **Denormalisasi Finansial Historis (`DENDA.total_denda` & `DENDA.tarif_per_hari`):** Kolom ini sengaja dipertahankan sebagai denormalisasi yang disengaja (*Controlled Denormalization / Historical Immutability Pattern*). Di dunia nyata, kebijakan tarif denda dapat berubah sewaktu-waktu berdasarkan surat keputusan pimpinan. Nilai tagihan denda historis harus terkunci pada saat slip denda diterbitkan agar laporan keuangan masa lampau tidak berubah saat tarif master diperbarui.
 * **Denormalisasi Caching Performa (`BUKU.stok_tersedia`):** Kolom ini dipertahankan sebagai *materialized counter* guna mempercepat respon pencarian katalog (OPAC) tanpa mengharuskan sistem menjalankan query agregasi `COUNT(*)` dari seluruh histori sirkulasi secara terus-menerus. Integritas nilai stok dijaga melalui *Database Trigger* `AFTER INSERT/UPDATE` pada transaksi sirkulasi.
-* **Penyempurnaan `status_peminjaman`:** Menggunakan ENUM `'Dipinjam', 'Sebagian', 'Selesai'` untuk merefleksikan status sirkulasi secara akurat saat terjadi pengembalian bertahap.
+* **Penyempurnaan `status_peminjaman`:** Menggunakan ENUM `'Menunggu', 'Dipinjam', 'Sebagian', 'Selesai', 'Ditolak'` untuk merefleksikan pengajuan pinjam langsung dari mobile, persetujuan petugas, dan pengembalian bertahap.
 
 ### 4. Kelengkapan Spesifikasi ENUM & Skema Denda Multipelanggaran
 * Seluruh tipe data ENUM kini memiliki definisi himpunan nilai eksplisit:
   * `jenis_anggota`: `'Mahasiswa', 'Dosen', 'Tendik'`
   * `peran`: `'Petugas', 'Admin'`
-  * `status_peminjaman`: `'Dipinjam', 'Sebagian', 'Selesai'`
+  * `status_peminjaman`: `'Menunggu', 'Dipinjam', 'Sebagian', 'Selesai', 'Ditolak'`
   * `kondisi_buku`: `'Baik', 'Rusak', 'Hilang'`
   * `jenis_denda`: `'Keterlambatan', 'Kerusakan', 'Kehilangan'`
   * `status_pembayaran`: `'Belum Lunas', 'Lunas'`

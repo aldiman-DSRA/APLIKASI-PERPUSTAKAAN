@@ -366,36 +366,81 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
+  bool get _formDirty =>
+      _nimController.text.isNotEmpty ||
+      _nameController.text.isNotEmpty ||
+      _prodiController.text.isNotEmpty ||
+      _emailController.text.isNotEmpty ||
+      _whatsappController.text.isNotEmpty ||
+      _passwordController.text.isNotEmpty ||
+      _fakultas != null ||
+      _photoUploaded;
+
+  Future<bool> _confirmDiscard() async {
+    if (!_formDirty) return true;
+    final bool? keluar = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Text('Keluar dari Formulir?'),
+        content: const Text(
+          'Data yang sudah diisi akan hilang. Yakin ingin kembali?',
+          style: TextStyle(height: 1.5),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Lanjutkan Isi'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    return keluar ?? false;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
-        children: <Widget>[
-          const AppBackdrop(),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 20,
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 780),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      _buildTopBar(),
-                      const SizedBox(height: 18),
-                      _buildCard(),
-                      const SizedBox(height: 20),
-                      _buildFooter(),
-                    ],
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, _) async {
+        if (didPop) return;
+        final bool boleh = await _confirmDiscard();
+        if (boleh && context.mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
+        body: Stack(
+          children: <Widget>[
+            const AppBackdrop(),
+            SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 20,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 780),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _buildTopBar(),
+                        const SizedBox(height: 18),
+                        _buildCard(),
+                        const SizedBox(height: 20),
+                        _buildFooter(),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -408,7 +453,10 @@ class _RegisterPageState extends State<RegisterPage> {
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
-            onTap: () => Navigator.of(context).maybePop(),
+            onTap: () async {
+              final bool boleh = await _confirmDiscard();
+              if (boleh && mounted) Navigator.of(context).pop();
+            },
             child: const Padding(
               padding: EdgeInsets.all(9),
               child: Icon(
@@ -453,7 +501,10 @@ class _RegisterPageState extends State<RegisterPage> {
         ),
         const SizedBox(width: 8),
         TextButton.icon(
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: () async {
+            final bool boleh = await _confirmDiscard();
+            if (boleh && mounted) Navigator.of(context).pop();
+          },
           icon: const Icon(Icons.login_rounded, size: 16),
           label: const Text('Masuk'),
           style: TextButton.styleFrom(
@@ -1240,7 +1291,10 @@ class _RegisterPageState extends State<RegisterPage> {
             ),
             _TextLink(
               label: 'Masuk di sini',
-              onTap: () => Navigator.of(context).maybePop(),
+              onTap: () async {
+                final bool boleh = await _confirmDiscard();
+                if (boleh && mounted) Navigator.of(context).pop();
+              },
             ),
           ],
         ),

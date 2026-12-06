@@ -3,17 +3,25 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Buku;
 use App\Models\Denda;
+use App\Models\DetailPeminjaman;
 use App\Models\Peminjaman;
 use App\Models\Reservasi;
+use App\Services\ReservationService;
+use App\Support\IdGenerator;
+use App\Support\LibrarySettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class MemberController extends Controller
 {
-    public function dashboard(Request $request): JsonResponse
+    public function dashboard(Request $request, ReservationService $reservations): JsonResponse
     {
         $anggota = $request->user('anggota');
+        $reservations->expireDue();
 
         $aktif = Peminjaman::query()
             ->with(['details.buku', 'details.detailPengembalian'])
@@ -78,24 +86,40 @@ class MemberController extends Controller
         ])->values()]);
     }
 
-    public function reservations(Request $request): JsonResponse
+    public function reservations(Request $request, ReservationService $reservations): JsonResponse
     {
         $anggota = $request->user('anggota');
+        $reservations->expireDue();
+
         $items = Reservasi::query()
             ->with('buku')
             ->where('id_anggota', $anggota->id_anggota)
             ->orderByDesc('tanggal_reservasi')
             ->get();
 
-        return response()->json(['data' => $items->map(fn (Reservasi $r) => [
-            'id_reservasi' => $r->id_reservasi,
-            'status_reservasi' => $r->status_reservasi,
-            'tanggal_reservasi' => optional($r->tanggal_reservasi)->toDateTimeString(),
-            'buku' => [
-                'id_buku' => $r->buku?->id_buku,
-                'judul_buku' => $r->buku?->judul_buku,
-            ],
-        ])->values()]);
+        $queueMeta = $reservations->queueMetadataFor($items);
+
+        return response()->json(['data' => $items->map(function (Reservasi $r) use ($queueMeta) {
+            $meta = $queueMeta[$r->id_reservasi] ?? null;
+
+            return [
+                'id_reservasi' => $r->id_reservasi,
+                'status_reservasi' => $r->status_reservasi,
+                'tanggal_reservasi' => optional($r->tanggal_reservasi)->toDateTimeString(),
+                'batas_ambil' => optional($r->batas_ambil)->toDateTimeString(),
+                'tanggal_selesai' => optional($r->tanggal_selesai)->toDateTimeString(),
+                'alasan_batal' => $r->alasan_batal,
+                'id_peminjaman' => $r->id_peminjaman,
+                'posisi_antrean' => $meta['posisi_antrean'] ?? null,
+                'jumlah_antrean' => $meta['jumlah_antrean'] ?? null,
+                'estimasi_tersedia' => $meta['estimasi_tersedia'] ?? null,
+                'buku' => [
+                    'id_buku' => $r->buku?->id_buku,
+                    'judul_buku' => $r->buku?->judul_buku,
+                    'stok_tersedia' => $r->buku?->stok_tersedia,
+                ],
+            ];
+        })->values()]);
     }
 
     private function loan(Peminjaman $p): array
@@ -118,74 +142,241 @@ class MemberController extends Controller
             'tanggal_jatuh_tempo' => optional($p->tanggal_jatuh_tempo)->toDateString(),
             'status_peminjaman' => $p->status_peminjaman,
             'jumlah_perpanjangan' => (int) ($p->jumlah_perpanjangan ?? 0),
+            'batas_perpanjangan' => LibrarySettings::batasPerpanjangan(),
+            'durasi_hari' => (int) ($p->durasi_hari ?? 7),
             'is_overdue' => $p->isOverdue(),
             'details' => $details,
         ];
     }
 
-    public function storeReservation(Request $request): JsonResponse
+    public function storeReservation(Request $request, ReservationService $reservations): JsonResponse
     {
         $anggota = $request->user('anggota');
         $validated = $request->validate([
             'id_buku' => ['required', 'string', 'exists:buku,id_buku'],
         ]);
 
-        $existing = Reservasi::query()
-            ->where('id_anggota', $anggota->id_anggota)
-            ->where('id_buku', $validated['id_buku'])
-            ->whereIn('status_reservasi', ['Menunggu', 'Tersedia'])
-            ->exists();
+        $reservasi = $reservations->create($anggota, $validated['id_buku']);
+        $siapDiambil = $reservasi->status_reservasi === ReservationService::STATUS_TERSEDIA;
 
-        if ($existing) {
-            return response()->json(['message' => 'Buku ini sudah Anda reservasi.'], 422);
-        }
-
-        $seq = ((int) Reservasi::query()->whereDate('tanggal_reservasi', now()->toDateString())->count()) + 1;
-        do {
-            $id = 'RSV-'.now()->format('Ymd').'-'.str_pad((string) $seq, 3, '0', STR_PAD_LEFT);
-            $seq++;
-        } while (Reservasi::query()->whereKey($id)->exists());
-
-        $reservasi = Reservasi::create([
-            'id_reservasi' => $id,
-            'id_anggota' => $anggota->id_anggota,
-            'id_buku' => $validated['id_buku'],
-            'tanggal_reservasi' => now(),
-            'status_reservasi' => 'Menunggu',
-        ]);
-
-        return response()->json(['message' => 'Reservasi berhasil dibuat.', 'data' => ['id_reservasi' => $reservasi->id_reservasi]], 201);
+        return response()->json([
+            'message' => $siapDiambil
+                ? 'Reservasi berhasil. Buku siap diambil di meja sirkulasi dalam 1x24 jam.'
+                : 'Reservasi berhasil dibuat. Anda masuk daftar tunggu.',
+            'data' => [
+                'id_reservasi' => $reservasi->id_reservasi,
+                'status_reservasi' => $reservasi->status_reservasi,
+                'batas_ambil' => optional($reservasi->batas_ambil)->toDateTimeString(),
+            ],
+        ], 201);
     }
 
-    public function cancelReservation(Request $request, string $id): JsonResponse
+    public function cancelReservation(Request $request, string $id, ReservationService $reservations): JsonResponse
     {
         $anggota = $request->user('anggota');
         $r = Reservasi::query()->where('id_reservasi', $id)->where('id_anggota', $anggota->id_anggota)->first();
         if (! $r) return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
-        if (! in_array($r->status_reservasi, ['Menunggu', 'Tersedia'], true)) {
-            return response()->json(['message' => 'Reservasi tidak dapat dibatalkan.'], 422);
-        }
-        $r->update(['status_reservasi' => 'Batal']);
+
+        $reservations->cancel($r);
+
         return response()->json(['message' => 'Reservasi dibatalkan.']);
     }
 
-    public function renewLoan(Request $request, string $id): JsonResponse
+    public function storeLoan(Request $request, ReservationService $reservations): JsonResponse
     {
         $anggota = $request->user('anggota');
-        $p = Peminjaman::query()->where('id_peminjaman', $id)->where('id_anggota', $anggota->id_anggota)->first();
+        $reservations->expireDue();
+
+        if (! $anggota->status_aktif) {
+            return response()->json([
+                'message' => 'Akun belum aktif. Tunggu verifikasi petugas perpustakaan.',
+            ], 403);
+        }
+
+        if ($reservations->dendaBelumLunas($anggota->id_anggota) > 0) {
+            throw ValidationException::withMessages([
+                'id_anggota' => ['Anda masih memiliki denda belum lunas. Lunasi denda di meja sirkulasi terlebih dahulu.'],
+            ]);
+        }
+
+        $request->validate([
+            'id_buku' => ['required'],
+            'id_buku.*' => ['string'],
+            'durasi_hari' => ['nullable', 'integer', 'min:1', 'max:14'],
+        ]);
+
+        $idBuku = array_values(array_unique(array_filter((array) $request->input('id_buku'))));
+        $durasiHari = (int) $request->input('durasi_hari', LibrarySettings::durasiPinjamReguler());
+
+        if ($idBuku === []) {
+            throw ValidationException::withMessages([
+                'id_buku' => ['Pilih minimal satu buku untuk dipinjam.'],
+            ]);
+        }
+
+        $maxItems = $reservations->maxActiveItems();
+
+        if ($reservations->activeItemCount($anggota->id_anggota) + count($idBuku) > $maxItems) {
+            throw ValidationException::withMessages([
+                'id_buku' => ['Batas maksimal '.$maxItems.' buku aktif (pinjaman berjalan/pengajuan dan reservasi aktif) terlampaui.'],
+            ]);
+        }
+
+        $bukuMap = Buku::query()->whereIn('id_buku', $idBuku)->get()->keyBy('id_buku');
+
+        foreach ($idBuku as $id) {
+            $buku = $bukuMap->get($id);
+
+            if ($buku === null) {
+                throw ValidationException::withMessages([
+                    'id_buku' => ['Buku tidak ditemukan.'],
+                ]);
+            }
+
+            if ($buku->stok_tersedia < 1) {
+                throw ValidationException::withMessages([
+                    'id_buku' => ['Stok buku "'.$buku->judul_buku.'" sedang habis.'],
+                ]);
+            }
+
+            $sedangDiproses = DetailPeminjaman::query()
+                ->where('id_buku', $id)
+                ->whereDoesntHave('detailPengembalian')
+                ->whereHas('peminjaman', function ($query) use ($anggota) {
+                    $query->where('id_anggota', $anggota->id_anggota)
+                        ->whereIn('status_peminjaman', ['Menunggu', 'Dipinjam', 'Sebagian']);
+                })
+                ->exists();
+
+            if ($sedangDiproses) {
+                throw ValidationException::withMessages([
+                    'id_buku' => ['Buku "'.$buku->judul_buku.'" sudah Anda ajukan atau masih dipinjam.'],
+                ]);
+            }
+
+            if ($reservations->hasActiveReservation($anggota->id_anggota, $id)) {
+                throw ValidationException::withMessages([
+                    'id_buku' => ['Buku "'.$buku->judul_buku.'" sudah Anda reservasi. Selesaikan atau batalkan reservasi terlebih dahulu.'],
+                ]);
+            }
+        }
+
+        $peminjaman = DB::transaction(function () use ($anggota, $idBuku, $durasiHari) {
+            $peminjaman = Peminjaman::create([
+                'id_peminjaman' => IdGenerator::next('peminjaman', 'id_peminjaman', 'TRX-P-'.now()->format('Ymd').'-', 3),
+                'id_anggota' => $anggota->id_anggota,
+                'id_petugas' => null,
+                'tanggal_pinjam' => now()->toDateString(),
+                'tanggal_jatuh_tempo' => now()->addDays($durasiHari)->toDateString(),
+                'jumlah_perpanjangan' => 0,
+                'durasi_hari' => $durasiHari,
+                'status_peminjaman' => 'Menunggu',
+            ]);
+
+            foreach ($idBuku as $id) {
+                DetailPeminjaman::create([
+                    'id_detail_peminjaman' => IdGenerator::next('detail_peminjaman', 'id_detail_peminjaman', 'DP-'.now()->format('Ymd').'-', 4),
+                    'id_peminjaman' => $peminjaman->id_peminjaman,
+                    'id_buku' => $id,
+                    'jumlah' => 1,
+                ]);
+            }
+
+            return $peminjaman;
+        });
+
+        $peminjaman->load('details.buku');
+
+        return response()->json([
+            'message' => 'Pengajuan peminjaman dikirim. Menunggu persetujuan petugas.',
+            'data' => $this->loan($peminjaman),
+        ], 201);
+    }
+
+    public function renewLoan(Request $request, string $id, ReservationService $reservations): JsonResponse
+    {
+        $anggota = $request->user('anggota');
+        $reservations->expireDue();
+
+        $p = Peminjaman::query()
+            ->with(['details.buku', 'details.detailPengembalian'])
+            ->where('id_peminjaman', $id)
+            ->where('id_anggota', $anggota->id_anggota)
+            ->first();
         if (! $p) return response()->json(['message' => 'Peminjaman tidak ditemukan.'], 404);
         if (! $p->isActive()) return response()->json(['message' => 'Peminjaman tidak aktif.'], 422);
         if ($p->isOverdue()) return response()->json(['message' => 'Peminjaman terlambat, tidak dapat diperpanjang.'], 422);
-        if ((int) $p->jumlah_perpanjangan >= 1) return response()->json(['message' => 'Peminjaman sudah pernah diperpanjang.'], 422);
+        if ($reservations->dendaBelumLunas($anggota->id_anggota) > 0) {
+            return response()->json(['message' => 'Anda masih memiliki denda belum lunas. Lunasi denda di meja sirkulasi terlebih dahulu.'], 422);
+        }
+        $batasPerpanjangan = LibrarySettings::batasPerpanjangan();
+        if ($batasPerpanjangan < 1 || (int) $p->jumlah_perpanjangan >= $batasPerpanjangan) {
+            return response()->json(['message' => 'Batas perpanjangan peminjaman telah tercapai.'], 422);
+        }
+
+        foreach ($p->details as $detail) {
+            if ($detail->detailPengembalian === null && $reservations->hasWaitingReservation($detail->id_buku)) {
+                $judul = $detail->buku?->judul_buku ?? $detail->id_buku;
+
+                return response()->json([
+                    'message' => 'Buku "'.$judul.'" sedang direservasi anggota lain sehingga tidak dapat diperpanjang.',
+                ], 422);
+            }
+        }
+
+        $validated = $request->validate([
+            'hari' => ['nullable', 'integer', 'min:1', 'max:7'],
+        ]);
+        $hari = (int) ($validated['hari'] ?? 7);
 
         $p->update([
-            'tanggal_jatuh_tempo' => $p->tanggal_jatuh_tempo->copy()->addDays(7),
+            'tanggal_jatuh_tempo' => $p->tanggal_jatuh_tempo->copy()->addDays($hari),
             'jumlah_perpanjangan' => (int) $p->jumlah_perpanjangan + 1,
         ]);
 
         return response()->json([
-            'message' => 'Perpanjangan berhasil (+7 hari).',
+            'message' => 'Perpanjangan berhasil (+'.$hari.' hari).',
             'data' => ['tanggal_jatuh_tempo' => $p->fresh()->tanggal_jatuh_tempo->toDateString()],
         ]);
+    }
+
+    public function cancelLoan(Request $request, string $id, ReservationService $reservations): JsonResponse
+    {
+        $anggota = $request->user('anggota');
+
+        $result = DB::transaction(function () use ($anggota, $id) {
+            $peminjaman = Peminjaman::query()
+                ->with('details')
+                ->where('id_peminjaman', $id)
+                ->where('id_anggota', $anggota->id_anggota)
+                ->lockForUpdate()
+                ->first();
+
+            if ($peminjaman === null) {
+                return ['status' => 404, 'message' => 'Pengajuan peminjaman tidak ditemukan.'];
+            }
+
+            if ($peminjaman->status_peminjaman !== 'Menunggu') {
+                return ['status' => 422, 'message' => 'Hanya pengajuan peminjaman berstatus Menunggu yang dapat dibatalkan.'];
+            }
+
+            $peminjaman->update(['status_peminjaman' => 'Dibatalkan']);
+
+            return [
+                'status' => 200,
+                'message' => 'Pengajuan peminjaman dibatalkan.',
+                'book_ids' => $peminjaman->details->pluck('id_buku')->all(),
+            ];
+        });
+
+        if ($result['status'] !== 200) {
+            return response()->json(['message' => $result['message']], $result['status']);
+        }
+
+        foreach ($result['book_ids'] as $idBuku) {
+            $reservations->syncBook($idBuku);
+        }
+
+        return response()->json(['message' => $result['message']]);
     }
 }

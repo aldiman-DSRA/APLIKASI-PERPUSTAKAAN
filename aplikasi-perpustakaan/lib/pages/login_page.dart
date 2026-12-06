@@ -68,7 +68,10 @@ class _LoginPageState extends State<LoginPage> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
     setState(() => _loading = true);
-    final result = await ApiService.login(nimNidn: _nimController.text.trim(), password: _passwordController.text);
+    final result = await ApiService.login(
+      nimNidn: _nimController.text.trim(),
+      password: _passwordController.text,
+    );
     if (!mounted) return;
     setState(() => _loading = false);
     if (!result.ok || result.data == null) {

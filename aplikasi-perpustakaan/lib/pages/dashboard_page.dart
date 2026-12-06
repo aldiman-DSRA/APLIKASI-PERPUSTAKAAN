@@ -1,10 +1,26 @@
-﻿import 'package:flutter/material.dart';
-import 'package:qr_flutter/qr_flutter.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/formatters.dart';
 import '../widgets/brand_mark.dart';
+import '../widgets/day_picker_dialog.dart';
+import '../widgets/notifications_sheet.dart';
+import 'book_detail_page.dart';
+import 'fine_detail_page.dart';
+import 'help_page.dart';
+import 'loan_detail_page.dart';
+import 'member_card_page.dart';
+import 'scan_book_page.dart';
+import 'tabs/app_tab.dart';
+import 'tabs/catalog_tab.dart';
+import 'tabs/home_tab.dart';
+import 'tabs/loans_tab.dart';
+import 'tabs/profile_tab.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key, required this.member});
@@ -14,230 +30,998 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  int _tab = 0;
+  static const String _readNotifKey = 'read_notifications_v1';
+
+  AppTab _tab = AppTab.home;
   late Member _member;
   bool _loading = true;
   String _error = '';
-  Map<String, dynamic> _dash = {};
-  List<Book> _books = [];
-  List<dynamic> _categories = [];
-  List<Loan> _loans = [];
-  List<Fine> _fines = [];
-  List<Reservation> _reservations = [];
-  final TextEditingController _search = TextEditingController();
+  Map<String, dynamic> _dash = <String, dynamic>{};
+  List<Book> _books = <Book>[];
+  List<dynamic> _categories = <dynamic>[];
+  List<Loan> _loans = <Loan>[];
+  List<Fine> _fines = <Fine>[];
+  List<Reservation> _reservations = <Reservation>[];
+  Set<String> _readNotifications = <String>{};
+
+  String _searchQuery = '';
   String _kategori = '';
+  int _catalogPage = 1;
+  int _catalogLastPage = 1;
+  int _catalogTotal = 0;
+  bool _catalogLoadingMore = false;
+  int _searchSequence = 0;
 
   @override
   void initState() {
     super.initState();
     _member = widget.member;
+    _loadReadNotifications();
     _loadAll();
   }
 
-  @override
-  void dispose() { _search.dispose(); super.dispose(); }
-
-  Future<void> _loadAll() async {
-    setState(() { _loading = true; _error = ''; });
-    final results = await Future.wait([
-      ApiService.dashboard(), ApiService.catalog(), ApiService.loans(), ApiService.fines(), ApiService.reservations(), ApiService.me(),
-    ]);
-    if (!mounted) return;
-    final dash = results[0] as ApiResult<Map<String, dynamic>>;
-    final cat = results[1] as ApiResult<Map<String, dynamic>>;
-    final loans = results[2] as ApiResult<List<Loan>>;
-    final fines = results[3] as ApiResult<List<Fine>>;
-    final resv = results[4] as ApiResult<List<Reservation>>;
-    final me = results[5] as ApiResult<Member>;
-    setState(() {
-      if (dash.ok) { _dash = dash.data ?? {}; }
-      if (cat.ok) {
-        _books = List<Book>.from((cat.data?['items'] as List? ?? []));
-        _categories = List<dynamic>.from((cat.data?['categories'] as List? ?? []));
-      }
-      if (loans.ok) { _loans = loans.data ?? []; }
-      if (fines.ok) { _fines = fines.data ?? []; }
-      if (resv.ok) { _reservations = resv.data ?? []; }
-      if (me.ok && me.data != null) { _member = me.data!; }
-      _loading = false;
-      _error = [dash, cat, loans, fines, resv].where((r) => !r.ok).map((r) => r.message).where((m) => m.isNotEmpty).take(1).join();
-    });
-  }
-
-  Future<void> _searchCatalog() async {
-    final r = await ApiService.catalog(q: _search.text.trim(), kategori: _kategori);
-    if (!mounted) return;
-    if (r.ok) {
-      setState(() { _books = List<Book>.from((r.data?['items'] as List? ?? [])); _categories = List<dynamic>.from((r.data?['categories'] as List? ?? [])); });
-    } else {
-      _toast(r.message);
+  Future<void> _loadReadNotifications() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(
+        () => _readNotifications =
+            prefs.getStringList(_readNotifKey)?.toSet() ?? <String>{},
+      );
+    } catch (_) {
+      _readNotifications = <String>{};
     }
   }
 
-  Future<void> _reserve(Book b) async {
-    final r = await ApiService.reserve(b.id);
-    _toast(r.message.isNotEmpty ? r.message : (r.ok ? 'Reservasi dibuat.' : 'Gagal reservasi.'));
-    if (r.ok) _loadAll();
+  Future<void> _saveReadNotifications() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_readNotifKey, _readNotifications.toList());
+    } catch (_) {}
   }
 
-  Future<void> _renew(Loan l) async {
-    final r = await ApiService.renewLoan(l.id);
-    _toast(r.message.isNotEmpty ? r.message : (r.ok ? 'Berhasil diperpanjang.' : 'Gagal memperpanjang.'));
-    if (r.ok) _loadAll();
+  Future<void> _loadAll() async {
+    final bool initial =
+        _dash.isEmpty &&
+        _books.isEmpty &&
+        _loans.isEmpty &&
+        _fines.isEmpty &&
+        _reservations.isEmpty;
+    if (initial) setState(() => _loading = true);
+    final List<dynamic> results = await Future.wait(<Future<dynamic>>[
+      ApiService.dashboard(),
+      ApiService.catalog(q: _searchQuery, kategori: _kategori),
+      ApiService.loans(),
+      ApiService.fines(),
+      ApiService.reservations(),
+      ApiService.me(),
+    ]);
+    if (!mounted) return;
+
+    final ApiResult<Map<String, dynamic>> dash =
+        results[0] as ApiResult<Map<String, dynamic>>;
+    final ApiResult<Map<String, dynamic>> catalog =
+        results[1] as ApiResult<Map<String, dynamic>>;
+    final ApiResult<List<Loan>> loans = results[2] as ApiResult<List<Loan>>;
+    final ApiResult<List<Fine>> fines = results[3] as ApiResult<List<Fine>>;
+    final ApiResult<List<Reservation>> reservations =
+        results[4] as ApiResult<List<Reservation>>;
+    final ApiResult<Member> me = results[5] as ApiResult<Member>;
+
+    setState(() {
+      if (dash.ok && dash.data != null) _dash = dash.data!;
+      if (catalog.ok && catalog.data != null) {
+        _books = List<Book>.from(catalog.data!['items'] as List? ?? <Book>[]);
+        _categories = List<dynamic>.from(
+          catalog.data!['categories'] as List? ?? <dynamic>[],
+        );
+        final Map<String, dynamic> meta = Map<String, dynamic>.from(
+          catalog.data!['meta'] as Map? ?? <String, dynamic>{},
+        );
+        _catalogPage = (meta['current_page'] as num?)?.toInt() ?? 1;
+        _catalogLastPage = (meta['last_page'] as num?)?.toInt() ?? 1;
+        _catalogTotal = (meta['total'] as num?)?.toInt() ?? _books.length;
+      }
+      if (loans.ok && loans.data != null) _loans = loans.data!;
+      if (fines.ok && fines.data != null) _fines = fines.data!;
+      if (reservations.ok && reservations.data != null) {
+        _reservations = reservations.data!;
+      }
+      if (me.ok && me.data != null) {
+        _member = me.data!;
+      }
+      _loading = false;
+      final Iterable<ApiResult<dynamic>> gagal = <ApiResult<dynamic>>[
+        dash,
+        catalog,
+        loans,
+        fines,
+        reservations,
+      ];
+      _error = gagal
+          .where((ApiResult<dynamic> r) => !r.ok)
+          .map((ApiResult<dynamic> r) => r.message)
+          .where((String m) => m.isNotEmpty)
+          .take(1)
+          .join();
+    });
   }
 
-  Future<void> _cancelReservation(Reservation rsv) async {
-    final r = await ApiService.cancelReservation(rsv.id);
-    _toast(r.message.isNotEmpty ? r.message : (r.ok ? 'Reservasi dibatalkan.' : 'Gagal membatalkan.'));
-    if (r.ok) _loadAll();
+  Future<void> _loadCatalog({bool reset = true}) async {
+    if (!reset && _catalogLoadingMore) return;
+    if (!reset && _catalogPage >= _catalogLastPage) return;
+
+    final int sequence = ++_searchSequence;
+    final int nextPage = reset ? 1 : _catalogPage + 1;
+    if (!reset) setState(() => _catalogLoadingMore = true);
+
+    final ApiResult<Map<String, dynamic>> result = await ApiService.catalog(
+      q: _searchQuery,
+      kategori: _kategori,
+      page: nextPage,
+    );
+    if (!mounted || sequence != _searchSequence) return;
+
+    if (result.ok && result.data != null) {
+      final List<Book> items = List<Book>.from(
+        result.data!['items'] as List? ?? <Book>[],
+      );
+      final Map<String, dynamic> meta = Map<String, dynamic>.from(
+        result.data!['meta'] as Map? ?? <String, dynamic>{},
+      );
+      setState(() {
+        _books = reset ? items : <Book>[..._books, ...items];
+        _categories = List<dynamic>.from(
+          result.data!['categories'] as List? ?? _categories,
+        );
+        _catalogPage = (meta['current_page'] as num?)?.toInt() ?? nextPage;
+        _catalogLastPage = (meta['last_page'] as num?)?.toInt() ?? nextPage;
+        _catalogTotal = (meta['total'] as num?)?.toInt() ?? _books.length;
+        _catalogLoadingMore = false;
+      });
+    } else {
+      setState(() => _catalogLoadingMore = false);
+      _toast(result.message.isEmpty ? 'Gagal memuat katalog.' : result.message);
+    }
   }
 
-  Future<void> _logout() async { await ApiService.logout(); if (!mounted) return; Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false); }
-  void _toast(String m) => ScaffoldMessenger.of(context)..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(m), backgroundColor: AppColors.ink));
+  void _search(String query) {
+    setState(() => _searchQuery = query);
+    _loadCatalog();
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    final pages = [_home(), _catalog(), _loansPage(), _profile()];
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(backgroundColor: Colors.white, elevation: 0, title: const Row(children:[BrandMark(size:30), SizedBox(width:8), Text('SiPustaka', style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800))]),
-        actions: [IconButton(onPressed: _loadAll, icon: const Icon(Icons.refresh_rounded, color: AppColors.primary)), IconButton(onPressed: _logout, icon: const Icon(Icons.logout_rounded, color: AppColors.danger))]),
-      body: _loading ? const Center(child: CircularProgressIndicator(color: AppColors.primary)) : pages[_tab],
-      bottomNavigationBar: NavigationBar(selectedIndex: _tab, onDestinationSelected: (i)=>setState(()=>_tab=i), destinations: const [
-        NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label:'Beranda'),
-        NavigationDestination(icon: Icon(Icons.search_rounded), label:'Katalog'),
-        NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book_rounded), label:'Pinjaman'),
-        NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label:'Profil'),
-      ]),
+  void _selectCategory(String id) {
+    setState(() => _kategori = id);
+    _loadCatalog();
+  }
+
+  Future<ApiResult<void>> _reserve(String bookId) async {
+    final ApiResult<void> result = await ApiService.reserve(bookId);
+    if (result.ok) unawaited(_loadAll());
+    return result;
+  }
+
+  Future<ApiResult<Loan>> _loan(String bookId, int durasiHari) async {
+    final ApiResult<Loan> result = await ApiService.createLoan(
+      idBuku: <String>[bookId],
+      durasiHari: durasiHari,
+    );
+    if (result.ok) unawaited(_loadAll());
+    return result;
+  }
+
+  Future<ApiResult<void>> _renew(String loanId, int hari) async {
+    final ApiResult<void> result = await ApiService.renewLoan(
+      loanId,
+      hari: hari,
+    );
+    if (result.ok) unawaited(_loadAll());
+    return result;
+  }
+
+  Future<void> _renewFromList(Loan loan) async {
+    final int? hari = await showDayPickerDialog(
+      context: context,
+      title: 'Perpanjang Peminjaman',
+      message:
+          'Perpanjang ${loan.id}. Perpanjangan hanya dapat dilakukan 1 kali dan maksimal 7 hari.',
+      confirmLabel: 'Perpanjang',
+      initial: 7,
+      min: 1,
+      max: 7,
+      preview: (int days) =>
+          'Jatuh tempo baru: ${formatTanggal(tambahHari(loan.jatuhTempo, days))}',
+    );
+    if (hari == null) return;
+    final ApiResult<void> result = await _renew(loan.id, hari);
+    _toast(
+      result.message.isEmpty
+          ? (result.ok ? 'Berhasil diperpanjang.' : 'Gagal memperpanjang.')
+          : result.message,
     );
   }
 
-  Widget _home() {
-    final pinjaman = (_dash['pinjaman'] as List? ?? []).map((e)=>Loan.fromJson(Map<String,dynamic>.from(e as Map))).toList();
-    return RefreshIndicator(onRefresh: _loadAll, child: ListView(padding: const EdgeInsets.all(16), children: [
-      _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[
-        Text('Halo, ${_member.nama}', style: const TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:AppColors.ink)),
-        const SizedBox(height:4), Text('${_member.nimNidn} • ${_member.jenis}', style: const TextStyle(color:AppColors.muted)),
-        if (_error.isNotEmpty) Padding(padding: const EdgeInsets.only(top:8), child: Text(_error, style: const TextStyle(color:AppColors.danger,fontSize:12))),
-      ])),
-      const SizedBox(height:12),
-      Row(children:[
-        Expanded(child:_stat('Pinjam Aktif','${_dash['pinjaman_aktif'] ?? 0}',Icons.menu_book_rounded,AppColors.primary)),
-        const SizedBox(width:10), Expanded(child:_stat('Terlambat','${_dash['terlambat'] ?? 0}',Icons.warning_amber_rounded,AppColors.danger)),
-      ]),
-      const SizedBox(height:10),
-      Row(children:[
-        Expanded(child:_stat('Denda','Rp ${(_dash['denda_belum_lunas'] ?? 0).toString()}',Icons.payments_outlined,AppColors.accent)),
-        const SizedBox(width:10), Expanded(child:_stat('Reservasi Siap','${_dash['reservasi_siap'] ?? 0}',Icons.bookmark_added_outlined,AppColors.primaryDark)),
-      ]),
-      const SizedBox(height:16), const _Section('Pinjaman Aktif'),
-      if (pinjaman.isEmpty) _empty('Tidak ada pinjaman aktif.') else ...pinjaman.map(_loanTile),
-    ]));
+  Future<void> _cancelReservation(Reservation reservation) async {
+    final bool? setuju = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Text('Batalkan Reservasi'),
+        content: Text(
+          'Batalkan reservasi "${reservation.judul}"?',
+          style: const TextStyle(height: 1.5),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Tidak'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            child: const Text('Batalkan'),
+          ),
+        ],
+      ),
+    );
+    if (setuju != true) return;
+    final ApiResult<void> result = await ApiService.cancelReservation(
+      reservation.id,
+    );
+    _toast(
+      result.message.isEmpty
+          ? (result.ok ? 'Reservasi dibatalkan.' : 'Gagal membatalkan.')
+          : result.message,
+    );
+    if (result.ok) unawaited(_loadAll());
   }
 
-  Widget _catalog() {
-    return Column(children:[
-      Padding(padding: const EdgeInsets.fromLTRB(16,16,16,8), child: Row(children:[
-        Expanded(child: TextField(controller:_search, decoration: InputDecoration(hintText:'Cari judul, ISBN, penulis...', prefixIcon: const Icon(Icons.search), filled:true, fillColor:Colors.white, border: OutlineInputBorder(borderRadius:BorderRadius.circular(14), borderSide: BorderSide.none)), onSubmitted: (_)=>_searchCatalog())),
-        const SizedBox(width:8), FilledButton(onPressed:_searchCatalog, style:FilledButton.styleFrom(backgroundColor:AppColors.primary), child: const Text('Cari')),
-      ])),
-      SizedBox(height:42, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal:16), children:[
-        Padding(padding: const EdgeInsets.only(right:8), child: ChoiceChip(label: const Text('Semua'), selected: _kategori.isEmpty, onSelected: (_){ setState(()=>_kategori=''); _searchCatalog(); })),
-        ..._categories.map((c){ final m=Map<String,dynamic>.from(c as Map); final id=m['id_kategori']?.toString()??''; final nama=m['nama_kategori']?.toString()??''; return Padding(padding: const EdgeInsets.only(right:8), child: ChoiceChip(label: Text(nama), selected:_kategori==id, onSelected: (_){ setState(()=>_kategori=id); _searchCatalog(); })); }),
-      ])),
-      Expanded(child: _books.isEmpty ? _empty('Buku tidak ditemukan.') : ListView.builder(padding: const EdgeInsets.all(16), itemCount:_books.length, itemBuilder: (_,i){ final b=_books[i]; return _card(margin: const EdgeInsets.only(bottom:12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[
-        Text(b.judul, style: const TextStyle(fontSize:15,fontWeight:FontWeight.w800,color:AppColors.ink)),
-        const SizedBox(height:4), Text([b.penulis.join(', '), b.kategori].where((e)=>e!=null && e.toString().isNotEmpty).join(' • '), style: const TextStyle(color:AppColors.muted,fontSize:12)),
-        const SizedBox(height:6), Text('Rak: ${b.rak ?? '-'} ${b.lokasiRak!=null ? "(${b.lokasiRak})" : ""} • Stok: ${b.stok}/${b.jumlah}', style: const TextStyle(fontSize:12,color:AppColors.ink)),
-        const SizedBox(height:10), Row(children:[
-          _pill(b.stok>0?'Tersedia':'Habis', b.stok>0?AppColors.success:AppColors.danger),
-          const Spacer(),
-          OutlinedButton(onPressed: b.stok==0?()=>_reserve(b):null, child: const Text('Reservasi')),
-        ])
-      ])); }))
-    ]);
+  Future<ApiResult<void>> _cancelReservationById(String id) async {
+    final ApiResult<void> result = await ApiService.cancelReservation(id);
+    if (result.ok) unawaited(_loadAll());
+    return result;
   }
 
-  Widget _loansPage() {
-    return DefaultTabController(length:3, child: Column(children:[
-      const TabBar(labelColor:AppColors.primary, tabs:[Tab(text:'Pinjaman'),Tab(text:'Denda'),Tab(text:'Reservasi')]),
-      Expanded(child: TabBarView(children:[
-        _listOrEmpty(_loans.isEmpty, 'Belum ada riwayat pinjaman.', ListView(padding: const EdgeInsets.all(16), children:_loans.map(_loanTile).toList())),
-        _listOrEmpty(_fines.isEmpty, 'Tidak ada denda.', ListView(padding: const EdgeInsets.all(16), children:_fines.map((f)=>_card(margin: const EdgeInsets.only(bottom:12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[
-          Row(children:[Expanded(child: Text(f.jenis, style: const TextStyle(fontWeight:FontWeight.w800))), _pill(f.status, f.status=='Lunas'?AppColors.success:AppColors.danger)]),
-          const SizedBox(height:4), Text(f.judul ?? '-', style: const TextStyle(color:AppColors.muted,fontSize:12)),
-          const SizedBox(height:6), Text('Rp ${f.total.toStringAsFixed(0)} • ${f.hari} hari', style: const TextStyle(fontWeight:FontWeight.w700)),
-        ]))).toList())),
-        _listOrEmpty(_reservations.isEmpty, 'Belum ada reservasi.', ListView(padding: const EdgeInsets.all(16), children:_reservations.map((r)=>_card(margin: const EdgeInsets.only(bottom:12), child: Row(children:[
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[Text(r.judul, style: const TextStyle(fontWeight:FontWeight.w800)), const SizedBox(height:4), Text(r.tanggal, style: const TextStyle(color:AppColors.muted,fontSize:12))])),
-          if (r.status=='Menunggu' || r.status=='Tersedia') IconButton(onPressed: ()=>_cancelReservation(r), icon: const Icon(Icons.cancel_outlined, color: AppColors.danger), tooltip: 'Batalkan'),
-          _pill(r.status, r.status=='Tersedia'?AppColors.success:r.status=='Batal'?AppColors.muted:AppColors.accent),
-        ]))).toList())),
-      ]))
-    ]));
+  Future<void> _cancelLoan(Loan loan) async {
+    final bool? setuju = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Text('Batalkan Pengajuan Pinjam'),
+        content: Text(
+          'Batalkan pengajuan peminjaman ${loan.id}?',
+          style: const TextStyle(height: 1.5),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Tidak'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            child: const Text('Batalkan'),
+          ),
+        ],
+      ),
+    );
+    if (setuju != true) return;
+    final ApiResult<void> result = await _cancelLoanById(loan.id);
+    _toast(
+      result.message.isEmpty
+          ? (result.ok
+                ? 'Pengajuan peminjaman dibatalkan.'
+                : 'Gagal membatalkan.')
+          : result.message,
+    );
   }
 
-  Widget _profile() {
-    return ListView(padding: const EdgeInsets.all(16), children:[
-      _card(child: Column(children:[
-        QrImageView(data: _member.nimNidn, size: 160, backgroundColor: Colors.white),
-        const SizedBox(height:12), Text(_member.nama, style: const TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
-        Text(_member.nimNidn, style: const TextStyle(color:AppColors.muted)),
-        const SizedBox(height:8), _pill(_member.statusAktif ? 'Aktif' : 'Menunggu ACC', _member.statusAktif ? AppColors.success : AppColors.accent),
-      ])),
-      const SizedBox(height:12),
-      _card(child: Column(children:[
-        _kv('Jenis', _member.jenis), _kv('Program Studi', _member.programStudi ?? '-'), _kv('Fakultas', _member.fakultas ?? '-'),
-        _kv('Email', _member.email ?? '-'), _kv('No. Telepon', _member.noTelepon ?? '-'),
-      ])),
-      const SizedBox(height:12),
-      _card(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children:[
-        OutlinedButton.icon(onPressed: _editProfile, icon: const Icon(Icons.edit_outlined), label: const Text('Ubah Email / Telepon')),
-        const SizedBox(height:8),
-        OutlinedButton.icon(onPressed: _changePassword, icon: const Icon(Icons.lock_outline), label: const Text('Ubah Password')),
-      ])),
-    ]);
+  Future<ApiResult<void>> _cancelLoanById(String id) async {
+    final ApiResult<void> result = await ApiService.cancelLoan(id);
+    if (result.ok) unawaited(_loadAll());
+    return result;
+  }
+
+  void _openBook(Book book) {
+    Reservation? activeReservation;
+    for (final Reservation r in _reservations) {
+      if (r.idBuku == book.id && r.bisaDibatalkan) {
+        activeReservation = r;
+        break;
+      }
+    }
+
+    Loan? activeLoan;
+    for (final Loan loan in _loans) {
+      if (loan.aktif &&
+          loan.details.any(
+            (LoanDetail d) => d.idBuku == book.id && !d.sudahKembali,
+          )) {
+        activeLoan = loan;
+        break;
+      }
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => BookDetailPage(
+          book: book,
+          onReserve: _reserve,
+          onLoan: _loan,
+          activeReservation: activeReservation,
+          activeLoan: activeLoan,
+          onCancelReservation: _cancelReservationById,
+          onCancelLoan: _cancelLoanById,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openBookById(String id) async {
+    for (final Book book in _books) {
+      if (book.id == id) {
+        _openBook(book);
+        return;
+      }
+    }
+    final ApiResult<Book> result = await ApiService.book(id);
+    if (!mounted) return;
+    if (result.ok && result.data != null) {
+      _openBook(result.data!);
+      return;
+    }
+    _toast(
+      result.message.isEmpty ? 'Detail buku tidak ditemukan.' : result.message,
+    );
+  }
+
+  void _openLoan(Loan loan) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => LoanDetailPage(
+          loan: loan,
+          onRenew: _renew,
+          onCancel: _cancelLoanById,
+          onChanged: () => unawaited(_loadAll()),
+        ),
+      ),
+    );
+  }
+
+  void _openFine(Fine fine) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => FineDetailPage(fine: fine),
+      ),
+    );
+  }
+
+  void _openCard() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => MemberCardPage(member: _member),
+      ),
+    );
+  }
+
+  Future<void> _openScanner() async {
+    final Book? book = await Navigator.of(context).push<Book>(
+      MaterialPageRoute<Book>(
+        builder: (BuildContext context) => const ScanBookPage(),
+      ),
+    );
+    if (!mounted || book == null) return;
+    _openBook(book);
+  }
+
+  Widget _scanNavButton() {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        shape: BoxShape.circle,
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: AppColors.primaryDark.withValues(alpha: 0.3),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: const Icon(
+        Icons.qr_code_scanner_rounded,
+        color: Colors.white,
+        size: 21,
+      ),
+    );
+  }
+
+  void _openHelp() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const HelpPage(),
+      ),
+    );
   }
 
   Future<void> _editProfile() async {
-    final email = TextEditingController(text: _member.email ?? '');
-    final hp = TextEditingController(text: _member.noTelepon ?? '');
-    final ok = await showDialog<bool>(context: context, builder: (c)=>AlertDialog(title: const Text('Ubah Profil'), content: Column(mainAxisSize: MainAxisSize.min, children:[
-      TextField(controller: email, decoration: const InputDecoration(labelText: 'Email')),
-      TextField(controller: hp, decoration: const InputDecoration(labelText: 'No. Telepon')),
-    ]), actions:[TextButton(onPressed: ()=>Navigator.pop(c,false), child: const Text('Batal')), FilledButton(onPressed: ()=>Navigator.pop(c,true), child: const Text('Simpan'))]));
-    if (ok != true) return;
-    final r = await ApiService.updateProfile(email: email.text.trim(), noTelepon: hp.text.trim());
-    _toast(r.message);
-    if (r.ok && r.data != null) setState(()=>_member = r.data!);
+    final TextEditingController email = TextEditingController(
+      text: _member.email ?? '',
+    );
+    final TextEditingController telepon = TextEditingController(
+      text: _member.noTelepon ?? '',
+    );
+    final GlobalKey<FormState> formKey = GlobalKey<FormState>();
+
+    final bool? simpan = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Text('Ubah Profil'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              TextFormField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.mail_outline_rounded),
+                ),
+                validator: (String? value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Email wajib diisi';
+                  }
+                  if (!value.contains('@') || !value.contains('.')) {
+                    return 'Format email tidak valid';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: telepon,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Nomor telepon',
+                  prefixIcon: Icon(Icons.phone_outlined),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.pop(context, true);
+              }
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+
+    if (simpan == true) {
+      final ApiResult<Member> result = await ApiService.updateProfile(
+        email: email.text.trim(),
+        noTelepon: telepon.text.trim(),
+      );
+      if (!mounted) return;
+      _toast(result.message);
+      if (result.ok && result.data != null) {
+        setState(() => _member = result.data!);
+      }
+    }
+    email.dispose();
+    telepon.dispose();
   }
 
   Future<void> _changePassword() async {
-    final cur = TextEditingController(); final nw = TextEditingController(); final cf = TextEditingController();
-    final ok = await showDialog<bool>(context: context, builder: (c)=>AlertDialog(title: const Text('Ubah Password'), content: Column(mainAxisSize: MainAxisSize.min, children:[
-      TextField(controller: cur, obscureText: true, decoration: const InputDecoration(labelText: 'Password saat ini')),
-      TextField(controller: nw, obscureText: true, decoration: const InputDecoration(labelText: 'Password baru')),
-      TextField(controller: cf, obscureText: true, decoration: const InputDecoration(labelText: 'Konfirmasi password')),
-    ]), actions:[TextButton(onPressed: ()=>Navigator.pop(c,false), child: const Text('Batal')), FilledButton(onPressed: ()=>Navigator.pop(c,true), child: const Text('Simpan'))]));
-    if (ok != true) return;
-    final r = await ApiService.changePassword(current: cur.text, password: nw.text, confirm: cf.text);
-    _toast(r.message);
+    final TextEditingController current = TextEditingController();
+    final TextEditingController baru = TextEditingController();
+    final TextEditingController konfirmasi = TextEditingController();
+    final GlobalKey<FormState> formKey = GlobalKey<FormState>();
+    bool obscure = true;
+
+    final bool? simpan = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => StatefulBuilder(
+        builder: (BuildContext context, StateSetter setLocal) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          title: const Text('Ubah Password'),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  TextFormField(
+                    controller: current,
+                    obscureText: obscure,
+                    decoration: const InputDecoration(
+                      labelText: 'Password saat ini',
+                      prefixIcon: Icon(Icons.lock_outline_rounded),
+                    ),
+                    validator: (String? value) => value == null || value.isEmpty
+                        ? 'Password saat ini wajib diisi'
+                        : null,
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: baru,
+                    obscureText: obscure,
+                    decoration: InputDecoration(
+                      labelText: 'Password baru',
+                      prefixIcon: const Icon(Icons.password_rounded),
+                      suffixIcon: IconButton(
+                        onPressed: () => setLocal(() => obscure = !obscure),
+                        icon: Icon(
+                          obscure
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                      ),
+                    ),
+                    validator: (String? value) =>
+                        value == null || value.length < 8
+                        ? 'Minimal 8 karakter'
+                        : null,
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: konfirmasi,
+                    obscureText: obscure,
+                    decoration: const InputDecoration(
+                      labelText: 'Konfirmasi password baru',
+                      prefixIcon: Icon(Icons.password_rounded),
+                    ),
+                    validator: (String? value) =>
+                        value != baru.text ? 'Konfirmasi tidak sama' : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState?.validate() ?? false) {
+                  Navigator.pop(context, true);
+                }
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (simpan == true) {
+      final ApiResult<void> result = await ApiService.changePassword(
+        current: current.text,
+        password: baru.text,
+        confirm: konfirmasi.text,
+      );
+      if (!mounted) return;
+      _toast(
+        result.message.isEmpty
+            ? (result.ok ? 'Password diubah.' : 'Gagal mengubah password.')
+            : result.message,
+      );
+    }
+    current.dispose();
+    baru.dispose();
+    konfirmasi.dispose();
   }
 
-  Widget _loanTile(Loan l) => _card(margin: const EdgeInsets.only(bottom:12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[
-    Row(children:[Expanded(child: Text(l.id, style: const TextStyle(fontWeight:FontWeight.w800))), _pill(l.status, l.overdue ? AppColors.danger : AppColors.primary)]),
-    const SizedBox(height:4), Text('Pinjam: ${l.pinjam}  •  Jatuh tempo: ${l.jatuhTempo}', style: const TextStyle(fontSize:12,color:AppColors.muted)),
-    const SizedBox(height:8), ...l.details.map((d)=>Padding(padding: const EdgeInsets.only(bottom:4), child: Row(children:[Icon(d.sudahKembali?Icons.check_circle:Icons.schedule, size:16, color:d.sudahKembali?AppColors.success:AppColors.accent), const SizedBox(width:6), Expanded(child: Text(d.judul, style: const TextStyle(fontSize:12)))]))),
-    if (l.canRenew) Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: ()=>_renew(l), icon: const Icon(Icons.update), label: const Text('Perpanjang +7 hari'))),
-    if (l.jumlahPerpanjangan > 0) const Padding(padding: EdgeInsets.only(top:4), child: Text('Sudah diperpanjang', style: TextStyle(fontSize:12,color:AppColors.muted))),
-  ]));
+  Future<void> _about() async {
+    showAboutDialog(
+      context: context,
+      applicationName: 'SiPustaka',
+      applicationVersion: '1.0.0',
+      applicationIcon: const BrandMark(size: 44),
+      children: const <Widget>[
+        SizedBox(height: 8),
+        Text(
+          'Aplikasi anggota Perpustakaan Universitas Putra Bangsa. '
+          'Membantu pencarian koleksi, pemantauan pinjaman, denda, reservasi, dan kartu anggota digital.',
+          style: TextStyle(height: 1.5),
+        ),
+      ],
+    );
+  }
 
-  Widget _stat(String label, String value, IconData icon, Color color) => _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[Icon(icon,color:color), const SizedBox(height:8), Text(value, style: TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:color)), Text(label, style: const TextStyle(fontSize:12,color:AppColors.muted))]));
-  Widget _card({required Widget child, EdgeInsets? margin}) => Container(margin: margin, padding: const EdgeInsets.all(14), decoration: BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18), border: Border.all(color: AppColors.line)), child: child);
-  Widget _pill(String text, Color color) => Container(padding: const EdgeInsets.symmetric(horizontal:10,vertical:4), decoration: BoxDecoration(color: color.withValues(alpha:.12), borderRadius: BorderRadius.circular(20)), child: Text(text, style: TextStyle(color:color,fontSize:11,fontWeight:FontWeight.w700)));
-  Widget _empty(String text) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(text, style: const TextStyle(color:AppColors.muted))));
-  Widget _listOrEmpty(bool empty, String msg, Widget child) => empty ? _empty(msg) : child;
-  Widget _kv(String k, String v) => Padding(padding: const EdgeInsets.symmetric(vertical:6), child: Row(children:[Expanded(child: Text(k, style: const TextStyle(color:AppColors.muted))), Flexible(child: Text(v, textAlign: TextAlign.right, style: const TextStyle(fontWeight:FontWeight.w600)))]));
+  Future<void> _privacy() async {
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Text('Kebijakan Privasi'),
+        content: const SingleChildScrollView(
+          child: Text(
+            'Data anggota digunakan hanya untuk layanan perpustakaan: verifikasi keanggotaan, peminjaman, '
+            'pengembalian, denda, dan reservasi.\n\n'
+            'Akses data dibatasi berdasarkan peran petugas. Aplikasi tidak membagikan data pribadi kepada pihak '
+            'ketiga tanpa izin, kecuali diwajibkan oleh kebijakan kampus atau hukum yang berlaku.\n\n'
+            'Anda dapat memperbarui email dan nomor telepon melalui menu Ubah Profil. Hubungi petugas jika ingin '
+            'menonaktifkan akun.',
+            style: TextStyle(height: 1.6, fontSize: 12.5),
+          ),
+        ),
+        actions: <Widget>[
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Mengerti'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _logout() async {
+    final bool? keluar = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Text('Keluar dari Akun'),
+        content: const Text(
+          'Anda perlu masuk kembali untuk mengakses layanan perpustakaan.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    if (keluar != true) return;
+    await ApiService.logout();
+    if (!mounted) return;
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil('/', (Route<dynamic> route) => false);
+  }
+
+  List<AppNotification> get _notifications {
+    final List<AppNotification> items = <AppNotification>[];
+    for (final Loan loan in _loans.where((Loan loan) => loan.aktif)) {
+      if (loan.overdue) {
+        items.add(
+          AppNotification(
+            id: 'overdue-${loan.id}',
+            type: AppNotificationType.overdue,
+            title: 'Buku terlambat dikembalikan',
+            message:
+                '${loan.id} melewati jatuh tempo ${formatTanggal(loan.jatuhTempo)}. Kembalikan segera untuk mencegah denda bertambah.',
+            waktu: loan.jatuhTempo,
+            reference: loan.id,
+          ),
+        );
+      } else if (loan.jatuhTempoDekat) {
+        items.add(
+          AppNotification(
+            id: 'due-${loan.id}-${loan.jatuhTempo}',
+            type: AppNotificationType.dueSoon,
+            title: 'Jatuh tempo dalam ${loan.sisaHari} hari',
+            message:
+                '${loan.id} jatuh tempo ${formatTanggal(loan.jatuhTempo)}. Perpanjang atau kembalikan tepat waktu.',
+            waktu: loan.jatuhTempo,
+            reference: loan.id,
+          ),
+        );
+      }
+    }
+    for (final Fine fine in _fines.where((Fine fine) => fine.belumLunas)) {
+      items.add(
+        AppNotification(
+          id: 'fine-${fine.id}',
+          type: AppNotificationType.fine,
+          title: 'Tagihan denda ${formatRupiah(fine.total)}',
+          message:
+              '${fine.jenis}${fine.judul != null ? ' • ${fine.judul}' : ''}. Lunasi di meja sirkulasi.',
+          reference: fine.id,
+        ),
+      );
+    }
+    for (final Reservation reservation in _reservations.where(
+      (Reservation r) => r.siapDiambil,
+    )) {
+      final String batasText = reservation.batasAmbil != null
+          ? 'sebelum ${formatTanggal(reservation.batasAmbil, denganWaktu: true)}'
+          : 'dalam 1x24 jam';
+      items.add(
+        AppNotification(
+          id: 'reservation-${reservation.id}',
+          type: AppNotificationType.reservation,
+          title: 'Reservasi siap diambil',
+          message:
+              '${reservation.judul} sudah tersedia. Ambil $batasText di meja sirkulasi.',
+          waktu: reservation.batasAmbil ?? reservation.tanggal,
+          reference: reservation.id,
+        ),
+      );
+    }
+    for (final Reservation reservation in _reservations.where(
+      (Reservation r) =>
+          r.batal &&
+          r.alasanBatal != null &&
+          r.alasanBatal != 'Dibatalkan anggota',
+    )) {
+      items.add(
+        AppNotification(
+          id: 'reservation-cancel-${reservation.id}',
+          type: AppNotificationType.reservation,
+          title: reservation.kedaluwarsa
+              ? 'Reservasi kedaluwarsa'
+              : 'Reservasi dibatalkan',
+          message:
+              '${reservation.judul} (${reservation.alasanBatal}). Anda dapat membuat reservasi ulang jika diperlukan.',
+          waktu: reservation.tanggal,
+          reference: reservation.id,
+        ),
+      );
+    }
+    items.add(
+      const AppNotification(
+        id: 'info-layanan',
+        type: AppNotificationType.info,
+        title: 'Jam layanan perpustakaan',
+        message: 'Senin-Jumat 08.00-16.00 WIB, Sabtu 08.00-12.00 WIB. Layanan sirkulasi tutup pada hari Minggu.',
+      ),
+    );
+    const Map<AppNotificationType, int> prioritas = <AppNotificationType, int>{
+      AppNotificationType.overdue: 0,
+      AppNotificationType.fine: 1,
+      AppNotificationType.reservation: 2,
+      AppNotificationType.dueSoon: 3,
+      AppNotificationType.info: 4,
+    };
+    items.sort(
+      (AppNotification a, AppNotification b) =>
+          prioritas[a.type]!.compareTo(prioritas[b.type]!),
+    );
+    return items;
+  }
+
+  int get _unreadCount => _notifications
+      .where((AppNotification n) => !_readNotifications.contains(n.id))
+      .length;
+
+  void _markRead(String id) {
+    if (_readNotifications.add(id)) {
+      setState(() {});
+      unawaited(_saveReadNotifications());
+    }
+  }
+
+  void _markAllRead() {
+    setState(
+      () => _readNotifications = _notifications
+          .map((AppNotification n) => n.id)
+          .toSet(),
+    );
+    unawaited(_saveReadNotifications());
+  }
+
+  void _openNotification(AppNotification notification) {
+    switch (notification.type) {
+      case AppNotificationType.overdue:
+      case AppNotificationType.dueSoon:
+        for (final Loan loan in _loans) {
+          if (loan.id == notification.reference) {
+            _openLoan(loan);
+            return;
+          }
+        }
+        setState(() => _tab = AppTab.loans);
+      case AppNotificationType.fine:
+        for (final Fine fine in _fines) {
+          if (fine.id == notification.reference) {
+            _openFine(fine);
+            return;
+          }
+        }
+        setState(() => _tab = AppTab.loans);
+      case AppNotificationType.reservation:
+        setState(() => _tab = AppTab.loans);
+      case AppNotificationType.info:
+        _openHelp();
+    }
+  }
+
+  Future<void> _openNotifications() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext context) {
+        return NotificationsSheet(
+          notifications: _notifications,
+          readIds: _readNotifications,
+          onMarkRead: _markRead,
+          onMarkAllRead: _markAllRead,
+          onOpen: _openNotification,
+        );
+      },
+    );
+  }
+
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: AppColors.ink),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
+        titleSpacing: 16,
+        title: const Row(
+          children: <Widget>[
+            BrandMark(size: 30),
+            SizedBox(width: 9),
+            Text(
+              'SiPustaka',
+              style: TextStyle(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w900,
+                fontSize: 17,
+              ),
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          IconButton(
+            onPressed: _loading ? null : _loadAll,
+            tooltip: 'Muat ulang',
+            icon: const Icon(Icons.refresh_rounded, color: AppColors.primary),
+          ),
+          IconButton(
+            onPressed: _loading ? null : _openNotifications,
+            tooltip: 'Notifikasi',
+            icon: Badge.count(
+              count: _unreadCount,
+              isLabelVisible: _unreadCount > 0,
+              backgroundColor: AppColors.danger,
+              child: const Icon(
+                Icons.notifications_none_rounded,
+                color: AppColors.ink,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: _loading
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            )
+          : IndexedStack(
+              index: _tab.index,
+              children: <Widget>[
+                HomeTab(
+                  member: _member,
+                  summary: _dash,
+                  loans: _loans,
+                  fines: _fines,
+                  reservations: _reservations,
+                  recommendations: _books
+                      .where((Book book) => book.tersedia)
+                      .take(8)
+                      .toList(),
+                  error: _error,
+                  onRefresh: _loadAll,
+                  onOpenCard: _openCard,
+                  onOpenBook: _openBook,
+                  onOpenLoan: _openLoan,
+                  onOpenFine: _openFine,
+                  onOpenHelp: _openHelp,
+                  onTab: (AppTab tab) => setState(() => _tab = tab),
+                ),
+                CatalogTab(
+                  books: _books,
+                  categories: _categories,
+                  query: _searchQuery,
+                  categoryId: _kategori,
+                  total: _catalogTotal,
+                  loadingMore: _catalogLoadingMore,
+                  hasMore: _catalogPage < _catalogLastPage,
+                  onSearch: _search,
+                  onCategory: _selectCategory,
+                  onRefresh: _loadAll,
+                  onLoadMore: () => _loadCatalog(reset: false),
+                  onOpenBook: _openBook,
+                ),
+                LoansTab(
+                  loans: _loans,
+                  fines: _fines,
+                  reservations: _reservations,
+                  onRefresh: _loadAll,
+                  onOpenLoan: _openLoan,
+                  onOpenFine: _openFine,
+                  onOpenReservationBook: _openBookById,
+                  onRenew: _renewFromList,
+                  onCancelLoan: _cancelLoan,
+                  onCancelReservation: _cancelReservation,
+                ),
+                ProfileTab(
+                  member: _member,
+                  summary: _dash,
+                  onOpenCard: _openCard,
+                  onEditProfile: _editProfile,
+                  onChangePassword: _changePassword,
+                  onHelp: _openHelp,
+                  onAbout: _about,
+                  onPrivacy: _privacy,
+                  onLogout: _logout,
+                ),
+              ],
+            ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab.index < 2 ? _tab.index : _tab.index + 1,
+        onDestinationSelected: (int index) {
+          if (index == 2) {
+            unawaited(_openScanner());
+            return;
+          }
+          setState(() => _tab = AppTab.values[index < 2 ? index : index - 1]);
+        },
+        destinations: <NavigationDestination>[
+          const NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Beranda',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.search_rounded),
+            label: 'Katalog',
+          ),
+          NavigationDestination(
+            icon: _scanNavButton(),
+            selectedIcon: _scanNavButton(),
+            label: 'Scan',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.menu_book_outlined),
+            selectedIcon: Icon(Icons.menu_book_rounded),
+            label: 'Pinjaman',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: 'Profil',
+          ),
+        ],
+      ),
+    );
+  }
 }
-
-class _Section extends StatelessWidget { const _Section(this.text); final String text; @override Widget build(BuildContext context)=>Padding(padding: const EdgeInsets.only(bottom:8), child: Text(text, style: const TextStyle(fontSize:16,fontWeight:FontWeight.w800,color:AppColors.ink))); }

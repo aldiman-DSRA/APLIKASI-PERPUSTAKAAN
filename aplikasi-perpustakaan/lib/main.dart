@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import 'pages/dashboard_page.dart';
 import 'pages/login_page.dart';
@@ -18,7 +18,10 @@ class SiPustakaApp extends StatelessWidget {
       title: 'SiPustaka - Perpustakaan UPB',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
-      routes: {'/': (_) => const _BootPage(), '/login': (_) => const LoginPage()},
+      routes: {
+        '/': (_) => const _BootPage(),
+        '/login': (_) => const LoginPage(),
+      },
       initialRoute: '/',
     );
   }
@@ -33,7 +36,11 @@ class _BootPage extends StatelessWidget {
       future: ApiService.me(),
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator(color: AppColors.primary)));
+          return const Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            ),
+          );
         }
         final result = snapshot.data;
         if (result != null && result.ok && result.data != null) {

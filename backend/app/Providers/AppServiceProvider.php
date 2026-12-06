@@ -2,8 +2,7 @@
 
 namespace App\Providers;
 
-use App\Models\Peminjaman;
-use App\Models\Reservasi;
+use App\Support\PetugasNavbarFeed;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,16 +22,17 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         View::composer('petugas.layouts.app', function ($view) {
-            $terlambat = Peminjaman::query()
-                ->whereIn('status_peminjaman', ['Dipinjam', 'Sebagian'])
-                ->whereDate('tanggal_jatuh_tempo', '<', now()->toDateString())
-                ->count();
+            $feed = PetugasNavbarFeed::snapshot();
 
-            $reservasiSiap = Reservasi::query()
-                ->where('status_reservasi', 'Tersedia')
-                ->count();
-
-            $view->with('tindakanCount', $terlambat + $reservasiSiap);
+            $view->with([
+                'navbarFeed' => $feed,
+                'tindakanCount' => $feed['tindakan_count'],
+                'terlambatCount' => $feed['terlambat_count'],
+                'reservasiSiapCount' => $feed['reservasi_siap_count'],
+                'mobileLoanCount' => $feed['mobile_loan_count'],
+                'notifTotal' => $feed['notif_total'],
+                'anggotaDiMeja' => $feed['anggota_di_meja'],
+            ]);
         });
 
         View::composer('admin.layouts.app', function ($view) {

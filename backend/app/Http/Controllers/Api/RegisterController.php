@@ -66,7 +66,7 @@ class RegisterController extends Controller
                 'email' => $anggota->email,
                 'no_telepon' => $anggota->no_telepon,
                 'status_aktif' => $anggota->status_aktif,
-                'foto' => $anggota->foto,
+                'foto' => $anggota->fotoUrl(),
             ],
         ], 201);
     }

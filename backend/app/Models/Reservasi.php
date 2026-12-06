@@ -22,13 +22,19 @@ class Reservasi extends Model
         'id_anggota',
         'id_buku',
         'tanggal_reservasi',
+        'batas_ambil',
+        'tanggal_selesai',
         'status_reservasi',
+        'alasan_batal',
+        'id_peminjaman',
     ];
 
     protected function casts(): array
     {
         return [
             'tanggal_reservasi' => 'datetime',
+            'batas_ambil' => 'datetime',
+            'tanggal_selesai' => 'datetime',
         ];
     }
 
@@ -40,5 +46,10 @@ class Reservasi extends Model
     public function buku(): BelongsTo
     {
         return $this->belongsTo(Buku::class, 'id_buku', 'id_buku');
+    }
+
+    public function peminjaman(): BelongsTo
+    {
+        return $this->belongsTo(Peminjaman::class, 'id_peminjaman', 'id_peminjaman');
     }
 }

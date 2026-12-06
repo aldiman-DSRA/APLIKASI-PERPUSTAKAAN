@@ -135,7 +135,8 @@ Acuan: `Aturan_Desain_UI_UX_Perpustakaan.md`, disesuaikan untuk website Admin Si
 
 | Menu | Fokus layar |
 |---|---|
-| Dashboard | Antrean, buku jatuh tempo, aksi cepat scan |
+| Dashboard Meja Kerja | Ringkasan antrean, buku jatuh tempo, pengajuan menunggu ACC, transaksi hari ini (tanpa aksi CRUD) |
+| Meja Sirkulasi | Pusat CRUD sirkulasi: cari anggota, pinjam, kembali, ACC/tolak pengajuan, selesaikan layanan |
 | Peminjaman | Scan QR anggota, scan barcode buku, validasi kuota/status denda, e-receipt/struk |
 | Pengembalian | Scan barcode, inspeksi fisik, denda keterlambatan/kerusakan, pengembalian parsial |
 | Koleksi Buku | Katalog, nomor panggil, label barcode, stok, lokasi rak, penataan rak |

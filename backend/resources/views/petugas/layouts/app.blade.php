@@ -9,7 +9,7 @@
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=poppins:400,500,600,700" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/sipustaka-petugas.css') }}?v=1">
+    <link rel="stylesheet" href="{{ '/css/sipustaka-petugas.css' }}?v=2">
     @stack('styles')
 </head>
 <body>
@@ -79,6 +79,17 @@
                     </svg>
                     <span>Transaksi Shift</span>
                 </a>
+
+                @if ($petugas?->peran === 'Kepala')
+                    <a class="nav__item {{ request()->routeIs('petugas.ringkasan') ? 'is-active' : '' }}"
+                       href="{{ route('petugas.ringkasan') }}"
+                       @if(request()->routeIs('petugas.ringkasan')) aria-current="page" @endif>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>
+                        </svg>
+                        <span>Ringkasan Kepala</span>
+                    </a>
+                @endif
 
             </nav>
 

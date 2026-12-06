@@ -4,7 +4,7 @@
 @section('breadcrumb', $breadcrumb)
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/sipustaka-crud.css') }}?v=2">
+<link rel="stylesheet" href="{{ '/css/sipustaka-crud.css' }}?v=2">
 @endpush
 
 @section('content')

@@ -5,13 +5,15 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Buku;
 use App\Models\Kategori;
+use App\Services\ReservationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class CatalogController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, ReservationService $reservations): JsonResponse
     {
+        $reservations->expireDue();
         $search = trim((string) $request->query('q', ''));
         $kategori = trim((string) $request->query('kategori', ''));
 
@@ -40,8 +42,9 @@ class CatalogController extends Controller
         ]);
     }
 
-    public function show(string $id): JsonResponse
+    public function show(string $id, ReservationService $reservations): JsonResponse
     {
+        $reservations->expireDue();
         $buku = Buku::with(['kategori', 'penerbit', 'rak', 'penulis'])->findOrFail($id);
 
         return response()->json(['data' => $this->book($buku)]);

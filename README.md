@@ -39,7 +39,12 @@ APLIKASI-PERPUSTAKAAN/
 
 ## Fitur Utama
 
-### 1. Web Dashboard Petugas & Admin (`backend/`)
+### 1. Katalog Daring Publik / OPAC (`backend/`) — tanpa login
+- **Beranda & Katalog (`/`, `/katalog`)**: Pencarian berdasarkan judul, penulis, ISBN, penerbit, atau kategori; filter ketersediaan; pengurutan; serta paginasi.
+- **Detail Buku (`/katalog/{id_buku}`)**: Informasi bibliografi, jumlah eksemplar, stok tersedia, status pinjam, dan lokasi rak.
+- **Ramah akses & responsif**: Skip link, label formulir, focus ring, dan layout adaptif memakai design token SiPustaka (`public/css/sipustaka-opac.css`).
+
+### 2. Web Dashboard Petugas & Admin (`backend/`)
 - **Autentikasi Petugas (`/login`, `/logout`, `/workspace`)**: Login berbasis session guard `auth:petugas` dengan rate limiter (`throttle:10,1`).
 - **Panel Petugas (`/petugas/*`)**:
   - **Dashboard Petugas** (`/petugas/dashboard`): Ringkasan aktivitas dan penyelesaian transaksi.
@@ -53,7 +58,7 @@ APLIKASI-PERPUSTAKAAN/
   - **Akun & Hak Akses** (`/admin/akun`): Manajemen akun petugas.
   - **Pengaturan Sistem & Laporan** (`/admin/pengaturan`, `/admin/laporan`).
 
-### 2. Aplikasi Mobile Anggota (`aplikasi-perpustakaan/` & `/api/*`)
+### 3. Aplikasi Mobile Anggota (`aplikasi-perpustakaan/` & `/api/*`)
 - **Registrasi & Autentikasi**: Daftar anggota baru (`POST /api/register`), login (`POST /api/login`), dan logout (`POST /api/logout`).
 - **Profil & Kartu QR**: Lihat/ubah profil (`GET/PUT /api/me`), ubah password (`PUT /api/me/password`), serta tampilan QR Code anggota.
 - **Dashboard Anggota**: Ringkasan status pinjaman, denda, dan reservasi (`GET /api/dashboard`).

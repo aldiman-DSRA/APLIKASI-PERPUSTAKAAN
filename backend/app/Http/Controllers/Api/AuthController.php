@@ -90,7 +90,7 @@ class AuthController extends Controller
             'email' => $anggota->email,
             'no_telepon' => $anggota->no_telepon,
             'status_aktif' => (bool) $anggota->status_aktif,
-            'foto' => $anggota->foto,
+            'foto' => $anggota->fotoUrl(),
         ];
     }
 }

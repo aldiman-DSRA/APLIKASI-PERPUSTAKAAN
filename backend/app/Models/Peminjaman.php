@@ -25,6 +25,7 @@ class Peminjaman extends Model
         'tanggal_pinjam',
         'tanggal_jatuh_tempo',
         'jumlah_perpanjangan',
+        'durasi_hari',
         'status_peminjaman',
     ];
 
@@ -34,6 +35,7 @@ class Peminjaman extends Model
             'tanggal_pinjam' => 'date',
             'tanggal_jatuh_tempo' => 'date',
             'jumlah_perpanjangan' => 'integer',
+            'durasi_hari' => 'integer',
         ];
     }
 

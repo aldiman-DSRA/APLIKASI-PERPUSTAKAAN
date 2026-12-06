@@ -60,4 +60,17 @@ class Anggota extends Authenticatable
     {
         return $this->hasMany(Reservasi::class, 'id_anggota', 'id_anggota');
     }
+
+    public function fotoUrl(): ?string
+    {
+        if ($this->foto === null || trim($this->foto) === '') {
+            return null;
+        }
+
+        if (str_starts_with($this->foto, 'http://') || str_starts_with($this->foto, 'https://')) {
+            return $this->foto;
+        }
+
+        return asset('storage/'.ltrim($this->foto, '/'));
+    }
 }

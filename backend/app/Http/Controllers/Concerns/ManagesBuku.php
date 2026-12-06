@@ -7,6 +7,7 @@ use App\Models\Kategori;
 use App\Models\LokasiRak;
 use App\Models\Penerbit;
 use App\Models\Penulis;
+use App\Services\ReservationService;
 use App\Support\IdGenerator;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -86,6 +87,8 @@ trait ManagesBuku
             $buku->penulis()->sync($penulis);
         });
 
+        app(ReservationService::class)->syncBook($buku->id_buku);
+
         return redirect()
             ->route($this->routePrefix.'.index')
             ->with('status', 'Buku berhasil diperbarui.');
@@ -101,6 +104,17 @@ trait ManagesBuku
             return redirect()
                 ->route($this->routePrefix.'.index')
                 ->with('error', 'Buku tidak dapat dihapus karena sudah memiliki riwayat peminjaman.');
+        }
+
+        $direservasi = DB::table('reservasi')
+            ->where('id_buku', $buku->id_buku)
+            ->whereIn('status_reservasi', ReservationService::ACTIVE_STATUSES)
+            ->exists();
+
+        if ($direservasi) {
+            return redirect()
+                ->route($this->routePrefix.'.index')
+                ->with('error', 'Buku tidak dapat dihapus karena masih memiliki reservasi aktif.');
         }
 
         try {

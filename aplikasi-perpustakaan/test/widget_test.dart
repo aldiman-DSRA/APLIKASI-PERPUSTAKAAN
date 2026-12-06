@@ -36,7 +36,8 @@ void main() {
     await pumpApp(tester, const DashboardPage(member: member));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Beranda'), findsWidgets); expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('Beranda'), findsWidgets);
+    expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.text('Beranda'), findsWidgets);
   });
 }

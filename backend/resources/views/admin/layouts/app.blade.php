@@ -1,4 +1,20 @@
-@php($admin = auth('petugas')->user())
+@php
+    $admin = auth('petugas')->user();
+    $adminInisial = collect(preg_split('/\s+/', trim($admin?->nama_petugas ?? 'Admin')) ?: [])
+        ->filter()
+        ->take(2)
+        ->map(fn ($w) => strtoupper(substr($w, 0, 1)))
+        ->join('') ?: 'AD';
+    $dbDriverName = match (\Illuminate\Support\Facades\DB::connection()->getDriverName()) {
+        'mysql' => 'MySQL',
+        'mariadb' => 'MariaDB',
+        'sqlite' => 'SQLite',
+        'pgsql' => 'PostgreSQL',
+        default => strtoupper(\Illuminate\Support\Facades\DB::connection()->getDriverName()),
+    };
+    $nodeIdSetting = \App\Support\LibrarySettings::nodeId();
+    $zonaWaktuSetting = \App\Support\LibrarySettings::zonaWaktu();
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
@@ -9,8 +25,8 @@
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=poppins:400,500,600,700" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/sipustaka-petugas.css') }}?v=1">
-    <link rel="stylesheet" href="{{ asset('css/sipustaka-admin.css') }}?v=2">
+    <link rel="stylesheet" href="{{ '/css/sipustaka-petugas.css' }}?v=1">
+    <link rel="stylesheet" href="{{ '/css/sipustaka-admin.css' }}?v=2">
     @stack('styles')
 </head>
 <body>
@@ -30,19 +46,19 @@
 
             <div class="staff-card admin-staff-card">
                 <div class="staff-card__top">
-                    <span class="avatar avatar--lg" aria-hidden="true">AS</span>
+                    <span class="avatar avatar--lg" aria-hidden="true">{{ $adminInisial }}</span>
                     <div class="staff-card__body">
-                        <strong>Admin Sistem IT</strong>
-                        <span>Superadmin</span>
+                        <strong>{{ $admin?->nama_petugas ?? 'Administrator' }}</strong>
+                        <span>{{ $admin?->peran ?? 'Admin' }}</span>
                     </div>
                     <span class="status status--ok"><span class="dot"></span>Aktif</span>
                 </div>
                 <div class="admin-staff-meta">
-                    <span>NIP. 19880412</span>
+                    <span>ID. {{ $admin?->id_petugas ?? '-' }}</span>
                     <span class="admin-staff-meta__sep">•</span>
-                    <span>Superadmin</span>
+                    <span>{{ $admin?->username ?? 'admin' }}</span>
                 </div>
-                <div class="admin-node">Node ID: cluster-pustaka-01</div>
+                <div class="admin-node">Node ID: {{ $nodeIdSetting }}</div>
             </div>
 
             <nav class="nav" aria-label="Menu admin">
@@ -134,7 +150,7 @@
                     <span class="avatar avatar--sm" aria-hidden="true">IT</span>
                     <div class="secondary-staff__body">
                         <strong>Divisi Teknologi Informasi</strong>
-                        <span>UTC+7 (WIB) • PostgreSQL 16.2</span>
+                        <span>{{ $zonaWaktuSetting }} • {{ $dbDriverName }}</span>
                     </div>
                 </div>
                 <form method="POST" action="{{ route('logout') }}">
@@ -147,7 +163,7 @@
                         Keluar
                     </button>
                 </form>
-                <div class="sidebar__version">SiPustaka v2.4.0<br>Node: cluster-pustaka-01</div>
+                <div class="sidebar__version">SiPustaka v2.4.0<br>Node: {{ $nodeIdSetting }}</div>
             </div>
         </aside>
 
@@ -175,7 +191,7 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
                         </svg>
-                        UTC+7 (WIB) • PostgreSQL 16.2
+                        {{ $zonaWaktuSetting }} • {{ $dbDriverName }}
                     </span>
                     <label class="topbar__search">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -191,7 +207,7 @@
                         </svg>
                         <span class="notif-dot" aria-hidden="true"></span>
                     </button>
-                    <span class="avatar avatar--top" aria-label="{{ $admin?->nama_petugas ?? 'Admin Sistem IT' }}">AS</span>
+                    <span class="avatar avatar--top" aria-label="{{ $admin?->nama_petugas ?? 'Administrator' }}">{{ $adminInisial }}</span>
                 </div>
             </header>
 

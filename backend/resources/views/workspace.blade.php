@@ -9,7 +9,7 @@
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=poppins:400,500,600,700" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/sipustaka-petugas.css') }}?v=1">
+    <link rel="stylesheet" href="{{ '/css/sipustaka-petugas.css' }}?v=1">
 </head>
 <body>
     <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
