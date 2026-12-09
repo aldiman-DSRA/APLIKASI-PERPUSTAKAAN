@@ -1,5 +1,9 @@
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
+## SiPustaka setup
+
+For the project-specific setup, database, demo-account, and run instructions, use the [repository README](../README.md). Laravel migrations in `database/migrations/` are the canonical schema. Do not import the archived `database/sipustaka.sql` dump; it is destructive and outdated. The MySQL-only data fixture is `database/seeders/sipustaka_seed.sql` and should be imported only once into a freshly migrated database.
+
 <p align="center">
 <a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>

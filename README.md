@@ -24,7 +24,7 @@ APLIKASI-PERPUSTAKAAN/
 - **PHP** `^8.2` & **Laravel Framework** `^12.0`
 - **Laravel Sanctum** `^4.5` (autentikasi token API untuk aplikasi mobile)
 - **Blade Templates**, **Tailwind CSS** `^4.0.0`, **Vite** `^7.0.7`, **Axios** `^1.11.0`
-- **Database**: SQLite (default `.env.example`) atau MySQL (`database/sipustaka.sql` & `database/seeders/sipustaka_seed.sql`)
+- **Database**: SQLite atau MySQL/MariaDB; skema resmi dikelola oleh Laravel migrations (`backend/database/migrations/`).
 - **Testing**: PHPUnit `^11.5.50`
 
 ### Aplikasi Mobile (`aplikasi-perpustakaan/`)
@@ -78,24 +78,34 @@ APLIKASI-PERPUSTAKAAN/
 
 ### 1. Backend & Web (`backend/`)
 
-```bash
+```powershell
 cd backend
 composer install
-cp .env.example .env
+Copy-Item .env.example .env
 php artisan key:generate
 ```
 
-Konfigurasi database di `.env` (default menggunakan `sqlite`, atau ubah ke `mysql` jika menggunakan MySQL):
+`backend/.env.example` memakai SQLite. Buat file database jika belum ada, lalu migrasikan skema dan buat akun demo petugas:
 
-```bash
+```powershell
+if (!(Test-Path database/database.sqlite)) { New-Item -ItemType File database/database.sqlite | Out-Null }
 php artisan migrate
+php artisan db:seed
 ```
 
-Jika menggunakan MySQL dan ingin mengisi data contoh (`database/seeders/sipustaka_seed.sql`):
+Seeder akun demo dapat dijalankan ulang tanpa menimpa akun yang sudah ada, dan hanya aktif pada `APP_ENV=local` atau `testing`. Seeder ini hanya membuat akun petugas; katalog demo MySQL tersedia melalui SQL di bawah.
+
+Untuk MySQL/MariaDB, buat database kosong `sipustaka`, ubah `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, dan `DB_USERNAME` di `.env`, lalu jalankan migrasi yang sama. Jangan masukkan kredensial database ke Git.
+
+Data demo MySQL mencakup akun petugas dan katalog. Impor hanya pada database kosong setelah migrasi selesai:
 
 ```bash
-mysql -u root sipustaka < database/seeders/sipustaka_seed.sql
+mysql -u root -p sipustaka < database/seeders/sipustaka_seed.sql
 ```
+
+Seed SQL tersebut hanya untuk MySQL/MariaDB dan tidak idempoten; jalankan satu kali. Untuk SQLite, `php artisan db:seed` membuat akun petugas demo; data katalog bisa ditambahkan melalui panel admin.
+
+`backend/database/sipustaka.sql` adalah dump legacy yang sudah tidak dipakai. File itu berisi perintah hapus/buat ulang database dan skemanya tertinggal dari migrasi; **jangan diimpor**. Migrasi Laravel adalah satu-satunya sumber skema.
 
 Install dependency frontend dan build aset:
 
@@ -138,9 +148,9 @@ flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000/api
 
 ---
 
-## Akun Demo (dari `sipustaka_seed.sql`)
+## Akun Demo
 
-Jika Anda mengimpor `backend/database/seeders/sipustaka_seed.sql`, tersedia akun petugas demo berikut:
+Setelah menjalankan `php artisan db:seed` pada lingkungan SQLite lokal atau mengimpor `backend/database/seeders/sipustaka_seed.sql` pada MySQL lokal, tersedia akun petugas demo berikut:
 
 | Peran | Username | Password |
 | :--- | :--- | :--- |

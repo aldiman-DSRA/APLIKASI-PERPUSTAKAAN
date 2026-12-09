@@ -29,12 +29,15 @@ class DashboardPage extends StatefulWidget {
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
-class _DashboardPageState extends State<DashboardPage> {
+class _DashboardPageState extends State<DashboardPage>
+    with WidgetsBindingObserver {
   static const String _readNotifKey = 'read_notifications_v1';
 
   AppTab _tab = AppTab.home;
   late Member _member;
   bool _loading = true;
+  bool _refreshing = false;
+  Timer? _pollTimer;
   String _error = '';
   Map<String, dynamic> _dash = <String, dynamic>{};
   List<Book> _books = <Book>[];
@@ -55,9 +58,28 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _member = widget.member;
     _loadReadNotifications();
     _loadAll();
+    _pollTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _loadAll(),
+    );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_loadAll());
+    }
   }
 
   Future<void> _loadReadNotifications() async {
@@ -81,6 +103,8 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _loadAll() async {
+    if (_refreshing) return;
+    _refreshing = true;
     final bool initial =
         _dash.isEmpty &&
         _books.isEmpty &&
@@ -88,63 +112,67 @@ class _DashboardPageState extends State<DashboardPage> {
         _fines.isEmpty &&
         _reservations.isEmpty;
     if (initial) setState(() => _loading = true);
-    final List<dynamic> results = await Future.wait(<Future<dynamic>>[
-      ApiService.dashboard(),
-      ApiService.catalog(q: _searchQuery, kategori: _kategori),
-      ApiService.loans(),
-      ApiService.fines(),
-      ApiService.reservations(),
-      ApiService.me(),
-    ]);
-    if (!mounted) return;
+    try {
+      final List<dynamic> results = await Future.wait(<Future<dynamic>>[
+        ApiService.dashboard(),
+        ApiService.catalog(q: _searchQuery, kategori: _kategori),
+        ApiService.loans(),
+        ApiService.fines(),
+        ApiService.reservations(),
+        ApiService.me(),
+      ]);
+      if (!mounted) return;
 
-    final ApiResult<Map<String, dynamic>> dash =
-        results[0] as ApiResult<Map<String, dynamic>>;
-    final ApiResult<Map<String, dynamic>> catalog =
-        results[1] as ApiResult<Map<String, dynamic>>;
-    final ApiResult<List<Loan>> loans = results[2] as ApiResult<List<Loan>>;
-    final ApiResult<List<Fine>> fines = results[3] as ApiResult<List<Fine>>;
-    final ApiResult<List<Reservation>> reservations =
-        results[4] as ApiResult<List<Reservation>>;
-    final ApiResult<Member> me = results[5] as ApiResult<Member>;
+      final ApiResult<Map<String, dynamic>> dash =
+          results[0] as ApiResult<Map<String, dynamic>>;
+      final ApiResult<Map<String, dynamic>> catalog =
+          results[1] as ApiResult<Map<String, dynamic>>;
+      final ApiResult<List<Loan>> loans = results[2] as ApiResult<List<Loan>>;
+      final ApiResult<List<Fine>> fines = results[3] as ApiResult<List<Fine>>;
+      final ApiResult<List<Reservation>> reservations =
+          results[4] as ApiResult<List<Reservation>>;
+      final ApiResult<Member> me = results[5] as ApiResult<Member>;
 
-    setState(() {
-      if (dash.ok && dash.data != null) _dash = dash.data!;
-      if (catalog.ok && catalog.data != null) {
-        _books = List<Book>.from(catalog.data!['items'] as List? ?? <Book>[]);
-        _categories = List<dynamic>.from(
-          catalog.data!['categories'] as List? ?? <dynamic>[],
-        );
-        final Map<String, dynamic> meta = Map<String, dynamic>.from(
-          catalog.data!['meta'] as Map? ?? <String, dynamic>{},
-        );
-        _catalogPage = (meta['current_page'] as num?)?.toInt() ?? 1;
-        _catalogLastPage = (meta['last_page'] as num?)?.toInt() ?? 1;
-        _catalogTotal = (meta['total'] as num?)?.toInt() ?? _books.length;
-      }
-      if (loans.ok && loans.data != null) _loans = loans.data!;
-      if (fines.ok && fines.data != null) _fines = fines.data!;
-      if (reservations.ok && reservations.data != null) {
-        _reservations = reservations.data!;
-      }
-      if (me.ok && me.data != null) {
-        _member = me.data!;
-      }
-      _loading = false;
-      final Iterable<ApiResult<dynamic>> gagal = <ApiResult<dynamic>>[
-        dash,
-        catalog,
-        loans,
-        fines,
-        reservations,
-      ];
-      _error = gagal
-          .where((ApiResult<dynamic> r) => !r.ok)
-          .map((ApiResult<dynamic> r) => r.message)
-          .where((String m) => m.isNotEmpty)
-          .take(1)
-          .join();
-    });
+      setState(() {
+        if (dash.ok && dash.data != null) _dash = dash.data!;
+        if (catalog.ok && catalog.data != null) {
+          _books = List<Book>.from(catalog.data!['items'] as List? ?? <Book>[]);
+          _categories = List<dynamic>.from(
+            catalog.data!['categories'] as List? ?? <dynamic>[],
+          );
+          final Map<String, dynamic> meta = Map<String, dynamic>.from(
+            catalog.data!['meta'] as Map? ?? <String, dynamic>{},
+          );
+          _catalogPage = (meta['current_page'] as num?)?.toInt() ?? 1;
+          _catalogLastPage = (meta['last_page'] as num?)?.toInt() ?? 1;
+          _catalogTotal = (meta['total'] as num?)?.toInt() ?? _books.length;
+        }
+        if (loans.ok && loans.data != null) _loans = loans.data!;
+        if (fines.ok && fines.data != null) _fines = fines.data!;
+        if (reservations.ok && reservations.data != null) {
+          _reservations = reservations.data!;
+        }
+        if (me.ok && me.data != null) {
+          _member = me.data!;
+        }
+        _loading = false;
+        final Iterable<ApiResult<dynamic>> gagal = <ApiResult<dynamic>>[
+          dash,
+          catalog,
+          loans,
+          fines,
+          reservations,
+        ];
+        _error = gagal
+            .where((ApiResult<dynamic> r) => !r.ok)
+            .map((ApiResult<dynamic> r) => r.message)
+            .where((String m) => m.isNotEmpty)
+            .take(1)
+            .join();
+      });
+    } finally {
+      _refreshing = false;
+    }
   }
 
   Future<void> _loadCatalog({bool reset = true}) async {
@@ -702,46 +730,109 @@ class _DashboardPageState extends State<DashboardPage> {
         .pushNamedAndRemoveUntil('/', (Route<dynamic> route) => false);
   }
 
+  String _loanBookSummary(Loan loan) {
+    final List<String> titles = loan.details
+        .map((LoanDetail d) => d.judul.trim())
+        .where((String t) => t.isNotEmpty && t != '-')
+        .toList();
+    if (titles.isEmpty) return loan.id;
+    return titles.join(', ');
+  }
+
   List<AppNotification> get _notifications {
     final List<AppNotification> items = <AppNotification>[];
-    for (final Loan loan in _loans.where((Loan loan) => loan.aktif)) {
-      if (loan.overdue) {
+    for (final Loan loan in _loans) {
+      final String bukuLabel = _loanBookSummary(loan);
+      if (loan.sedangDipinjam && loan.overdue) {
         items.add(
           AppNotification(
             id: 'overdue-${loan.id}',
             type: AppNotificationType.overdue,
             title: 'Buku terlambat dikembalikan',
             message:
-                '${loan.id} melewati jatuh tempo ${formatTanggal(loan.jatuhTempo)}. Kembalikan segera untuk mencegah denda bertambah.',
+                '$bukuLabel (${loan.id}) melewati jatuh tempo ${formatTanggal(loan.jatuhTempo)}. Kembalikan segera untuk mencegah denda bertambah.',
             waktu: loan.jatuhTempo,
             reference: loan.id,
           ),
         );
-      } else if (loan.jatuhTempoDekat) {
+      } else if (loan.sedangDipinjam && loan.jatuhTempoDekat) {
         items.add(
           AppNotification(
             id: 'due-${loan.id}-${loan.jatuhTempo}',
             type: AppNotificationType.dueSoon,
             title: 'Jatuh tempo dalam ${loan.sisaHari} hari',
             message:
-                '${loan.id} jatuh tempo ${formatTanggal(loan.jatuhTempo)}. Perpanjang atau kembalikan tepat waktu.',
+                '$bukuLabel (${loan.id}) jatuh tempo ${formatTanggal(loan.jatuhTempo)}. Perpanjang atau kembalikan tepat waktu.',
             waktu: loan.jatuhTempo,
+            reference: loan.id,
+          ),
+        );
+      } else if (loan.menunggu) {
+        items.add(
+          AppNotification(
+            id: 'loan-pending-${loan.id}',
+            type: AppNotificationType.loan,
+            title: 'Menunggu ACC petugas',
+            message:
+                'Pengajuan pinjam $bukuLabel (${loan.id}) sedang menunggu persetujuan di meja sirkulasi.',
+            waktu: loan.pinjam,
+            reference: loan.id,
+          ),
+        );
+      } else if (loan.sedangDipinjam &&
+          selisihHariTanggal(loan.pinjam) >= -3) {
+        items.add(
+          AppNotification(
+            id: 'loan-approved-${loan.id}',
+            type: AppNotificationType.loan,
+            title: 'Peminjaman disetujui',
+            message:
+                '$bukuLabel (${loan.id}) telah disetujui petugas. Jatuh tempo ${formatTanggal(loan.jatuhTempo)}.',
+            waktu: loan.pinjam,
+            reference: loan.id,
+          ),
+        );
+      } else if (loan.ditolak && selisihHariTanggal(loan.pinjam) >= -7) {
+        items.add(
+          AppNotification(
+            id: 'loan-rejected-${loan.id}',
+            type: AppNotificationType.loan,
+            title: 'Pengajuan peminjaman ditolak',
+            message:
+                'Pengajuan $bukuLabel (${loan.id}) ditolak petugas. Periksa kuota, stok, atau konfirmasi di meja sirkulasi.',
+            waktu: loan.pinjam,
             reference: loan.id,
           ),
         );
       }
     }
-    for (final Fine fine in _fines.where((Fine fine) => fine.belumLunas)) {
-      items.add(
-        AppNotification(
-          id: 'fine-${fine.id}',
-          type: AppNotificationType.fine,
-          title: 'Tagihan denda ${formatRupiah(fine.total)}',
-          message:
-              '${fine.jenis}${fine.judul != null ? ' • ${fine.judul}' : ''}. Lunasi di meja sirkulasi.',
-          reference: fine.id,
-        ),
-      );
+    for (final Fine fine in _fines) {
+      if (fine.belumLunas) {
+        items.add(
+          AppNotification(
+            id: 'fine-${fine.id}',
+            type: AppNotificationType.fine,
+            title: 'Tagihan denda ${formatRupiah(fine.total)}',
+            message:
+                '${fine.jenis}${fine.judul != null ? ' • ${fine.judul}' : ''}. Lunasi di meja sirkulasi.',
+            reference: fine.id,
+          ),
+        );
+      } else if (fine.lunas &&
+          fine.tanggalBayar != null &&
+          selisihHariTanggal(fine.tanggalBayar) >= -3) {
+        items.add(
+          AppNotification(
+            id: 'fine-paid-${fine.id}',
+            type: AppNotificationType.fine,
+            title: 'Denda lunas ${formatRupiah(fine.total)}',
+            message:
+                'Pembayaran denda ${fine.jenis.toLowerCase()}${fine.metode != null ? ' via ${fine.metode}' : ''} telah tercatat lunas.',
+            waktu: fine.tanggalBayar,
+            reference: fine.id,
+          ),
+        );
+      }
     }
     for (final Reservation reservation in _reservations.where(
       (Reservation r) => r.siapDiambil,
@@ -757,6 +848,26 @@ class _DashboardPageState extends State<DashboardPage> {
           message:
               '${reservation.judul} sudah tersedia. Ambil $batasText di meja sirkulasi.',
           waktu: reservation.batasAmbil ?? reservation.tanggal,
+          reference: reservation.id,
+        ),
+      );
+    }
+    for (final Reservation reservation in _reservations.where(
+      (Reservation r) => r.menunggu,
+    )) {
+      final String posisiText = reservation.posisiAntrean != null
+          ? 'Antrean ke-${reservation.posisiAntrean}${reservation.jumlahAntrean != null ? ' dari ${reservation.jumlahAntrean}' : ''}'
+          : 'Dalam daftar tunggu';
+      final String estimasiText = reservation.estimasiTersedia != null
+          ? ' (perkiraan tersedia ${formatTanggal(reservation.estimasiTersedia)})'
+          : '';
+      items.add(
+        AppNotification(
+          id: 'reservation-queue-${reservation.id}',
+          type: AppNotificationType.reservation,
+          title: 'Reservasi dalam antrean',
+          message: '${reservation.judul} • $posisiText$estimasiText.',
+          waktu: reservation.tanggal,
           reference: reservation.id,
         ),
       );
@@ -794,7 +905,8 @@ class _DashboardPageState extends State<DashboardPage> {
       AppNotificationType.fine: 1,
       AppNotificationType.reservation: 2,
       AppNotificationType.dueSoon: 3,
-      AppNotificationType.info: 4,
+      AppNotificationType.loan: 4,
+      AppNotificationType.info: 5,
     };
     items.sort(
       (AppNotification a, AppNotification b) =>
@@ -827,6 +939,7 @@ class _DashboardPageState extends State<DashboardPage> {
     switch (notification.type) {
       case AppNotificationType.overdue:
       case AppNotificationType.dueSoon:
+      case AppNotificationType.loan:
         for (final Loan loan in _loans) {
           if (loan.id == notification.reference) {
             _openLoan(loan);

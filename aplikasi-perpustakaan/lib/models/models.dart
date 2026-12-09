@@ -156,20 +156,21 @@ class Loan {
   bool get ditolak => status == 'Ditolak';
   bool get dibatalkan => status == 'Dibatalkan';
   bool get bisaDibatalkan => status == 'Menunggu';
+  bool get sedangDipinjam => status == 'Dipinjam' || status == 'Sebagian';
   bool get aktif =>
       status == 'Dipinjam' || status == 'Sebagian' || status == 'Menunggu';
   bool get selesai =>
       status == 'Selesai' || status == 'Ditolak' || status == 'Dibatalkan';
   bool get canRenew =>
       !overdue &&
-      (status == 'Dipinjam' || status == 'Sebagian') &&
+      sedangDipinjam &&
       batasPerpanjangan > 0 &&
       jumlahPerpanjangan < batasPerpanjangan;
   int get totalBuku => details.length;
   int get bukuKembali => details.where((LoanDetail d) => d.sudahKembali).length;
-  int get sisaHari => _selisihHari(jatuhTempo);
+  int get sisaHari => selisihHariTanggal(jatuhTempo);
   bool get jatuhTempoDekat =>
-      aktif && !overdue && sisaHari >= 0 && sisaHari <= 3;
+      sedangDipinjam && !overdue && sisaHari >= 0 && sisaHari <= 3;
 
   Loan copyWith({
     String? jatuhTempo,
@@ -295,7 +296,7 @@ class Reservation {
   );
 }
 
-enum AppNotificationType { overdue, dueSoon, fine, reservation, info }
+enum AppNotificationType { overdue, dueSoon, loan, fine, reservation, info }
 
 class AppNotification {
   const AppNotification({
@@ -314,7 +315,7 @@ class AppNotification {
   final String? reference;
 }
 
-int _selisihHari(String? raw) {
+int selisihHariTanggal(String? raw) {
   final DateTime? date = DateTime.tryParse(raw ?? '');
   if (date == null) return 0;
   final DateTime now = DateTime.now();

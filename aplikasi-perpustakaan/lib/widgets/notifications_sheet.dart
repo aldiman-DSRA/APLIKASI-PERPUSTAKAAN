@@ -5,7 +5,7 @@ import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import 'app_ui.dart';
 
-enum _Filter { semua, jatuhTempo, denda, reservasi, info }
+enum _Filter { semua, pinjaman, jatuhTempo, denda, reservasi, info }
 
 class NotificationsSheet extends StatefulWidget {
   const NotificationsSheet({
@@ -35,6 +35,10 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
     switch (_filter) {
       case _Filter.semua:
         return true;
+      case _Filter.pinjaman:
+        return notification.type == AppNotificationType.loan ||
+            notification.type == AppNotificationType.overdue ||
+            notification.type == AppNotificationType.dueSoon;
       case _Filter.jatuhTempo:
         return notification.type == AppNotificationType.overdue ||
             notification.type == AppNotificationType.dueSoon;
@@ -174,6 +178,7 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
                 scrollDirection: Axis.horizontal,
                 children: <Widget>[
                   _chip('Semua', _Filter.semua),
+                  _chip('Pinjaman', _Filter.pinjaman),
                   _chip('Jatuh tempo', _Filter.jatuhTempo),
                   _chip('Denda', _Filter.denda),
                   _chip('Reservasi', _Filter.reservasi),
@@ -224,7 +229,7 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
 
   Widget _notificationCard(AppNotification notification) {
     final bool read = _readIds.contains(notification.id);
-    final (IconData icon, Color color) = _style(notification.type);
+    final (IconData icon, Color color) = _style(notification);
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: InkWell(
@@ -318,13 +323,26 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
     );
   }
 
-  (IconData, Color) _style(AppNotificationType type) {
-    return switch (type) {
+  (IconData, Color) _style(AppNotification notification) {
+    if (notification.id.startsWith('fine-paid-')) {
+      return (Icons.check_circle_outline_rounded, AppColors.success);
+    }
+    if (notification.id.startsWith('loan-rejected-')) {
+      return (Icons.cancel_outlined, AppColors.danger);
+    }
+    if (notification.id.startsWith('loan-approved-')) {
+      return (Icons.check_circle_outline_rounded, AppColors.success);
+    }
+    return switch (notification.type) {
       AppNotificationType.overdue => (
         Icons.warning_amber_rounded,
         AppColors.danger,
       ),
       AppNotificationType.dueSoon => (Icons.schedule_rounded, AppColors.accent),
+      AppNotificationType.loan => (
+        Icons.menu_book_rounded,
+        AppColors.primary,
+      ),
       AppNotificationType.fine => (Icons.payments_outlined, AppColors.danger),
       AppNotificationType.reservation => (
         Icons.bookmark_added_rounded,

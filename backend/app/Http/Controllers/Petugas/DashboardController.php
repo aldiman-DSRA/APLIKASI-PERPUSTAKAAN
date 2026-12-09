@@ -15,6 +15,14 @@ class DashboardController extends Controller
 {
     public function index(ReservationService $reservations): View
     {
+        return view('petugas.dashboard', $this->buildSummaryData($reservations));
+    }
+
+    /**
+     * Himpun metrik operasional meja kerja petugas untuk Dashboard dan Ringkasan.
+     */
+    public function buildSummaryData(ReservationService $reservations): array
+    {
         $reservations->expireDue();
 
         $anggota = null;
@@ -222,7 +230,7 @@ class DashboardController extends Controller
 
         $holdShelf = $reservasiSiap->take(6);
 
-        return view('petugas.dashboard', [
+        return [
             'anggota' => $anggota,
             'pinjamanAnggota' => $pinjamanAnggota,
             'bukuDipinjamAnggota' => $bukuDipinjamAnggota,
@@ -251,7 +259,7 @@ class DashboardController extends Controller
             'holdShelf' => $holdShelf,
             'pengajuanPinjam' => $pengajuanPinjam,
             'pengajuanPinjamCount' => $pengajuanPinjam->count(),
-        ]);
+        ];
     }
 
     private function inisial(string $nama): string

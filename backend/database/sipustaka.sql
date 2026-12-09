@@ -1,4 +1,8 @@
 -- MariaDB dump 10.19  Distrib 10.4.32-MariaDB, for Win64 (AMD64)
+-- DEPRECATED LEGACY DUMP: DO NOT IMPORT. This file drops/recreates a database,
+-- its schema is older than the Laravel migrations, and it is not a setup source.
+-- Use `php artisan migrate` as the canonical schema and sipustaka_seed.sql for
+-- optional MySQL demo data in a fresh migrated database.
 --
 -- Host: localhost    Database: sipustaka
 -- ------------------------------------------------------
@@ -55,7 +59,7 @@ CREATE TABLE `anggota` (
 
 LOCK TABLES `anggota` WRITE;
 /*!40000 ALTER TABLE `anggota` DISABLE KEYS */;
-INSERT INTO `anggota` VALUES ('AGT-2026-0001','250320574','Aldiman','aldiman45','Mahasiswa','Sains Data','Fakultas Sains dan Teknologi','aldiman@mhs.upb.ac.id','081234567001',1,NULL),('AGT-2026-0002','250320575','Alfan Nur Fadzilah','$2y$12$/GkJJQf2MvbKFE4Jcm0PtOuCYMa3FrDIdfmfGEPNQkGfJZnzYT4gi','Mahasiswa','Sains Data','Fakultas Sains dan Teknologi','alfan@mhs.upb.ac.id','081234567002',1,NULL),('AGT-2026-0003','250320580','Aulia Zahra Fatmawati','$2y$12$/GkJJQf2MvbKFE4Jcm0PtOuCYMa3FrDIdfmfGEPNQkGfJZnzYT4gi','Mahasiswa','Sains Data','Fakultas Sains dan Teknologi','aulia@mhs.upb.ac.id','081234567003',1,NULL),('AGT-2026-0004','250320588','Ayu Ida Nuraini','$2y$12$/GkJJQf2MvbKFE4Jcm0PtOuCYMa3FrDIdfmfGEPNQkGfJZnzYT4gi','Mahasiswa','Sains Data','Fakultas Sains dan Teknologi','ayu@mhs.upb.ac.id','081234567004',1,NULL),('AGT-2026-0005','DSN-0001','Dr. Dosen Contoh','$2y$12$/GkJJQf2MvbKFE4Jcm0PtOuCYMa3FrDIdfmfGEPNQkGfJZnzYT4gi','Dosen','Sains Data','Fakultas Sains dan Teknologi','dosen@upb.ac.id','081234567005',1,NULL);
+INSERT INTO `anggota` VALUES ('AGT-2026-0001','250320574','Aldiman','$2y$12$vr33PF3uRyd5/D3cOxD8zeU2KXYU1zxpLOcmTWQ1GTGg40QVrPWyC','Mahasiswa','Sains Data','Fakultas Sains dan Teknologi','aldiman@mhs.upb.ac.id','081234567001',1,NULL),('AGT-2026-0002','250320575','Alfan Nur Fadzilah','$2y$12$/GkJJQf2MvbKFE4Jcm0PtOuCYMa3FrDIdfmfGEPNQkGfJZnzYT4gi','Mahasiswa','Sains Data','Fakultas Sains dan Teknologi','alfan@mhs.upb.ac.id','081234567002',1,NULL),('AGT-2026-0003','250320580','Aulia Zahra Fatmawati','$2y$12$/GkJJQf2MvbKFE4Jcm0PtOuCYMa3FrDIdfmfGEPNQkGfJZnzYT4gi','Mahasiswa','Sains Data','Fakultas Sains dan Teknologi','aulia@mhs.upb.ac.id','081234567003',1,NULL),('AGT-2026-0004','250320588','Ayu Ida Nuraini','$2y$12$/GkJJQf2MvbKFE4Jcm0PtOuCYMa3FrDIdfmfGEPNQkGfJZnzYT4gi','Mahasiswa','Sains Data','Fakultas Sains dan Teknologi','ayu@mhs.upb.ac.id','081234567004',1,NULL),('AGT-2026-0005','DSN-0001','Dr. Dosen Contoh','$2y$12$/GkJJQf2MvbKFE4Jcm0PtOuCYMa3FrDIdfmfGEPNQkGfJZnzYT4gi','Dosen','Sains Data','Fakultas Sains dan Teknologi','dosen@upb.ac.id','081234567005',1,NULL);
 /*!40000 ALTER TABLE `anggota` ENABLE KEYS */;
 UNLOCK TABLES;
 

@@ -31,6 +31,7 @@ class SirkulasiController extends Controller
 
         $search = trim((string) $request->query('q', ''));
         $searchBuku = trim((string) $request->query('buku', ''));
+        $scanKembali = trim((string) $request->query('kembali', ''));
         $reservasiDipilihId = trim((string) $request->query('reservasi', ''));
 
         $anggota = null;
@@ -54,12 +55,22 @@ class SirkulasiController extends Controller
         }
 
         $pinjamanAktif = collect();
+        $riwayatPeminjaman = collect();
         $bukuUntukKembali = collect();
         $daftarDenda = collect();
         $dendaBelumLunas = 0;
         $aktifCount = 0;
 
         if ($anggota !== null) {
+            $riwayatPeminjaman = Peminjaman::query()
+                ->with(['details.buku', 'details.detailPengembalian.pengembalian'])
+                ->where('id_anggota', $anggota->id_anggota)
+                ->whereIn('status_peminjaman', ['Dipinjam', 'Sebagian', 'Selesai'])
+                ->orderByDesc('tanggal_pinjam')
+                ->orderByDesc('id_peminjaman')
+                ->paginate(10)
+                ->appends($request->query());
+
             $pinjamanAktif = Peminjaman::query()
                 ->with(['details.buku', 'details.detailPengembalian'])
                 ->where('id_anggota', $anggota->id_anggota)
@@ -74,6 +85,13 @@ class SirkulasiController extends Controller
                         ->whereIn('status_peminjaman', ['Dipinjam', 'Sebagian']);
                 })
                 ->whereDoesntHave('detailPengembalian')
+                ->when($scanKembali !== '', function ($query) use ($scanKembali) {
+                    $query->whereHas('buku', function ($bukuQuery) use ($scanKembali) {
+                        $bukuQuery->where('id_buku', $scanKembali)
+                            ->orWhere('isbn', $scanKembali)
+                            ->orWhere('judul_buku', 'like', '%'.$scanKembali.'%');
+                    });
+                })
                 ->orderBy('id_detail_peminjaman')
                 ->get();
 
@@ -101,6 +119,9 @@ class SirkulasiController extends Controller
                         ->orWhere('isbn', 'like', '%'.$searchBuku.'%')
                         ->orWhere('judul_buku', 'like', '%'.$searchBuku.'%');
                 });
+            })
+            ->when($searchBuku !== '', function ($query) use ($searchBuku) {
+                $query->orderByRaw('CASE WHEN id_buku = ? OR isbn = ? THEN 0 ELSE 1 END', [$searchBuku, $searchBuku]);
             })
             ->orderBy('judul_buku')
             ->limit(8)
@@ -143,7 +164,9 @@ class SirkulasiController extends Controller
             'anggota' => $anggota,
             'search' => $search,
             'searchBuku' => $searchBuku,
+            'scanKembali' => $scanKembali,
             'anggotaTidakDitemukan' => $anggotaTidakDitemukan,
+            'riwayatPeminjaman' => $riwayatPeminjaman,
             'pinjamanAktif' => $pinjamanAktif,
             'bukuUntukKembali' => $bukuUntukKembali,
             'daftarDenda' => $daftarDenda,

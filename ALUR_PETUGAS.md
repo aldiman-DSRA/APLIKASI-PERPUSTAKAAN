@@ -148,16 +148,20 @@ flowchart TD
 
 1. Petugas membuka `/petugas/sirkulasi`.
 2. Sistem menjalankan `ReservationService::expireDue()` — reservasi `Tersedia` yang melewati `batas_ambil` otomatis menjadi `Batal` dan stok dikembalikan.
-3. Petugas mengetik **NIM/NIDN atau nama** pada panel **Scan / Cari Anggota**.
+3. Petugas memindai QR/barcode kartu anggota atau mengetik **NIM/NIDN atau nama** pada panel **Scan / Cari Anggota**. QR kartu anggota aplikasi berisi NIM/NIDN.
 4. Jika ditemukan, sistem menyimpan `sirkulasi.anggota_id` di session. Session ini dipakai bersama oleh Dashboard, Navbar Feed, dan Meja Sirkulasi.
-5. Panel yang tampil: profil anggota, pinjaman aktif, buku yang bisa dikembalikan, daftar denda, reservasi siap diambil, serta katalog buku yang stoknya tersedia.
+5. Panel yang tampil: profil anggota, **seluruh riwayat peminjaman** (10 transaksi per halaman) dengan daftar judul dan status pengembalian, pinjaman aktif, buku yang bisa dikembalikan, daftar denda, reservasi siap diambil, serta katalog buku yang stoknya tersedia.
 6. Setelah selesai, petugas menekan **Selesai** (route `petugas.sirkulasi.selesai`) untuk menghapus session anggota dan siap melayani anggota berikutnya.
+
+Scanner USB yang bertindak seperti keyboard dapat dipakai pada kolom scan; atur scanner agar mengirim Enter setelah kode. Tombol **Scan dengan Kamera** tersedia bila browser mendukung `BarcodeDetector` dan akses kamera. Kamera harus diizinkan dan halaman perlu berjalan pada HTTPS atau localhost. Jika tidak didukung, gunakan scanner USB. Membaca kode hanya menjalankan pencarian, tidak langsung menyimpan transaksi.
 
 > Jika petugas membuka dashboard saat masih ada `sirkulasi.anggota_id`, dashboard menampilkan ringkasan anggota yang sedang dilayani.
 
 ---
 
 ### 5.2 Peminjaman Langsung (di meja)
+
+Setelah anggota dipilih, pindai barcode/QR buku atau masukkan ID buku/ISBN pada kolom peminjaman. Sistem menampilkan kecocokan tepat di urutan pertama; petugas memeriksa judul dan stok lalu menekan **Pinjamkan** untuk mengonfirmasi. ISBN dan ID buku saat ini mengidentifikasi judul, bukan salinan fisik tertentu.
 
 ```mermaid
 flowchart TD
@@ -262,6 +266,8 @@ flowchart TD
 ---
 
 ### 5.5 Pengembalian Buku + Perhitungan Denda
+
+Pilih anggota terlebih dahulu, lalu pindai barcode/QR atau masukkan ID buku/ISBN pada kolom pengembalian. Daftar pinjaman aktif anggota difilter dengan kode tersebut. Petugas memeriksa judul dan kondisi buku lalu menekan **Kembalikan**. Kode yang tidak cocok tidak akan memproses pengembalian.
 
 ```mermaid
 flowchart TD
