@@ -17,7 +17,7 @@ class PetugasLoginController extends Controller
     {
         if (Auth::guard('petugas')->check()) {
             return redirect()->route(
-                Auth::guard('petugas')->user()?->isAdmin() ? 'admin.dashboard' : 'petugas.dashboard'
+                Auth::guard('petugas')->user()?->dashboardRouteName() ?? 'petugas.dashboard'
             );
         }
 
@@ -58,9 +58,7 @@ class PetugasLoginController extends Controller
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
 
-        $destination = Auth::guard('petugas')->user()?->isAdmin()
-            ? route('admin.dashboard')
-            : route('petugas.dashboard');
+        $destination = route(Auth::guard('petugas')->user()?->dashboardRouteName() ?? 'petugas.dashboard');
 
         return redirect()->intended($destination);
     }

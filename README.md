@@ -44,7 +44,7 @@ APLIKASI-PERPUSTAKAAN/
 - **Detail Buku (`/katalog/{id_buku}`)**: Informasi bibliografi, jumlah eksemplar, stok tersedia, status pinjam, dan lokasi rak.
 - **Ramah akses & responsif**: Skip link, label formulir, focus ring, dan layout adaptif memakai design token SiPustaka (`public/css/sipustaka-opac.css`).
 
-### 2. Web Dashboard Petugas & Admin (`backend/`)
+### 2. Web Dashboard Petugas, Admin & Kepala (`backend/`)
 - **Autentikasi Petugas (`/login`, `/logout`, `/workspace`)**: Login berbasis session guard `auth:petugas` dengan rate limiter (`throttle:10,1`).
 - **Panel Petugas (`/petugas/*`)**:
   - **Dashboard Petugas** (`/petugas/dashboard`): Ringkasan aktivitas dan penyelesaian transaksi.
@@ -57,6 +57,11 @@ APLIKASI-PERPUSTAKAAN/
   - **Master Data** (`/admin/master/*`): Pengelolaan **Kategori**, **Penerbit**, **Penulis**, dan **Lokasi Rak**.
   - **Akun & Hak Akses** (`/admin/akun`): Manajemen akun petugas.
   - **Pengaturan Sistem & Laporan** (`/admin/pengaturan`, `/admin/laporan`).
+  - **SPK Pengadaan** (`/admin/spk/pengadaan`): Perhitungan prioritas pengadaan buku dengan metode SAW 5 kriteria.
+- **Panel Kepala (`/kepala/*`, khusus peran Kepala)**:
+  - **Dashboard Pimpinan** (`/kepala/dashboard`): Ringkasan kinerja layanan dan top 5 prioritas pengadaan.
+  - **Laporan & Rekap** (`/kepala/laporan`): Melihat dan mengunduh laporan operasional (tanpa akses backup/pengaturan).
+  - **SPK Pengadaan** (`/kepala/spk/pengadaan`): Menjalankan/melihat ranking prioritas pengadaan dan mengekspor CSV untuk pengambilan keputusan.
 
 ### 3. Aplikasi Mobile Anggota (`aplikasi-perpustakaan/` & `/api/*`)
 - **Registrasi & Autentikasi**: Daftar anggota baru (`POST /api/register`), login (`POST /api/login`), dan logout (`POST /api/logout`).
@@ -147,6 +152,8 @@ Jika Anda mengimpor `backend/database/seeders/sipustaka_seed.sql`, tersedia akun
 
 ## Dokumentasi Tambahan
 
+- Alur kerja petugas (implementasi aktual): [`ALUR_PETUGAS.md`](ALUR_PETUGAS.md)
+- Rancangan SPK prioritas pengadaan buku dengan SAW: [`SPK_SAW_PENGADAAN.md`](SPK_SAW_PENGADAAN.md)
 - Desain UI/UX & Preview HTML: [`figcraft/FRAME_INDEX.md`](figcraft/FRAME_INDEX.md)
 - Aturan Desain UI/UX Web: [`Aturan_Desain_UI_UX_Website_Perpustakaan.md`](Aturan_Desain_UI_UX_Website_Perpustakaan.md)
 - Flowchart & ERD: [`DOKUMENTASI_FLOWCHART_DAN_ERD.md`](DOKUMENTASI_FLOWCHART_DAN_ERD.md)

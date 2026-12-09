@@ -1,10 +1,12 @@
 @php
-    $admin = auth('petugas')->user();
-    $adminInisial = collect(preg_split('/\s+/', trim($admin?->nama_petugas ?? 'Admin')) ?: [])
+    $user = auth('petugas')->user();
+    $area = request()->routeIs('kepala.*') ? 'kepala' : 'admin';
+    $isKepalaArea = $area === 'kepala';
+    $adminInisial = collect(preg_split('/\s+/', trim($user?->nama_petugas ?? ($isKepalaArea ? 'Kepala' : 'Admin'))) ?: [])
         ->filter()
         ->take(2)
         ->map(fn ($w) => strtoupper(substr($w, 0, 1)))
-        ->join('') ?: 'AD';
+        ->join('') ?: ($isKepalaArea ? 'KP' : 'AD');
     $dbDriverName = match (\Illuminate\Support\Facades\DB::connection()->getDriverName()) {
         'mysql' => 'MySQL',
         'mariadb' => 'MariaDB',
@@ -14,6 +16,7 @@
     };
     $nodeIdSetting = \App\Support\LibrarySettings::nodeId();
     $zonaWaktuSetting = \App\Support\LibrarySettings::zonaWaktu();
+    $homeRoute = $isKepalaArea ? route('kepala.dashboard') : route('admin.dashboard');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -21,7 +24,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard Admin') — SiPustaka</title>
+    <title>@yield('title', $isKepalaArea ? 'Dashboard Pimpinan' : 'Dashboard Admin') - SiPustaka</title>
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=poppins:400,500,600,700" rel="stylesheet">
@@ -33,40 +36,40 @@
     <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
 
     <div class="app" id="app">
-        <aside class="sidebar admin-sidebar" id="sidebar" aria-label="Navigasi admin">
-            <a class="brand" href="{{ route('admin.dashboard') }}" aria-label="SiPustaka — beranda admin">
+        <aside class="sidebar admin-sidebar" id="sidebar" aria-label="Navigasi {{ $isKepalaArea ? 'pimpinan' : 'admin' }}">
+            <a class="brand" href="{{ $homeRoute }}" aria-label="SiPustaka - beranda {{ $isKepalaArea ? 'pimpinan' : 'admin' }}">
                 <span class="brand__mark" aria-hidden="true">S</span>
                 <span class="brand__text">
                     <strong>SiPustaka</strong>
-                    <small>Sistem Perpustakaan Terpadu</small>
+                    <small>{{ $isKepalaArea ? 'Dashboard Pimpinan Perpustakaan' : 'Sistem Perpustakaan Terpadu' }}</small>
                 </span>
             </a>
 
-            <span class="portal-label">Portal Sistem</span>
+            <span class="portal-label">{{ $isKepalaArea ? 'Portal Pimpinan' : 'Portal Sistem' }}</span>
 
             <div class="staff-card admin-staff-card">
                 <div class="staff-card__top">
                     <span class="avatar avatar--lg" aria-hidden="true">{{ $adminInisial }}</span>
                     <div class="staff-card__body">
-                        <strong>{{ $admin?->nama_petugas ?? 'Administrator' }}</strong>
-                        <span>{{ $admin?->peran ?? 'Admin' }}</span>
+                        <strong>{{ $user?->nama_petugas ?? ($isKepalaArea ? 'Kepala Perpustakaan' : 'Administrator') }}</strong>
+                        <span>{{ $user?->peran ?? ($isKepalaArea ? 'Kepala' : 'Admin') }}</span>
                     </div>
                     <span class="status status--ok"><span class="dot"></span>Aktif</span>
                 </div>
                 <div class="admin-staff-meta">
-                    <span>ID. {{ $admin?->id_petugas ?? '-' }}</span>
+                    <span>ID. {{ $user?->id_petugas ?? '-' }}</span>
                     <span class="admin-staff-meta__sep">•</span>
-                    <span>{{ $admin?->username ?? 'admin' }}</span>
+                    <span>{{ $user?->username ?? '-' }}</span>
                 </div>
                 <div class="admin-node">Node ID: {{ $nodeIdSetting }}</div>
             </div>
 
-            <nav class="nav" aria-label="Menu admin">
-                <span class="nav__label">Menu Admin</span>
+            <nav class="nav" aria-label="Menu {{ $isKepalaArea ? 'pimpinan' : 'admin' }}">
+                <span class="nav__label">{{ $isKepalaArea ? 'Menu Pimpinan' : 'Menu Admin' }}</span>
 
-                <a class="nav__item {{ request()->routeIs('admin.dashboard') ? 'is-active' : '' }}"
-                   href="{{ route('admin.dashboard') }}"
-                   @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif>
+                <a class="nav__item {{ request()->routeIs($area . '.dashboard') ? 'is-active' : '' }}"
+                   href="{{ $homeRoute }}"
+                   @if(request()->routeIs($area . '.dashboard')) aria-current="page" @endif>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
                         <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
@@ -74,6 +77,7 @@
                     <span>Dashboard</span>
                 </a>
 
+                @if (! $isKepalaArea)
                 <a class="nav__item {{ request()->routeIs('admin.pengajuan') ? 'is-active' : '' }}"
                    href="{{ route('admin.pengajuan') }}"
                    @if(request()->routeIs('admin.pengajuan')) aria-current="page" @endif>
@@ -133,23 +137,36 @@
                     </svg>
                     <span>Pengaturan Sistem</span>
                 </a>
+                @endif
 
-                <a class="nav__item {{ request()->routeIs('admin.laporan') ? 'is-active' : '' }}"
-                   href="{{ route('admin.laporan') }}"
-                   @if(request()->routeIs('admin.laporan')) aria-current="page" @endif>
+                <a class="nav__item {{ request()->routeIs($area . '.laporan') ? 'is-active' : '' }}"
+                   href="{{ route($area . '.laporan') }}"
+                   @if(request()->routeIs($area . '.laporan')) aria-current="page" @endif>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                         <path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>
                     </svg>
-                    <span>Laporan &amp; Backup</span>
+                    <span>{{ $isKepalaArea ? 'Laporan & Rekap' : 'Laporan & Backup' }}</span>
+                </a>
+
+                <a class="nav__item {{ request()->routeIs($area . '.spk.pengadaan.*') ? 'is-active' : '' }}"
+                   href="{{ route($area . '.spk.pengadaan.index') }}"
+                   @if(request()->routeIs($area . '.spk.pengadaan.*')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/>
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+                        <path d="M9 3v18"/><path d="M15 3v18"/>
+                        <path d="M12 8h.01"/><path d="M12 12h.01"/><path d="M12 16h.01"/>
+                    </svg>
+                    <span>SPK Pengadaan</span>
                 </a>
             </nav>
 
             <div class="sidebar__foot">
                 <div class="secondary-staff">
-                    <span class="avatar avatar--sm" aria-hidden="true">IT</span>
+                    <span class="avatar avatar--sm" aria-hidden="true">{{ $isKepalaArea ? 'KP' : 'IT' }}</span>
                     <div class="secondary-staff__body">
-                        <strong>Divisi Teknologi Informasi</strong>
+                        <strong>{{ $isKepalaArea ? 'Akses Pimpinan' : 'Divisi Teknologi Informasi' }}</strong>
                         <span>{{ $zonaWaktuSetting }} • {{ $dbDriverName }}</span>
                     </div>
                 </div>
@@ -181,9 +198,9 @@
                     <nav class="breadcrumb" aria-label="Breadcrumb">
                         <span>SiPustaka</span>
                         <span class="breadcrumb__sep">/</span>
-                        <span>Admin</span>
+                        <span>{{ $isKepalaArea ? 'Kepala' : 'Admin' }}</span>
                         <span class="breadcrumb__sep">/</span>
-                        <strong>@yield('breadcrumb', 'Portal Sistem')</strong>
+                        <strong>@yield('breadcrumb', $isKepalaArea ? 'Dashboard Pimpinan' : 'Portal Sistem')</strong>
                     </nav>
                 </div>
                 <div class="topbar__right">
@@ -207,7 +224,7 @@
                         </svg>
                         <span class="notif-dot" aria-hidden="true"></span>
                     </button>
-                    <span class="avatar avatar--top" aria-label="{{ $admin?->nama_petugas ?? 'Administrator' }}">{{ $adminInisial }}</span>
+                    <span class="avatar avatar--top" aria-label="{{ $user?->nama_petugas ?? ($isKepalaArea ? 'Kepala' : 'Administrator') }}">{{ $adminInisial }}</span>
                 </div>
             </header>
 
@@ -215,13 +232,20 @@
                 @yield('content')
             </main>
 
-            <div class="shortcut-bar" role="toolbar" aria-label="Pintasan admin">
+            <div class="shortcut-bar" role="toolbar" aria-label="Pintasan {{ $isKepalaArea ? 'pimpinan' : 'admin' }}">
                 <span class="shortcut-bar__label">Pintasan</span>
-                <a href="{{ route('admin.laporan') }}" class="shortcut-item">Backup Database <kbd>F2</kbd></a>
-                <a href="{{ route('admin.pengajuan') }}" class="shortcut-item">Tinjau Pengajuan <kbd>F3</kbd></a>
-                <a href="{{ route('admin.pengaturan') }}" class="shortcut-item">Pengaturan <kbd>F4</kbd></a>
-                <a href="{{ route('admin.laporan') }}" class="shortcut-item">Log Audit <kbd>F5</kbd></a>
-                <a href="{{ route('petugas.dashboard') }}" class="shortcut-item">Portal Petugas <kbd>F9</kbd></a>
+                @if ($isKepalaArea)
+                    <a href="{{ route('kepala.dashboard') }}" class="shortcut-item">Dashboard <kbd>F1</kbd></a>
+                    <a href="{{ route('kepala.spk.pengadaan.index') }}" class="shortcut-item">SPK Pengadaan <kbd>F2</kbd></a>
+                    <a href="{{ route('kepala.spk.pengadaan.hasil') }}" class="shortcut-item">Hasil SPK <kbd>F3</kbd></a>
+                    <a href="{{ route('kepala.laporan') }}" class="shortcut-item">Laporan <kbd>F4</kbd></a>
+                @else
+                    <a href="{{ route('admin.laporan') }}" class="shortcut-item">Backup Database <kbd>F2</kbd></a>
+                    <a href="{{ route('admin.pengajuan') }}" class="shortcut-item">Tinjau Pengajuan <kbd>F3</kbd></a>
+                    <a href="{{ route('admin.pengaturan') }}" class="shortcut-item">Pengaturan <kbd>F4</kbd></a>
+                    <a href="{{ route('admin.laporan') }}" class="shortcut-item">Log Audit <kbd>F5</kbd></a>
+                    <a href="{{ route('petugas.dashboard') }}" class="shortcut-item">Portal Petugas <kbd>F9</kbd></a>
+                @endif
             </div>
         </div>
     </div>

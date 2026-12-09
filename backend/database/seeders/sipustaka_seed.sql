@@ -31,13 +31,13 @@ INSERT INTO `lokasi_rak` (`id_rak`, `kode_rak`, `nama_ruangan`, `lantai`, `baris
 ('RAK-003', 'RAK-DS-01', 'Ruang Referensi', 'Lantai 3', 'Baris A'),
 ('RAK-004', 'RAK-SS-01', 'Ruang Baca Umum', 'Lantai 1', 'Baris C');
 
-INSERT INTO `buku` (`id_buku`, `isbn`, `judul_buku`, `tahun_terbit`, `jumlah_total`, `stok_tersedia`, `id_kategori`, `id_penerbit`, `id_rak`) VALUES
-('BK-000001', '9786021516152', 'Algoritma dan Pemrograman dalam Bahasa C', 2019, 5, 4, 'KAT-001', 'PUB-003', 'RAK-001'),
-('BK-000002', '9789792982737', 'Konsep dan Implementasi Basis Data', 2020, 4, 3, 'KAT-001', 'PUB-001', 'RAK-001'),
-('BK-000003', '9786230051234', 'Metode Penelitian Kuantitatif dan Kualitatif', 2021, 6, 6, 'KAT-003', 'PUB-001', 'RAK-003'),
-('BK-000004', '9786020324789', 'Sistem Informasi Manajemen', 2018, 3, 3, 'KAT-002', 'PUB-002', 'RAK-002'),
-('BK-000005', '9786020631234', 'Pengantar Sains Data', 2023, 5, 5, 'KAT-003', 'PUB-004', 'RAK-003'),
-('BK-000006', '9789792245678', 'Manajemen Sumber Daya Manusia', 2017, 2, 2, 'KAT-002', 'PUB-002', 'RAK-002');
+INSERT INTO `buku` (`id_buku`, `isbn`, `judul_buku`, `tahun_terbit`, `harga_satuan`, `jumlah_total`, `stok_tersedia`, `id_kategori`, `id_penerbit`, `id_rak`) VALUES
+('BK-000001', '9786021516152', 'Algoritma dan Pemrograman dalam Bahasa C', 2019, 85000, 5, 4, 'KAT-001', 'PUB-003', 'RAK-001'),
+('BK-000002', '9789792982737', 'Konsep dan Implementasi Basis Data', 2020, 120000, 4, 3, 'KAT-001', 'PUB-001', 'RAK-001'),
+('BK-000003', '9786230051234', 'Metode Penelitian Kuantitatif dan Kualitatif', 2021, 95000, 6, 6, 'KAT-003', 'PUB-001', 'RAK-003'),
+('BK-000004', '9786020324789', 'Sistem Informasi Manajemen', 2018, 110000, 3, 3, 'KAT-002', 'PUB-002', 'RAK-002'),
+('BK-000005', '9786020631234', 'Pengantar Sains Data', 2023, 135000, 5, 5, 'KAT-003', 'PUB-004', 'RAK-003'),
+('BK-000006', '9789792245678', 'Manajemen Sumber Daya Manusia', 2017, 90000, 2, 2, 'KAT-002', 'PUB-002', 'RAK-002');
 
 INSERT INTO `buku_penulis` (`id_buku`, `id_penulis`) VALUES
 ('BK-000001', 'AUT-001'),

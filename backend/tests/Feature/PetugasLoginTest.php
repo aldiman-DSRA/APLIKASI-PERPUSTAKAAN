@@ -103,7 +103,7 @@ class PetugasLoginTest extends TestCase
         $this->post('/login', [
             'username' => 'kepala',
             'password' => 'kepala12345',
-        ])->assertRedirect(route('petugas.dashboard'));
+        ])->assertRedirect(route('kepala.dashboard'));
 
         $this->assertAuthenticatedAs($kepala, 'petugas');
     }

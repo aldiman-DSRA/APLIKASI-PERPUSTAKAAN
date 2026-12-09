@@ -1482,7 +1482,7 @@
                     <span class="dot"></span>
                     RFID &amp; Barcode Siap
                 </div>
-                <div class="staff-card__desk">Meja Sirkulasi A-02</div>
+                <div class="staff-card__desk">Meja Sirkulasi</div>
             </div>
 
             {{-- Navigasi --}}
@@ -1666,7 +1666,7 @@
                             </span>
                             <span class="avatar-btn__meta">
                                 <strong>{{ $petugas->nama_petugas ?? 'Petugas' }}</strong>
-                                <small>Meja A-02</small>
+                                <small>Meja Sirkulasi</small>
                             </span>
                             <svg class="avatar-btn__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="m6 9 6 6 6-6"/>
@@ -1927,7 +1927,7 @@
                             <div class="panel__head">
                                 <div>
                                     <h2 id="serving-title">Sedang Dilayani</h2>
-                                    <p>Meja A-02 &bull; {{ now()->format('H:i') }} WIB</p>
+                                    <p>Meja Sirkulasi &bull; {{ now()->format('H:i') }} WIB</p>
                                 </div>
                                 <span class="tag {{ $anggota ? 'tag--info' : 'tag--warn' }}">{{ $anggota ? 'Berjalan' : 'Kosong' }}</span>
                             </div>
@@ -2149,7 +2149,7 @@
                             <div class="panel__head">
                                 <div>
                                     <h2 id="queue-title">Perlu Tindakan</h2>
-                                    <p>Antrean pengembalian, denda, dan reservasi &bull; Meja A-02</p>
+                                    <p>Antrean pengembalian, denda, dan reservasi &bull; Meja Sirkulasi</p>
                                 </div>
                                 <span class="tag tag--info">
                                     {{ $tindakan->count() === $tindakanCount ? $tindakanCount.' item' : $tindakan->count().' dari '.$tindakanCount.' item' }}
@@ -2168,7 +2168,7 @@
 
                             {{-- Tabel tindakan --}}
                             <div class="table-wrap">
-                                <table class="data-table" aria-label="Daftar tindakan sirkulasi meja A-02">
+                                <table class="data-table" aria-label="Daftar tindakan meja sirkulasi">
                                     <thead>
                                         <tr>
                                             <th scope="col">No</th>
@@ -2224,7 +2224,7 @@
 
                             <div class="panel__foot">
                                 <span class="status-inline">
-                                    <span class="dot"></span>RFID Tray Meja A-02: Aktif Siap Pindai
+                                    <span class="dot"></span>RFID Tray Meja Sirkulasi: Aktif Siap Pindai
                                 </span>
                                 <div class="panel__links">
                                     <a href="{{ route('petugas.sirkulasi') }}">Buka Meja Sirkulasi &rarr;</a>
@@ -2242,7 +2242,7 @@
                             <div class="panel__head">
                                 <div>
                                     <h2 id="kas-title">Kas Denda Hari Ini</h2>
-                                    <p>{{ now()->format('d M Y') }} &bull; Meja A-02</p>
+                                    <p>{{ now()->format('d M Y') }} &bull; Meja Sirkulasi</p>
                                 </div>
                                 <span class="tag {{ ($dendaHariIniTotal ?? 0) > 0 ? 'tag--ok' : 'tag--info' }}">
                                     Rp{{ number_format($dendaHariIniTotal ?? 0, 0, ',', '.') }}
@@ -2353,7 +2353,7 @@
                             <div class="panel__head">
                                 <div>
                                     <h2 id="device-title">Status Perangkat</h2>
-                                    <p>Meja Sirkulasi A-02</p>
+                                    <p>Meja Sirkulasi</p>
                                 </div>
                             </div>
 
@@ -2369,7 +2369,7 @@
                                     </span>
                                     <div>
                                         <strong>Koneksi RFID Reader</strong>
-                                        <span>Reader meja A-02</span>
+                                        <span>Reader meja sirkulasi</span>
                                     </div>
                                     <span class="status status--ok">
                                         <span class="dot"></span>Terhubung

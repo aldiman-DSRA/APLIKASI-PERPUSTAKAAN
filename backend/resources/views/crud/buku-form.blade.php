@@ -65,6 +65,13 @@
                 </label>
 
                 <label class="crud-field">
+                    <span>Harga Satuan (Rp)</span>
+                    <input class="crud-input @error('harga_satuan') is-invalid @enderror" type="number" name="harga_satuan" value="{{ old('harga_satuan', $buku->harga_satuan) }}" min="0" max="9999999999" step="0.01" placeholder="Contoh: 85000">
+                    @error('harga_satuan')<small class="crud-error">{{ $message }}</small>@enderror
+                    <small class="crud-hint">Dipakai sebagai kriteria biaya (C5) pada SPK pengadaan. Kosongkan bila belum diketahui.</small>
+                </label>
+
+                <label class="crud-field">
                     <span>Jumlah Total <em>*</em></span>
                     <input class="crud-input @error('jumlah_total') is-invalid @enderror" type="number" name="jumlah_total" value="{{ old('jumlah_total', $buku->jumlah_total ?? 0) }}" min="0" max="100000" required>
                     @error('jumlah_total')<small class="crud-error">{{ $message }}</small>@enderror

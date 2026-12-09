@@ -12,7 +12,7 @@
 <section class="page-head" aria-labelledby="page-title">
     <div>
         <span class="eyebrow">Pusat Transaksi Sirkulasi</span>
-        <h1 id="page-title">Meja Sirkulasi A-02</h1>
+        <h1 id="page-title">Meja Sirkulasi</h1>
         <p class="page-sub">
             Proses pinjam, kembali, ACC, dan tolak pengajuan
             <span class="page-sub__sep">&bull;</span>
@@ -597,12 +597,12 @@
 
             <section class="panel" aria-labelledby="device-title">
                 <div class="panel__head">
-                    <div><h2 id="device-title">Status Perangkat</h2><p>Meja A-02</p></div>
+                    <div><h2 id="device-title">Status Perangkat</h2><p>Meja Sirkulasi</p></div>
                 </div>
                 <ul class="device-list">
                     <li>
                         <span class="device-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8a14 14 0 0 1 14 0"/><path d="M8 12a9 9 0 0 1 8 0"/><path d="M11 16a4 4 0 0 1 2 0"/><circle cx="12" cy="19" r="1"/></svg></span>
-                        <div><strong>Koneksi RFID Reader</strong><span>Reader meja A-02</span></div>
+                        <div><strong>Koneksi RFID Reader</strong><span>Reader meja sirkulasi</span></div>
                         <span class="status status--ok"><span class="dot"></span>Terhubung</span>
                     </li>
                     <li>
@@ -617,7 +617,7 @@
 @endif
 
 <footer class="page-foot">
-    <span>SiPustaka v2.4.0 &bull; Meja A-02</span>
+    <span>SiPustaka v2.4.0 &bull; Meja Sirkulasi</span>
     <span>Shift Pagi: 07.30&ndash;15.30 WIB</span>
 </footer>
 

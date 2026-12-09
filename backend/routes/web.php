@@ -11,12 +11,15 @@ use App\Http\Controllers\Admin\Master\PenulisController as AdminPenulisControlle
 use App\Http\Controllers\Admin\Master\RakController as AdminRakController;
 use App\Http\Controllers\Admin\PengajuanController as AdminPengajuanController;
 use App\Http\Controllers\Admin\PengaturanController as AdminPengaturanController;
+use App\Http\Controllers\Admin\SpkPengadaanController as AdminSpkPengadaanController;
 use App\Http\Controllers\Auth\PetugasLoginController;
+use App\Http\Controllers\Kepala\DashboardController as KepalaDashboardController;
 use App\Http\Controllers\Petugas\DashboardController;
 use App\Http\Controllers\Petugas\RingkasanController;
 use App\Http\Controllers\Petugas\SirkulasiController;
 use App\Http\Controllers\Petugas\TransaksiController;
 use App\Http\Controllers\PublicCatalogController;
+use App\Support\PetugasNavbarFeed;
 use Illuminate\Support\Facades\Route;
 
 // ── Katalog daring publik (OPAC) — tanpa login ──
@@ -40,7 +43,7 @@ Route::get('/workspace', function () {
 // ── Halaman Petugas (semua dilindungi auth guard petugas) ──
 Route::middleware('auth:petugas')->prefix('petugas')->name('petugas.')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/navbar-feed', fn () => response()->json(\App\Support\PetugasNavbarFeed::snapshot()))->name('navbar-feed');
+    Route::get('/navbar-feed', fn () => response()->json(PetugasNavbarFeed::snapshot()))->name('navbar-feed');
     Route::get('/sirkulasi', [SirkulasiController::class, 'index'])->name('sirkulasi');
     Route::post('/sirkulasi/selesai', [SirkulasiController::class, 'selesai'])->name('sirkulasi.selesai');
     Route::post('/sirkulasi/pinjam', [SirkulasiController::class, 'pinjam'])->name('sirkulasi.pinjam');
@@ -70,6 +73,13 @@ Route::middleware(['auth:petugas', 'admin.petugas'])->prefix('admin')->name('adm
     Route::post('/laporan/backup', [AdminLaporanController::class, 'backup'])->name('laporan.backup');
     Route::get('/laporan/backup/{filename}', [AdminLaporanController::class, 'downloadBackup'])->name('laporan.backup.download');
 
+    Route::prefix('spk/pengadaan')->name('spk.pengadaan.')->group(function () {
+        Route::get('/', [AdminSpkPengadaanController::class, 'index'])->name('index');
+        Route::post('/hitung', [AdminSpkPengadaanController::class, 'hitung'])->name('hitung');
+        Route::get('/hasil', [AdminSpkPengadaanController::class, 'hasil'])->name('hasil');
+        Route::get('/export', [AdminSpkPengadaanController::class, 'export'])->name('export');
+    });
+
     Route::resource('buku', AdminBukuController::class)->except(['show']);
     Route::resource('anggota', AdminAnggotaController::class)->except(['show'])->parameters(['anggota' => 'anggota']);
 
@@ -81,6 +91,22 @@ Route::middleware(['auth:petugas', 'admin.petugas'])->prefix('admin')->name('adm
     });
 });
 
+Route::middleware(['auth:petugas', 'kepala.petugas'])->prefix('kepala')->name('kepala.')->group(function () {
+    Route::get('/dashboard', [KepalaDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/analitik/data', [KepalaDashboardController::class, 'data'])->name('analitik.data');
+    Route::get('/analitik/drilldown/{metrik}', [KepalaDashboardController::class, 'drilldown'])->name('analitik.drilldown');
+    Route::get('/analitik/export', [KepalaDashboardController::class, 'export'])->name('analitik.export');
+    Route::get('/laporan', [AdminLaporanController::class, 'index'])->name('laporan');
+    Route::get('/laporan/export/{jenis}', [AdminLaporanController::class, 'export'])->name('laporan.export');
+
+    Route::prefix('spk/pengadaan')->name('spk.pengadaan.')->group(function () {
+        Route::get('/', [AdminSpkPengadaanController::class, 'index'])->name('index');
+        Route::post('/hitung', [AdminSpkPengadaanController::class, 'hitung'])->name('hitung');
+        Route::get('/hasil', [AdminSpkPengadaanController::class, 'hasil'])->name('hasil');
+        Route::get('/export', [AdminSpkPengadaanController::class, 'export'])->name('export');
+    });
+});
+
 // Preview tanpa login (hanya aktif di lingkungan local)
 if (app()->isLocal()) {
     Route::get('/__preview-petugas', fn () => view('workspace'));
@@ -89,6 +115,7 @@ if (app()->isLocal()) {
     Route::get('/__preview-admin-akun', fn () => app(AdminAkunController::class)->index(request()));
     Route::get('/__preview-admin-pengaturan', [AdminPengaturanController::class, 'index']);
     Route::get('/__preview-admin-laporan', [AdminLaporanController::class, 'index']);
+    Route::get('/__preview-admin-spk', [AdminSpkPengadaanController::class, 'index']);
     Route::get('/__preview-dashboard', [DashboardController::class, 'index']);
     Route::get('/__preview-sirkulasi', [SirkulasiController::class, 'index']);
     Route::get('/__preview-transaksi', [TransaksiController::class, 'index']);

@@ -39,7 +39,7 @@
                     <span class="dot"></span>
                     Petugas Aktif Bertugas
                 </div>
-                <div class="staff-card__desk">Meja Sirkulasi A-02</div>
+                <div class="staff-card__desk">Meja Sirkulasi</div>
             </div>
 
             <nav class="nav" aria-label="Menu petugas">
@@ -140,7 +140,7 @@
                 <section class="page-head" aria-labelledby="page-title">
                     <div>
                         <span class="eyebrow">Dashboard Meja Kerja</span>
-                        <h1 id="page-title">Meja Sirkulasi A-02</h1>
+                        <h1 id="page-title">Meja Sirkulasi</h1>
                         <p class="page-sub">
                             08.00 &ndash; 16.00 WIB
                             <span class="page-sub__sep">&bull;</span>
@@ -213,7 +213,7 @@
                         <div class="panel__head">
                             <div>
                                 <h2 id="queue-title">Antrean Sirkulasi Aktif</h2>
-                                <p>Meja A-02</p>
+                                <p>Meja Sirkulasi</p>
                             </div>
                             <span class="tag tag--info">4 Menunggu</span>
                         </div>
@@ -369,7 +369,7 @@
                         </div>
 
                         <div class="panel__foot">
-                            <span class="status-inline"><span class="dot"></span>RFID Tray Meja A-02: Aktif Siap Pindai</span>
+                            <span class="status-inline"><span class="dot"></span>RFID Tray Meja Sirkulasi: Aktif Siap Pindai</span>
                             <div class="panel__links">
                                 <a href="#validasi">Semua Pengajuan ACC (12) &rarr;</a>
                                 <a href="#antrean">Lihat Antrean Penuh (6) &rarr;</a>
@@ -454,7 +454,7 @@
                             <div class="panel__head">
                                 <div>
                                     <h2 id="device-title">Status Perangkat</h2>
-                                    <p>Meja Sirkulasi A-02</p>
+                                    <p>Meja Sirkulasi</p>
                                 </div>
                             </div>
 
@@ -465,7 +465,7 @@
                                     </span>
                                     <div>
                                         <strong>Koneksi RFID</strong>
-                                        <span>Reader meja A-02</span>
+                                        <span>Reader meja sirkulasi</span>
                                     </div>
                                     <span class="status status--ok"><span class="dot"></span>Terhubung</span>
                                 </li>

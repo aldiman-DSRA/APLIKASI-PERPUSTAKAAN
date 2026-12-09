@@ -53,4 +53,23 @@ class Petugas extends Authenticatable
     {
         return $this->peran === 'Admin';
     }
+
+    public function isKepala(): bool
+    {
+        return $this->peran === 'Kepala';
+    }
+
+    public function isPetugas(): bool
+    {
+        return $this->peran === 'Petugas';
+    }
+
+    public function dashboardRouteName(): string
+    {
+        return match ($this->peran) {
+            'Admin' => 'admin.dashboard',
+            'Kepala' => 'kepala.dashboard',
+            default => 'petugas.dashboard',
+        };
+    }
 }

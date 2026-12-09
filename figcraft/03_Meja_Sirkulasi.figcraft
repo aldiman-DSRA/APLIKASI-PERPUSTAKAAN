@@ -26,7 +26,7 @@ NavItem "Meja Sirkulasi" [active].
   ── PageHead (row space-between, mb 24)
   │    Left
   │      Eyebrow "Meja Sirkulasi" 11px Semibold uppercase fill color/text-muted
-  │      H1 "Meja Sirkulasi A-02" 30px Bold fill color/text-ink
+  │      H1 "Meja Sirkulasi" 30px Bold fill color/text-ink
   │      PageSub "Shift Pagi 07.30–15.30 WIB · ● RFID & Barcode Siap" 12px
   │    Right (gap 10)
   │      BtnSecondary "Riwayat Transaksi" H 40 radius 14
@@ -144,14 +144,14 @@ NavItem "Meja Sirkulasi" [active].
               EmptyItem: "Tidak ada buku untuk dikembalikan"
 
          Panel StatusPerangkat
-         ├─ PanelHead "Status Perangkat" / "Meja A-02"
+         ├─ PanelHead "Status Perangkat" / "Meja Sirkulasi"
          └─ DeviceList (ul divider 1px color/border)
               DeviceItem (padding 14 20, row gap 12 align-center)
               ├─ DeviceIcon 32×32 radius 8 latar rgba(#2F5D46,0.06)
               │   Icon wifi 16px fill color/brand-primary
               ├─ Body
               │    Strong "Koneksi RFID Reader" 11px Semibold
-              │    Span "Reader meja A-02" 10px fill color/text-muted
+              │    Span "Reader meja sirkulasi" 10px fill color/text-muted
               └─ Status "● Terhubung" 10px Semibold fill color/success
 
               DeviceItem-2:
@@ -160,7 +160,7 @@ NavItem "Meja Sirkulasi" [active].
               └─ Status "● Siap" fill color/success
 
   ── PageFoot (padding 24 0, row space-between border-top 1px color/border, mt 24)
-       Text "SiPustaka v2.4.0 · Meja A-02" 11px fill color/text-muted
+       Text "SiPustaka v2.4.0 · Meja Sirkulasi" 11px fill color/text-muted
        Text "Shift Pagi: 07.30–15.30 WIB" 11px fill color/text-muted
 
 ---

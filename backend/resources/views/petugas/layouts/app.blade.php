@@ -44,7 +44,7 @@
                 <div class="staff-card__meta">
                     <span class="dot"></span>Petugas Aktif Bertugas
                 </div>
-                <div class="staff-card__desk">Meja Sirkulasi A-02</div>
+                <div class="staff-card__desk">Meja Sirkulasi</div>
             </div>
 
             <nav class="nav" aria-label="Menu petugas">

@@ -29,6 +29,12 @@ class LibrarySettings
         'kontak_bantuan' => 'Ext. 3120 — Divisi IT',
         'maintenance_mode' => '0',
         'siakad_sync_auto' => '1',
+        'spk_c1_bobot' => '35',
+        'spk_c2_bobot' => '20',
+        'spk_c3_bobot' => '15',
+        'spk_c4_bobot' => '10',
+        'spk_c5_bobot' => '20',
+        'spk_periode_bulan' => '12',
     ];
 
     public static function all(): array

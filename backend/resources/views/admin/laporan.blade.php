@@ -1,26 +1,34 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Laporan & Backup')
-@section('breadcrumb', 'Laporan & Backup')
+@section('title', request()->routeIs('kepala.*') ? 'Laporan & Rekap' : 'Laporan & Backup')
+@section('breadcrumb', request()->routeIs('kepala.*') ? 'Laporan & Rekap' : 'Laporan & Backup')
+
+@php
+    $area = request()->routeIs('kepala.*') ? 'kepala' : 'admin';
+    $canManage = $area === 'admin';
+@endphp
 
 @section('content')
 <section class="page-head">
     <div>
-        <span class="eyebrow">Admin Panel</span>
-        <h1>Laporan &amp; Backup</h1>
+        <span class="eyebrow">{{ $canManage ? 'Admin Panel' : 'Portal Pimpinan' }}</span>
+        <h1>{{ $canManage ? 'Laporan & Backup' : 'Laporan & Rekap' }}</h1>
         <p class="page-sub">
-            Unduh laporan operasional (CSV/PDF), pantau audit trail, dan kelola arsip basis data perpustakaan.
-            <span class="status-inline"><span class="dot"></span>{{ $lastBackup ? 'Backup terakhir '.$lastBackup['modified_at'] : 'Siap backup' }}</span>
+            {{ $canManage
+                ? 'Unduh laporan operasional (CSV/PDF), pantau audit trail, dan kelola arsip basis data perpustakaan.'
+                : 'Pantau rekap operasional perpustakaan dan unduh laporan untuk kebutuhan evaluasi pimpinan.' }}
+            <span class="status-inline"><span class="dot"></span>{{ $canManage && $lastBackup ? 'Backup terakhir '.$lastBackup['modified_at'] : 'Data siap dipantau' }}</span>
         </p>
     </div>
     <div class="page-actions">
-        <a class="btn btn--secondary" href="{{ route('admin.laporan.export', ['jenis' => 'sirkulasi', 'format' => 'csv', 'periode' => $periode]) }}">
+        <a class="btn btn--secondary" href="{{ route($area . '.laporan.export', ['jenis' => 'sirkulasi', 'format' => 'csv', 'periode' => $periode]) }}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
                 <path d="M14 3v6h6"/>
             </svg>
             Ekspor Sirkulasi CSV
         </a>
+        @if ($canManage)
         <form method="POST" action="{{ route('admin.laporan.backup') }}">
             @csrf
             <button type="submit" class="btn btn--primary">
@@ -31,6 +39,7 @@
                 Backup Sekarang
             </button>
         </form>
+        @endif
     </div>
 </section>
 
@@ -40,7 +49,7 @@
     </div>
 @endif
 
-<section class="kpi-grid admin-kpi-grid" aria-label="Ringkasan laporan dan backup">
+<section class="kpi-grid admin-kpi-grid" aria-label="{{ $canManage ? 'Ringkasan laporan dan backup' : 'Ringkasan laporan dan rekap' }}">
     <article class="kpi">
         <div class="kpi__head">
             <span class="kpi__label">Unduhan Bulan Ini</span>
@@ -69,6 +78,7 @@
         <div class="kpi__meta">Format CSV &amp; Cetak PDF</div>
     </article>
 
+    @if ($canManage)
     <article class="kpi">
         <div class="kpi__head">
             <span class="kpi__label">Backup Terakhir</span>
@@ -95,6 +105,7 @@
         <div class="kpi__value">{{ count($backupFiles) }} <small>file .sql</small></div>
         <div class="kpi__meta">Total ukuran {{ $totalBackupSizeLabel }}</div>
     </article>
+    @endif
 </section>
 
 <div class="dashboard-grid admin-page-grid">
@@ -108,7 +119,7 @@
                 <span class="tag tag--info">CSV &amp; PDF</span>
             </div>
 
-            <form method="GET" action="{{ route('admin.laporan') }}" class="queue-tools">
+            <form method="GET" action="{{ route($area . '.laporan') }}" class="queue-tools">
                 <label class="search-field">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
@@ -140,8 +151,8 @@
                         </div>
                         <div class="report-card__meta"><span>Terakhir: {{ $item['terakhir'] }}</span><span>CSV / PDF</span></div>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                            <a href="{{ route('admin.laporan.export', ['jenis' => $item['jenis'], 'format' => 'csv', 'periode' => $periode]) }}" class="btn btn--soft btn--xs">Unduh CSV</a>
-                            <a href="{{ route('admin.laporan.export', ['jenis' => $item['jenis'], 'format' => 'pdf', 'periode' => $periode]) }}" target="_blank" class="btn btn--secondary btn--xs">Cetak PDF</a>
+                            <a href="{{ route($area . '.laporan.export', ['jenis' => $item['jenis'], 'format' => 'csv', 'periode' => $periode]) }}" class="btn btn--soft btn--xs">Unduh CSV</a>
+                            <a href="{{ route($area . '.laporan.export', ['jenis' => $item['jenis'], 'format' => 'pdf', 'periode' => $periode]) }}" target="_blank" class="btn btn--secondary btn--xs">Cetak PDF</a>
                         </div>
                     </article>
                 @empty
@@ -157,7 +168,7 @@
             <div class="panel__head">
                 <div>
                     <h2 id="audit-title">Audit Trail &amp; Riwayat Unduhan</h2>
-                    <p>Aktivitas terakhir pada modul laporan, backup, dan sistem</p>
+                    <p>{{ $canManage ? 'Aktivitas terakhir pada modul laporan, backup, dan sistem' : 'Aktivitas terakhir pada modul laporan dan sistem' }}</p>
                 </div>
                 <span class="tag tag--ok">{{ $auditLogs->count() }} Tercatat</span>
             </div>
@@ -186,8 +197,8 @@
                             <tr>
                                 <td colspan="5">
                                     <div class="empty-state">
-                                        <strong>Belum ada riwayat unduhan atau backup</strong>
-                                        <span>Unduh laporan atau jalankan backup untuk melihat audit trail di sini.</span>
+                                        <strong>Belum ada riwayat unduhan{{ $canManage ? ' atau backup' : '' }}</strong>
+                                        <span>Unduh laporan{{ $canManage ? ' atau jalankan backup' : '' }} untuk melihat audit trail di sini.</span>
                                     </div>
                                 </td>
                             </tr>
@@ -197,14 +208,17 @@
             </div>
 
             <div class="panel__foot">
-                <span>Seluruh unduhan laporan dan backup tersimpan di tabel log_aktivitas.</span>
+                <span>{{ $canManage ? 'Seluruh unduhan laporan dan backup tersimpan di tabel log_aktivitas.' : 'Seluruh unduhan laporan tersimpan di tabel log_aktivitas.' }}</span>
                 <div class="panel__links">
-                    <a href="{{ route('admin.pengaturan') }}">Pengaturan Sistem</a>
+                    @if ($canManage)
+                        <a href="{{ route('admin.pengaturan') }}">Pengaturan Sistem</a>
+                    @endif
                 </div>
             </div>
         </section>
     </div>
 
+    @if ($canManage)
     <aside class="side-stack" aria-label="Backup dan arsip">
         <section class="panel" id="backup" aria-labelledby="backup-title">
             <div class="panel__head">
@@ -269,5 +283,6 @@
             </div>
         </section>
     </aside>
+    @endif
 </div>
 @endsection

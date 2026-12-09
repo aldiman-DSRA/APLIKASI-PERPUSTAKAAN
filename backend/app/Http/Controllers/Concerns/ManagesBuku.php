@@ -136,6 +136,7 @@ trait ManagesBuku
             'isbn' => ['nullable', 'string', 'max:20'],
             'judul_buku' => ['required', 'string', 'max:200'],
             'tahun_terbit' => ['nullable', 'integer', 'min:1900', 'max:'.(now()->year + 1)],
+            'harga_satuan' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'jumlah_total' => ['required', 'integer', 'min:0', 'max:100000'],
             'stok_tersedia' => ['required', 'integer', 'min:0', 'max:100000', 'lte:jumlah_total'],
             'id_kategori' => ['required', 'string', 'exists:kategori,id_kategori'],

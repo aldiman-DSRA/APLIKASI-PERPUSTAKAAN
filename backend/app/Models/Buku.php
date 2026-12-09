@@ -24,6 +24,7 @@ class Buku extends Model
         'isbn',
         'judul_buku',
         'tahun_terbit',
+        'harga_satuan',
         'jumlah_total',
         'stok_tersedia',
         'id_kategori',
@@ -35,6 +36,7 @@ class Buku extends Model
     {
         return [
             'tahun_terbit' => 'integer',
+            'harga_satuan' => 'float',
             'jumlah_total' => 'integer',
             'stok_tersedia' => 'integer',
         ];

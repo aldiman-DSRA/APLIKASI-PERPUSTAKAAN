@@ -26,7 +26,7 @@
         </div>
         <div class="actions">
             <button type="button" class="btn" onclick="window.print()">Cetak / Simpan PDF</button>
-            <a class="btn btn--ghost" href="{{ route('admin.laporan') }}">Kembali</a>
+            <a class="btn btn--ghost" href="{{ route(request()->routeIs('kepala.*') ? 'kepala.laporan' : 'admin.laporan') }}">Kembali</a>
         </div>
     </div>
 

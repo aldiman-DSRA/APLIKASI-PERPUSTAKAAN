@@ -45,7 +45,7 @@ Border-right: 1px color/border (#DDE5DF)
   │    │    └─ StatusChip "● Aktif" 9px Semibold fill color/success
   │    ├─ Meta "● Petugas Aktif Bertugas"
   │    │   — 9.5px fill color/text-muted, mt 8
-  │    └─ Desk "Meja Sirkulasi A-02"
+  │    └─ Desk "Meja Sirkulasi"
   │        — 9.5px Semibold fill color/brand-primary
   │
   ├─ Nav (X 12, mt 20)
@@ -104,7 +104,7 @@ Latar: color/surface-card, border-bottom 1px color/border
   │    ├─ Left
   │    │    ├─ Eyebrow "Dashboard Meja Kerja"
   │    │    │   — 11px Semibold uppercase fill color/text-muted
-  │    │    ├─ H1 "Meja Sirkulasi A-02"
+  │    │    ├─ H1 "Meja Sirkulasi"
   │    │    │   — 30px Bold fill color/text-ink
   │    │    └─ PageSub layout row gap 10
   │    │         ├─ "07.30–15.30 WIB" 12px fill color/text-muted
