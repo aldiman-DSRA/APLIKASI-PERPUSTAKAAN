@@ -27,10 +27,30 @@ class BrandMark extends StatelessWidget {
           ),
         ],
       ),
-      child: Icon(
-        Icons.auto_stories_rounded,
-        color: Colors.white,
-        size: size * 0.5,
+      child: SizedBox.expand(
+        child: Stack(
+          children: <Widget>[
+            Center(
+              child: Icon(
+                Icons.menu_book_rounded,
+                color: Colors.white,
+                size: size * 0.55,
+              ),
+            ),
+            Positioned(
+              top: size * 0.17,
+              right: size * 0.17,
+              child: Container(
+                width: size * 0.13,
+                height: size * 0.22,
+                decoration: BoxDecoration(
+                  color: AppColors.accent,
+                  borderRadius: BorderRadius.circular(size * 0.04),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

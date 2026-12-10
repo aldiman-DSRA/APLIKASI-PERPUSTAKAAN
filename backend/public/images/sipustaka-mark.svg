@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none" role="img" aria-label="SiPustaka">
+  <rect x="4" y="4" width="152" height="152" rx="38" fill="#1F3A2E"/>
+  <path d="M80 57C67 46 51 43 34 48v53c17-5 33-2 46 9V57Z" fill="#FFFDF8"/>
+  <path d="M80 57c13-11 29-14 46-9v53c-17-5-33-2-46 9V57Z" fill="#E8EFE7"/>
+  <path d="M80 58v51M45 66c9-2 18 0 26 4M45 79c9-2 18 0 26 4M115 66c-9-2-18 0-26 4M115 79c-9-2-18 0-26 4" stroke="#76947D" stroke-width="4" stroke-linecap="round"/>
+  <path d="M108 43c9-12 22-13 29-12-1 13-9 23-22 24M97 54l24-17" stroke="#E58A52" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

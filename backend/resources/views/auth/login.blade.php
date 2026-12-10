@@ -7,9 +7,7 @@
     <meta name="description" content="Portal login petugas dan admin SiPustaka — Sistem Perpustakaan Terpadu.">
     <title>Masuk SiPustaka — Portal Petugas &amp; Admin</title>
 
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=poppins:400,500,600,700" rel="stylesheet">
-    <link rel="stylesheet" href="{{ '/css/sipustaka-auth.css' }}?v=5">
+    <link rel="stylesheet" href="{{ '/css/sipustaka-auth.css' }}?v=6">
 </head>
 <body>
     <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
@@ -17,7 +15,7 @@
     <header class="topbar">
         <div class="container topbar__main">
             <a class="brand" href="{{ url('/') }}" aria-label="SiPustaka — beranda">
-                <span class="brand__mark" aria-hidden="true">S</span>
+                <span class="brand__mark brand__mark--logo" aria-hidden="true"><img src="{{ asset('images/sipustaka-mark.svg') }}" alt=""></span>
                 <span class="brand__text">
                     <strong>SiPustaka</strong>
                     <small>Sistem Perpustakaan Terpadu</small>
@@ -25,27 +23,26 @@
             </a>
 
             <div class="topbar__server">
-                <span class="server-title">Server Utama S1 &amp; Pascasarjana</span>
-                <span class="server-sub">Portal operasional &amp; manajemen sistem perpustakaan terpadu</span>
+                <span class="server-title">Portal Operasional Perpustakaan</span>
+                <span class="server-sub">Akses internal petugas dan pengelola SiPustaka</span>
             </div>
 
-            <div class="badges" aria-label="Status sistem">
-                <span class="badge">V4.8 LTS</span>
-                <span class="badge"><span class="dot"></span>PostgreSQL / MySQL <b>Active</b></span>
-                <span class="badge">BCrypt 256-bit</span>
-                <span class="badge"><span class="dot"></span>SIAKAD Sync Real-Time</span>
+            <div class="badges" aria-label="Informasi portal">
+                <span class="badge">Portal Petugas</span>
+                <span class="badge">Autentikasi Sesi</span>
+                <span class="badge">Admin &amp; Petugas</span>
             </div>
         </div>
 
         <div class="topbar__strip">
             <div class="container topbar__strip-inner">
                 <span class="chip">Akses Internal Pegawai</span>
-                <span class="strip-label">Integrasi Arsitektur ERD SiPustaka</span>
+                <span class="strip-label">Layanan perpustakaan dalam satu portal</span>
                 <div class="strip-right">
-                    <span>Protokol Keamanan: ISO 27001</span>
-                    <span class="online"><span class="dot"></span>ONLINE</span>
-                    <span>Latensi: 14ms</span>
-                    <span>Enkripsi TLS 1.3 Aktif</span>
+                    <span>Perlindungan CSRF</span>
+                    <span>Web &amp; Mobile</span>
+                    <span>Login dibatasi</span>
+                    <span>Akses berbasis peran</span>
                 </div>
             </div>
         </div>
@@ -206,7 +203,7 @@
 
                         <label class="remember" for="remember">
                             <input type="checkbox" id="remember" name="remember" value="1" @checked(old('remember'))>
-                            <span>Ingat sesi terautentikasi di stasiun kerja ini (8 jam kerja shift)</span>
+                            <span>Ingat sesi pada perangkat ini</span>
                         </label>
 
                         <button type="submit" class="btn-primary">
@@ -217,7 +214,7 @@
                             </svg>
                         </button>
 
-                        <p class="login-card__meta">Dilindungi BCrypt 256-bit &bull; TLS 1.3 &bull; ISO 27001</p>
+                        <p class="login-card__meta">Verifikasi kata sandi &bull; Perlindungan CSRF &bull; Percobaan login dibatasi</p>
                     </form>
 
                     @if (app()->environment(['local', 'development']))
@@ -226,9 +223,9 @@
                 </div>
 
                 <div class="login-foot">
-                    <span>Petugas PIC: <b>Sdr. Dimas</b> (NIP 1992&hellip;)</span>
-                    <span class="ok"><span class="dot"></span>Terverifikasi</span>
-                    <span>Koordinator: <b>Ibu Rahmawati, S.Sos.</b></span>
+                    <span>Portal internal perpustakaan kampus</span>
+                    <span class="ok"><span class="dot"></span>Akses petugas</span>
+                    <span>Gunakan akun yang diberikan administrator</span>
                 </div>
             </div>
         </section>
@@ -237,12 +234,12 @@
     <footer class="site-footer">
         <div class="container footer__inner">
             <div class="footer__brand">
-                <b>SiPustaka</b> &mdash; Server Utama S1 &amp; Pascasarjana
+                <b>SiPustaka</b> &mdash; Sistem Informasi Perpustakaan
                 <small>Portal Operasional &amp; Manajemen Sistem Perpustakaan Terpadu</small>
             </div>
             <div class="footer__meta">
-                Protokol Keamanan: ISO 27001<br>
-                Latensi: 14ms &bull; Enkripsi TLS 1.3 Aktif &bull; Host: 10.20.1.15
+                Portal Petugas &amp; Admin<br>
+                Sesi terlindungi &bull; Akses berbasis peran
             </div>
         </div>
     </footer>

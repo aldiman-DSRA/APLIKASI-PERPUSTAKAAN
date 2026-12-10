@@ -7,11 +7,9 @@
     <title>@yield('title', 'Katalog Buku') — SiPustaka</title>
     <meta name="description" content="@yield('description', 'Katalog daring koleksi perpustakaan kampus. Cari buku, cek ketersediaan, dan temukan lokasi rak tanpa perlu masuk.')">
 
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=poppins:400,500,600,700" rel="stylesheet">
-    <link rel="stylesheet" href="{{ '/css/sipustaka-petugas.css' }}?v=1">
-    <link rel="stylesheet" href="{{ '/css/sipustaka-crud.css' }}?v=1">
-    <link rel="stylesheet" href="{{ '/css/sipustaka-opac.css' }}?v=1">
+    <link rel="stylesheet" href="{{ '/css/sipustaka-petugas.css' }}?v=4">
+    <link rel="stylesheet" href="{{ '/css/sipustaka-crud.css' }}?v=4">
+    <link rel="stylesheet" href="{{ '/css/sipustaka-opac.css' }}?v=4">
 </head>
 <body class="opac-body">
     <a class="skip-link" href="#opac-content">Lewati ke konten utama</a>
@@ -19,7 +17,7 @@
     <header class="opac-header">
         <div class="opac-header__inner">
             <a class="opac-brand" href="{{ route('opac.index') }}" aria-label="SiPustaka — beranda katalog">
-                <span class="opac-brand__mark" aria-hidden="true">S</span>
+                <span class="opac-brand__mark opac-brand__mark--logo" aria-hidden="true"><img src="{{ asset('images/sipustaka-mark.svg') }}" alt=""></span>
                 <span class="opac-brand__text">
                     <strong>SiPustaka</strong>
                     <small>Katalog Perpustakaan</small>

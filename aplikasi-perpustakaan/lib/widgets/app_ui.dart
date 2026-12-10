@@ -29,13 +29,13 @@ class AppCard extends StatelessWidget {
     final BoxDecoration decoration = BoxDecoration(
       color: gradient == null ? color : null,
       gradient: gradient,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(18),
       border: border ? Border.all(color: AppColors.line) : null,
       boxShadow: <BoxShadow>[
         BoxShadow(
           color: AppColors.primaryDark.withValues(alpha: 0.035),
-          blurRadius: 18,
-          offset: const Offset(0, 8),
+          blurRadius: 16,
+          offset: const Offset(0, 6),
         ),
       ],
     );
@@ -49,7 +49,7 @@ class AppCard extends StatelessWidget {
     if (onTap == null) return box;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(18),
       child: box,
     );
   }
@@ -80,7 +80,7 @@ class SectionHeader extends StatelessWidget {
               children: <Widget>[
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                     color: AppColors.ink,
@@ -90,10 +90,10 @@ class SectionHeader extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.muted,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontSize: 12,
+                          color: AppColors.muted,
+                        ),
                   ),
                 ],
               ],

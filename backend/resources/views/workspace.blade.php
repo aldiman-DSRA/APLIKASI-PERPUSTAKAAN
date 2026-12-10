@@ -7,9 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Dashboard Meja Kerja — SiPustaka</title>
 
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=poppins:400,500,600,700" rel="stylesheet">
-    <link rel="stylesheet" href="{{ '/css/sipustaka-petugas.css' }}?v=1">
+    <link rel="stylesheet" href="{{ '/css/sipustaka-petugas.css' }}?v=4">
 </head>
 <body>
     <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
@@ -17,7 +15,7 @@
     <div class="app">
         <aside class="sidebar" id="sidebar" aria-label="Navigasi petugas">
             <a class="brand" href="{{ url('/') }}" aria-label="SiPustaka — beranda">
-                <span class="brand__mark" aria-hidden="true">S</span>
+                <span class="brand__mark brand__mark--logo" aria-hidden="true"><img src="{{ asset('images/sipustaka-mark.svg') }}" alt=""></span>
                 <span class="brand__text">
                     <strong>SiPustaka</strong>
                     <small>Sistem Perpustakaan Terpadu</small>

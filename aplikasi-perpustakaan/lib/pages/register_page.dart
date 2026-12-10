@@ -490,7 +490,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 8,
+                  fontSize: 10,
                   fontWeight: FontWeight.w800,
                   color: AppColors.primary,
                   letterSpacing: 2.2,
@@ -907,7 +907,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         const Text(
                           'NAMA ANGGOTA',
                           style: TextStyle(
-                            fontSize: 8.5,
+                            fontSize: 10,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.6,
                             color: Color(0xB3FFFFFF),
@@ -961,7 +961,7 @@ class _RegisterPageState extends State<RegisterPage> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 8,
+            fontSize: 10,
             fontWeight: FontWeight.w800,
             letterSpacing: 1.2,
             color: Color(0xB3FFFFFF),

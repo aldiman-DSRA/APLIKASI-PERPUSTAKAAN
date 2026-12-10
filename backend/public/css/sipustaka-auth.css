@@ -1,14 +1,14 @@
 :root {
     color-scheme: light;
-    --color-primary: #2F5D46;
-    --color-secondary: #7FA05F;
-    --color-accent: #E07B39;
+    --color-primary: #315B45;
+    --color-secondary: #76947D;
+    --color-accent: #E58A52;
     --color-accent-text: #9C4E1E;
-    --color-background: #F3EDE5;
+    --color-background: #F6F8F5;
     --color-surface: #FFFFFF;
-    --color-text: #1F3A2E;
-    --color-text-muted: #55665D;
-    --color-border: #DDE5DF;
+    --color-text: #1F3027;
+    --color-text-muted: #65746A;
+    --color-border: #E5EAE4;
     --color-info: #3E6EC4;
     --color-purple: #6E4FC7;
     --color-danger: #C13232;
@@ -20,7 +20,7 @@
     --page-padding: 32px;
     --content-max: 1440px;
 
-    --font-family: 'Poppins', 'Nunito', 'Inter', sans-serif;
+    --font-family: 'Roboto', 'Segoe UI', Arial, sans-serif;
     --font-h1: 30px;
     --font-body: 14px;
     --motion: 250ms;
@@ -131,6 +131,19 @@ svg {
     font-size: 21px;
     font-weight: 700;
     box-shadow: var(--shadow-soft);
+}
+
+.brand__mark--logo {
+    overflow: hidden;
+    background: transparent;
+    box-shadow: none;
+}
+
+.brand__mark--logo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
 }
 
 .brand__text {

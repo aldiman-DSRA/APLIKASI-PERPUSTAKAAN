@@ -26,10 +26,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', $isKepalaArea ? 'Dashboard Pimpinan' : 'Dashboard Admin') - SiPustaka</title>
 
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=poppins:400,500,600,700" rel="stylesheet">
-    <link rel="stylesheet" href="{{ '/css/sipustaka-petugas.css' }}?v=1">
-    <link rel="stylesheet" href="{{ '/css/sipustaka-admin.css' }}?v=2">
+    <link rel="stylesheet" href="{{ '/css/sipustaka-petugas.css' }}?v=4">
+    <link rel="stylesheet" href="{{ '/css/sipustaka-admin.css' }}?v=4">
     @stack('styles')
 </head>
 <body>
@@ -38,7 +36,7 @@
     <div class="app" id="app">
         <aside class="sidebar admin-sidebar" id="sidebar" aria-label="Navigasi {{ $isKepalaArea ? 'pimpinan' : 'admin' }}">
             <a class="brand" href="{{ $homeRoute }}" aria-label="SiPustaka - beranda {{ $isKepalaArea ? 'pimpinan' : 'admin' }}">
-                <span class="brand__mark" aria-hidden="true">S</span>
+                <span class="brand__mark brand__mark--logo" aria-hidden="true"><img src="{{ asset('images/sipustaka-mark.svg') }}" alt=""></span>
                 <span class="brand__text">
                     <strong>SiPustaka</strong>
                     <small>{{ $isKepalaArea ? 'Dashboard Pimpinan Perpustakaan' : 'Sistem Perpustakaan Terpadu' }}</small>

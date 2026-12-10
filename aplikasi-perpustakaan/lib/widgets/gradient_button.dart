@@ -19,7 +19,7 @@ class GradientButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 54,
+      height: 52,
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -27,19 +27,19 @@ class GradientButton extends StatelessWidget {
           end: Alignment.centerRight,
           colors: <Color>[AppColors.primary, AppColors.primaryDark],
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         boxShadow: <BoxShadow>[
           BoxShadow(
             color: AppColors.primary.withValues(alpha: 0.28),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           onTap: loading ? null : onPressed,
           child: Center(
             child: loading
@@ -62,7 +62,7 @@ class GradientButton extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: 0.9,
+                            letterSpacing: 0.3,
                             color: Colors.white,
                           ),
                         ),

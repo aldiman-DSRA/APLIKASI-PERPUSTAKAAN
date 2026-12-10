@@ -277,7 +277,7 @@ class MemberCardPage extends StatelessWidget {
           label,
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.45),
-            fontSize: 8.5,
+            fontSize: 10,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.1,
           ),
