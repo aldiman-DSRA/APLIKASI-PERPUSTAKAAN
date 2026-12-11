@@ -1,4 +1,4 @@
-# SiPustaka — Sistem Informasi Perpustakaan Kampus
+﻿# SiPustaka - Sistem Informasi Perpustakaan Kampus
 
 **SiPustaka** adalah sistem informasi perpustakaan kampus (Web & Mobile) yang terdiri dari backend & dashboard web berbasis **Laravel 12**, aplikasi mobile anggota berbasis **Flutter**, serta dokumentasi desain UI/UX dan arsitektur sistem.
 
@@ -8,12 +8,13 @@
 
 ```text
 APLIKASI-PERPUSTAKAAN/
-├── backend/                  # Backend REST API (Sanctum) & Web Dashboard Admin/Petugas (Laravel 12)
+├── backend/                  # Backend REST API (Sanctum) & Web Dashboard Admin/Petugas/Kepala (Laravel 12)
 ├── aplikasi-perpustakaan/    # Aplikasi Mobile Anggota (Flutter)
+├── docs/                     # Dokumentasi proyek (PRD, flowchart/ERD, alur, SPK, desain)
+│   └── legacy/               # Arsip SQL legacy (tidak dipakai)
 ├── figcraft/                 # Aset desain UI/UX (.figcraft & preview HTML)
-├── Aturan_Desain_UI_UX_Website_Perpustakaan.md
-├── DOKUMENTASI_FLOWCHART_DAN_ERD.md
-└── PRD_-_Sistem_Informasi_Perpustakaan_Kampus__Web___Mobile_.docx
+├── README.md
+└── render.env.example        # Contoh variabel environment untuk deploy (tanpa secret)
 ```
 
 ---
@@ -30,16 +31,16 @@ APLIKASI-PERPUSTAKAAN/
 ### Aplikasi Mobile (`aplikasi-perpustakaan/`)
 - **Flutter** (Dart SDK `^3.13.5`)
 - **Dependencies**:
-  - `http` (`^1.6.0`) — komunikasi REST API
-  - `shared_preferences` (`^2.5.3`) — penyimpanan token autentikasi lokal
-  - `qr_flutter` (`^4.1.0`) — render QR Code anggota
+  - `http` (`^1.6.0`) - komunikasi REST API
+  - `shared_preferences` (`^2.5.3`) - penyimpanan token autentikasi lokal
+  - `qr_flutter` (`^4.1.0`) - render QR Code anggota
   - `cupertino_icons` (`^1.0.8`)
 
 ---
 
 ## Fitur Utama
 
-### 1. Katalog Daring Publik / OPAC (`backend/`) — tanpa login
+### 1. Katalog Daring Publik / OPAC (`backend/`) - tanpa login
 - **Beranda & Katalog (`/`, `/katalog`)**: Pencarian berdasarkan judul, penulis, ISBN, penerbit, atau kategori; filter ketersediaan; pengurutan; serta paginasi.
 - **Detail Buku (`/katalog/{id_buku}`)**: Informasi bibliografi, jumlah eksemplar, stok tersedia, status pinjam, dan lokasi rak.
 - **Ramah akses & responsif**: Skip link, label formulir, focus ring, dan layout adaptif memakai design token SiPustaka (`public/css/sipustaka-opac.css`).
@@ -105,7 +106,7 @@ mysql -u root -p sipustaka < database/seeders/sipustaka_seed.sql
 
 Seed SQL tersebut hanya untuk MySQL/MariaDB dan tidak idempoten; jalankan satu kali. Untuk SQLite, `php artisan db:seed` membuat akun petugas demo; data katalog bisa ditambahkan melalui panel admin.
 
-`backend/database/sipustaka.sql` adalah dump legacy yang sudah tidak dipakai. File itu berisi perintah hapus/buat ulang database dan skemanya tertinggal dari migrasi; **jangan diimpor**. Migrasi Laravel adalah satu-satunya sumber skema.
+`docs/legacy/sipustaka.sql` adalah dump legacy/arsip yang sudah tidak dipakai. File itu berisi perintah hapus/buat ulang database dan skemanya tertinggal dari migrasi; **jangan diimpor**. Migrasi Laravel adalah satu-satunya sumber skema.
 
 Install dependency frontend dan build aset:
 
@@ -162,8 +163,16 @@ Setelah menjalankan `php artisan db:seed` pada lingkungan SQLite lokal atau meng
 
 ## Dokumentasi Tambahan
 
-- Alur kerja petugas (implementasi aktual): [`ALUR_PETUGAS.md`](ALUR_PETUGAS.md)
-- Rancangan SPK prioritas pengadaan buku dengan SAW: [`SPK_SAW_PENGADAAN.md`](SPK_SAW_PENGADAAN.md)
+- Alur kerja petugas (implementasi aktual): [`docs/ALUR_PETUGAS.md`](docs/ALUR_PETUGAS.md)
+- Rancangan SPK prioritas pengadaan buku dengan SAW: [`docs/SPK_SAW_PENGADAAN.md`](docs/SPK_SAW_PENGADAAN.md)
 - Desain UI/UX & Preview HTML: [`figcraft/FRAME_INDEX.md`](figcraft/FRAME_INDEX.md)
-- Aturan Desain UI/UX Web: [`Aturan_Desain_UI_UX_Website_Perpustakaan.md`](Aturan_Desain_UI_UX_Website_Perpustakaan.md)
-- Flowchart & ERD: [`DOKUMENTASI_FLOWCHART_DAN_ERD.md`](DOKUMENTASI_FLOWCHART_DAN_ERD.md)
+- Aturan Desain UI/UX Web: [`docs/Aturan_Desain_UI_UX_Website_Perpustakaan.md`](docs/Aturan_Desain_UI_UX_Website_Perpustakaan.md)
+- Flowchart & ERD: [`docs/DOKUMENTASI_FLOWCHART_DAN_ERD.md`](docs/DOKUMENTASI_FLOWCHART_DAN_ERD.md)
+- Dokumen PRD: [`docs/PRD_-_Sistem_Informasi_Perpustakaan_Kampus__Web___Mobile_.docx`](docs/PRD_-_Sistem_Informasi_Perpustakaan_Kampus__Web___Mobile_.docx)
+
+---
+
+## Catatan Deploy
+
+- Gunakan `render.env.example` sebagai referensi variabel environment (jangan isi secret nyata di file yang di-commit).
+- Panduan deploy Render ada di [`backend/RENDER.md`](backend/RENDER.md).
