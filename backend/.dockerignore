@@ -17,3 +17,5 @@ storage/framework/views/*
 tests
 phpunit.xml
 .phpunit*
+
+bootstrap/cache/*.php
