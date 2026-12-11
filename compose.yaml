@@ -1,0 +1,45 @@
+services:
+  db:
+    image: mysql:8.4
+    container_name: sipustaka-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: sipustaka
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Isi MYSQL_ROOT_PASSWORD di file .env.docker}
+    volumes:
+      - sipustaka_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: sipustaka-app
+    restart: unless-stopped
+    ports:
+      - "8000:10000"
+    environment:
+      APP_NAME: SiPustaka
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Isi APP_KEY di file .env.docker}
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: mysql
+      DB_HOST: host.docker.internal
+      DB_PORT: 3306
+      DB_DATABASE: sipustaka
+      DB_USERNAME: root
+      DB_PASSWORD: ""
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  sipustaka_mysql_data:
