@@ -339,10 +339,7 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
         AppColors.danger,
       ),
       AppNotificationType.dueSoon => (Icons.schedule_rounded, AppColors.accent),
-      AppNotificationType.loan => (
-        Icons.menu_book_rounded,
-        AppColors.primary,
-      ),
+      AppNotificationType.loan => (Icons.menu_book_rounded, AppColors.primary),
       AppNotificationType.fine => (Icons.payments_outlined, AppColors.danger),
       AppNotificationType.reservation => (
         Icons.bookmark_added_rounded,

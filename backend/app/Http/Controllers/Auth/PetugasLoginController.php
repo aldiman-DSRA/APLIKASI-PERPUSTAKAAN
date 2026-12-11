@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Petugas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -47,13 +49,21 @@ class PetugasLoginController extends Controller
             ]);
         }
 
-        if (! Auth::guard('petugas')->attempt($credentials, $remember)) {
+        // Cari username tanpa membedakan huruf besar/kecil. MySQL *_ci sudah
+        // case-insensitive, PostgreSQL belum, jadi samakan lewat LOWER().
+        $petugas = Petugas::query()
+            ->whereRaw('LOWER(username) = ?', [Str::lower($credentials['username'])])
+            ->first();
+
+        if (! $petugas || ! Hash::check($credentials['password'], $petugas->password_hash)) {
             RateLimiter::hit($throttleKey, 60);
 
             throw ValidationException::withMessages([
                 'username' => 'NIP/username atau kata sandi dinas tidak sesuai.',
             ]);
         }
+
+        Auth::guard('petugas')->login($petugas, $remember);
 
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();

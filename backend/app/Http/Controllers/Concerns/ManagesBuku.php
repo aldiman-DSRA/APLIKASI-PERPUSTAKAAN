@@ -25,9 +25,9 @@ trait ManagesBuku
             ->with(['kategori', 'penerbit', 'rak', 'penulis'])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($nested) use ($search) {
-                    $nested->where('judul_buku', 'like', '%'.$search.'%')
-                        ->orWhere('isbn', 'like', '%'.$search.'%')
-                        ->orWhere('id_buku', 'like', '%'.$search.'%');
+                    $nested->whereLike('judul_buku', '%'.$search.'%')
+                        ->orWhereLike('isbn', '%'.$search.'%')
+                        ->orWhereLike('id_buku', '%'.$search.'%');
                 });
             })
             ->orderBy('judul_buku')

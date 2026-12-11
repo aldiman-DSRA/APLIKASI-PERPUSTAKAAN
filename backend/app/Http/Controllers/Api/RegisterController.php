@@ -6,12 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\Anggota;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class RegisterController extends Controller
 {
     public function __invoke(Request $request): JsonResponse
     {
+        $request->merge([
+            'nim_nidn' => trim((string) $request->input('nim_nidn')),
+            'email' => Str::lower(trim((string) $request->input('email'))),
+        ]);
+
         $rules = [
             'nim_nidn' => ['required', 'string', 'max:20', 'unique:anggota,nim_nidn'],
             'nama_lengkap' => ['required', 'string', 'max:100'],

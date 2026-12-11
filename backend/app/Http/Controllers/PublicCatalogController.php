@@ -26,11 +26,11 @@ class PublicCatalogController extends Controller
             ->with(['kategori', 'penerbit', 'rak', 'penulis'])
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($nested) use ($q) {
-                    $nested->where('judul_buku', 'like', '%'.$q.'%')
-                        ->orWhere('isbn', 'like', '%'.$q.'%')
-                        ->orWhereHas('penulis', fn ($p) => $p->where('nama_penulis', 'like', '%'.$q.'%'))
-                        ->orWhereHas('penerbit', fn ($p) => $p->where('nama_penerbit', 'like', '%'.$q.'%'))
-                        ->orWhereHas('kategori', fn ($k) => $k->where('nama_kategori', 'like', '%'.$q.'%'));
+                    $nested->whereLike('judul_buku', '%'.$q.'%')
+                        ->orWhereLike('isbn', '%'.$q.'%')
+                        ->orWhereHas('penulis', fn ($p) => $p->whereLike('nama_penulis', '%'.$q.'%'))
+                        ->orWhereHas('penerbit', fn ($p) => $p->whereLike('nama_penerbit', '%'.$q.'%'))
+                        ->orWhereHas('kategori', fn ($k) => $k->whereLike('nama_kategori', '%'.$q.'%'));
                 });
             })
             ->when($kategori !== '', fn ($query) => $query->where('id_kategori', $kategori))

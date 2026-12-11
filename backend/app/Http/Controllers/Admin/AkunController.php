@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -22,10 +23,10 @@ class AkunController extends Controller
         $items = Petugas::query()
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($nested) use ($search) {
-                    $nested->where('id_petugas', 'like', '%'.$search.'%')
-                        ->orWhere('username', 'like', '%'.$search.'%')
-                        ->orWhere('nama_petugas', 'like', '%'.$search.'%')
-                        ->orWhere('peran', 'like', '%'.$search.'%');
+                    $nested->whereLike('id_petugas', '%'.$search.'%')
+                        ->orWhereLike('username', '%'.$search.'%')
+                        ->orWhereLike('nama_petugas', '%'.$search.'%')
+                        ->orWhereLike('peran', '%'.$search.'%');
                 });
             })
             ->orderBy('nama_petugas')
@@ -51,6 +52,10 @@ class AkunController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $request->merge([
+            'username' => Str::lower(trim((string) $request->input('username'))),
+        ]);
+
         $validated = $request->validate([
             'username' => ['required', 'string', 'max:30', 'unique:petugas,username'],
             'nama_petugas' => ['required', 'string', 'max:100'],
@@ -80,6 +85,10 @@ class AkunController extends Controller
 
     public function update(Request $request, Petugas $petugas): RedirectResponse
     {
+        $request->merge([
+            'username' => Str::lower(trim((string) $request->input('username'))),
+        ]);
+
         $validated = $request->validate([
             'username' => [
                 'required',

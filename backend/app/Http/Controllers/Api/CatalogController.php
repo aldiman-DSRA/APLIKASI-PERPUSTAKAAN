@@ -21,10 +21,10 @@ class CatalogController extends Controller
             ->with(['kategori', 'penerbit', 'rak', 'penulis'])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($nested) use ($search) {
-                    $nested->where('judul_buku', 'like', '%'.$search.'%')
-                        ->orWhere('isbn', 'like', '%'.$search.'%')
-                        ->orWhereHas('penulis', fn ($q) => $q->where('nama_penulis', 'like', '%'.$search.'%'))
-                        ->orWhereHas('kategori', fn ($q) => $q->where('nama_kategori', 'like', '%'.$search.'%'));
+                    $nested->whereLike('judul_buku', '%'.$search.'%')
+                        ->orWhereLike('isbn', '%'.$search.'%')
+                        ->orWhereHas('penulis', fn ($q) => $q->whereLike('nama_penulis', '%'.$search.'%'))
+                        ->orWhereHas('kategori', fn ($q) => $q->whereLike('nama_kategori', '%'.$search.'%'));
                 });
             })
             ->when($kategori !== '', fn ($q) => $q->where('id_kategori', $kategori))

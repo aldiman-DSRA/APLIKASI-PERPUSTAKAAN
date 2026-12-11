@@ -18,13 +18,13 @@ use App\Support\LibrarySettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class SirkulasiController extends Controller
 {
-
     public function index(Request $request, ReservationService $reservations): View
     {
         $reservations->expireDue();
@@ -39,8 +39,8 @@ class SirkulasiController extends Controller
 
         if ($search !== '') {
             $anggota = Anggota::query()
-                ->where('nim_nidn', $search)
-                ->orWhere('nama_lengkap', 'like', '%'.$search.'%')
+                ->whereRaw('LOWER(nim_nidn) = ?', [Str::lower($search)])
+                ->orWhereLike('nama_lengkap', '%'.$search.'%')
                 ->orderBy('nama_lengkap')
                 ->first();
 
@@ -89,7 +89,7 @@ class SirkulasiController extends Controller
                     $query->whereHas('buku', function ($bukuQuery) use ($scanKembali) {
                         $bukuQuery->where('id_buku', $scanKembali)
                             ->orWhere('isbn', $scanKembali)
-                            ->orWhere('judul_buku', 'like', '%'.$scanKembali.'%');
+                            ->orWhereLike('judul_buku', '%'.$scanKembali.'%');
                     });
                 })
                 ->orderBy('id_detail_peminjaman')
@@ -115,9 +115,9 @@ class SirkulasiController extends Controller
             ->where('stok_tersedia', '>', 0)
             ->when($searchBuku !== '', function ($query) use ($searchBuku) {
                 $query->where(function ($nested) use ($searchBuku) {
-                    $nested->where('id_buku', 'like', '%'.$searchBuku.'%')
-                        ->orWhere('isbn', 'like', '%'.$searchBuku.'%')
-                        ->orWhere('judul_buku', 'like', '%'.$searchBuku.'%');
+                    $nested->whereLike('id_buku', '%'.$searchBuku.'%')
+                        ->orWhereLike('isbn', '%'.$searchBuku.'%')
+                        ->orWhereLike('judul_buku', '%'.$searchBuku.'%');
                 });
             })
             ->when($searchBuku !== '', function ($query) use ($searchBuku) {

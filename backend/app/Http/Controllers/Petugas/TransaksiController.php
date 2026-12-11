@@ -105,13 +105,13 @@ class TransaksiController extends Controller
                 ->with(['anggota', 'details.buku'])
                 ->when($q !== '', function ($query) use ($q) {
                     $query->where(function ($nested) use ($q) {
-                        $nested->where('id_peminjaman', 'like', '%'.$q.'%')
+                        $nested->whereLike('id_peminjaman', '%'.$q.'%')
                             ->orWhereHas('anggota', function ($a) use ($q) {
-                                $a->where('nama_lengkap', 'like', '%'.$q.'%')
-                                    ->orWhere('nim_nidn', 'like', '%'.$q.'%');
+                                $a->whereLike('nama_lengkap', '%'.$q.'%')
+                                    ->orWhereLike('nim_nidn', '%'.$q.'%');
                             })
                             ->orWhereHas('details.buku', function ($b) use ($q) {
-                                $b->where('judul_buku', 'like', '%'.$q.'%');
+                                $b->whereLike('judul_buku', '%'.$q.'%');
                             });
                     });
                 })
@@ -161,13 +161,13 @@ class TransaksiController extends Controller
                 ->when($jenis === 'denda', fn ($query) => $query->whereHas('denda'))
                 ->when($q !== '', function ($query) use ($q) {
                     $query->where(function ($nested) use ($q) {
-                        $nested->where('id_pengembalian', 'like', '%'.$q.'%')
+                        $nested->whereLike('id_pengembalian', '%'.$q.'%')
                             ->orWhereHas('peminjaman.anggota', function ($a) use ($q) {
-                                $a->where('nama_lengkap', 'like', '%'.$q.'%')
-                                    ->orWhere('nim_nidn', 'like', '%'.$q.'%');
+                                $a->whereLike('nama_lengkap', '%'.$q.'%')
+                                    ->orWhereLike('nim_nidn', '%'.$q.'%');
                             })
                             ->orWhereHas('details.detailPeminjaman.buku', function ($b) use ($q) {
-                                $b->where('judul_buku', 'like', '%'.$q.'%');
+                                $b->whereLike('judul_buku', '%'.$q.'%');
                             });
                     });
                 })

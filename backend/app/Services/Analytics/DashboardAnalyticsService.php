@@ -8,7 +8,9 @@ use App\Models\Peminjaman;
 use App\Models\Reservasi;
 use App\Services\Spk\SawService;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -1320,8 +1322,8 @@ class DashboardAnalyticsService
     }
 
     /**
-     * @param  callable(\Illuminate\Database\Query\Builder): void|null  $scope
-     * @return \Illuminate\Support\Collection<string, int>
+     * @param  callable(Builder): void|null  $scope
+     * @return Collection<string, int>
      */
     private function monthlyCount(string $table, string $column, CarbonInterface $start, CarbonInterface $end, ?callable $scope = null)
     {
@@ -1343,7 +1345,7 @@ class DashboardAnalyticsService
 
     /**
      * @param  array<int, string>  $keys
-     * @param  \Illuminate\Support\Collection<string, mixed>|array<string, mixed>  $values
+     * @param  Collection<string, mixed>|array<string, mixed>  $values
      * @return array<int, int>
      */
     private function fillSeries(array $keys, $values): array
@@ -1358,23 +1360,30 @@ class DashboardAnalyticsService
 
     private function monthExpression(string $column): string
     {
-        return DB::connection()->getDriverName() === 'sqlite'
-            ? "strftime('%Y-%m', {$column})"
-            : "DATE_FORMAT({$column}, '%Y-%m')";
+        return match (DB::connection()->getDriverName()) {
+            'sqlite' => "strftime('%Y-%m', {$column})",
+            'pgsql' => "to_char({$column}, 'YYYY-MM')",
+            default => "DATE_FORMAT({$column}, '%Y-%m')",
+        };
     }
 
     private function dayOfWeekExpression(string $column): string
     {
-        return DB::connection()->getDriverName() === 'sqlite'
-            ? "CAST(strftime('%w', {$column}) AS INTEGER)"
-            : "(DAYOFWEEK({$column}) - 1)";
+        return match (DB::connection()->getDriverName()) {
+            'sqlite' => "CAST(strftime('%w', {$column}) AS INTEGER)",
+            // EXTRACT(DOW) sudah memakai 0 = Minggu, sama seperti strftime('%w').
+            'pgsql' => "EXTRACT(DOW FROM {$column})::int",
+            default => "(DAYOFWEEK({$column}) - 1)",
+        };
     }
 
     private function hourExpression(string $column): string
     {
-        return DB::connection()->getDriverName() === 'sqlite'
-            ? "CAST(strftime('%H', {$column}) AS INTEGER)"
-            : "HOUR({$column})";
+        return match (DB::connection()->getDriverName()) {
+            'sqlite' => "CAST(strftime('%H', {$column}) AS INTEGER)",
+            'pgsql' => "EXTRACT(HOUR FROM {$column})::int",
+            default => "HOUR({$column})",
+        };
     }
 
     private function labelForKey(string $key): string

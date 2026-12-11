@@ -65,21 +65,9 @@ ThemeData buildAppTheme() {
         height: 1.35,
         fontWeight: FontWeight.w600,
       ),
-      bodyLarge: TextStyle(
-        color: AppColors.ink,
-        fontSize: 15,
-        height: 1.5,
-      ),
-      bodyMedium: TextStyle(
-        color: AppColors.ink,
-        fontSize: 14,
-        height: 1.45,
-      ),
-      bodySmall: TextStyle(
-        color: AppColors.muted,
-        fontSize: 12,
-        height: 1.4,
-      ),
+      bodyLarge: TextStyle(color: AppColors.ink, fontSize: 15, height: 1.5),
+      bodyMedium: TextStyle(color: AppColors.ink, fontSize: 14, height: 1.45),
+      bodySmall: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4),
       labelLarge: TextStyle(
         color: AppColors.ink,
         fontSize: 14,

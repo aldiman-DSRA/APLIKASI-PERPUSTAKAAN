@@ -62,10 +62,7 @@ class _DashboardPageState extends State<DashboardPage>
     _member = widget.member;
     _loadReadNotifications();
     _loadAll();
-    _pollTimer = Timer.periodic(
-      const Duration(seconds: 30),
-      (_) => _loadAll(),
-    );
+    _pollTimer = Timer.periodic(const Duration(seconds: 30), (_) => _loadAll());
   }
 
   @override
@@ -779,8 +776,7 @@ class _DashboardPageState extends State<DashboardPage>
             reference: loan.id,
           ),
         );
-      } else if (loan.sedangDipinjam &&
-          selisihHariTanggal(loan.pinjam) >= -3) {
+      } else if (loan.sedangDipinjam && selisihHariTanggal(loan.pinjam) >= -3) {
         items.add(
           AppNotification(
             id: 'loan-approved-${loan.id}',

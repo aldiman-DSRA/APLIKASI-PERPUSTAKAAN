@@ -126,6 +126,7 @@ class MemberController extends Controller
     {
         $details = $p->details->map(function ($d) {
             $kembali = $d->detailPengembalian;
+
             return [
                 'id_detail_peminjaman' => $d->id_detail_peminjaman,
                 'id_buku' => $d->id_buku,
@@ -175,7 +176,9 @@ class MemberController extends Controller
     {
         $anggota = $request->user('anggota');
         $r = Reservasi::query()->where('id_reservasi', $id)->where('id_anggota', $anggota->id_anggota)->first();
-        if (! $r) return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
+        if (! $r) {
+            return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
+        }
 
         $reservations->cancel($r);
 
@@ -303,9 +306,15 @@ class MemberController extends Controller
             ->where('id_peminjaman', $id)
             ->where('id_anggota', $anggota->id_anggota)
             ->first();
-        if (! $p) return response()->json(['message' => 'Peminjaman tidak ditemukan.'], 404);
-        if (! $p->isActive()) return response()->json(['message' => 'Peminjaman tidak aktif.'], 422);
-        if ($p->isOverdue()) return response()->json(['message' => 'Peminjaman terlambat, tidak dapat diperpanjang.'], 422);
+        if (! $p) {
+            return response()->json(['message' => 'Peminjaman tidak ditemukan.'], 404);
+        }
+        if (! $p->isActive()) {
+            return response()->json(['message' => 'Peminjaman tidak aktif.'], 422);
+        }
+        if ($p->isOverdue()) {
+            return response()->json(['message' => 'Peminjaman terlambat, tidak dapat diperpanjang.'], 422);
+        }
         if ($reservations->dendaBelumLunas($anggota->id_anggota) > 0) {
             return response()->json(['message' => 'Anda masih memiliki denda belum lunas. Lunasi denda di meja sirkulasi terlebih dahulu.'], 422);
         }

@@ -90,10 +90,8 @@ class SectionHeader extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontSize: 12,
-                          color: AppColors.muted,
-                        ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(fontSize: 12, color: AppColors.muted),
                   ),
                 ],
               ],
@@ -420,7 +418,9 @@ class AppAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String? url = (photoUrl != null && photoUrl!.isNotEmpty) ? photoUrl : null;
+    final String? url = (photoUrl != null && photoUrl!.isNotEmpty)
+        ? photoUrl
+        : null;
     return Container(
       width: size,
       height: size,

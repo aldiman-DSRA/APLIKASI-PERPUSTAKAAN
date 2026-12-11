@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Anggota;
 use App\Models\Buku;
+use App\Models\Denda;
 use App\Models\DetailPeminjaman;
 use App\Models\Kategori;
 use App\Models\LokasiRak;
@@ -184,7 +185,7 @@ class AdminPanelTest extends TestCase
             'total_denda' => 5000,
         ]);
 
-        $dendaCap = \App\Models\Denda::query()->where('hari_terlambat', 10)->firstOrFail();
+        $dendaCap = Denda::query()->where('hari_terlambat', 10)->firstOrFail();
 
         $this->actingAs($petugas, 'petugas')
             ->post(route('petugas.sirkulasi.denda.lunas', $dendaCap->id_denda), [

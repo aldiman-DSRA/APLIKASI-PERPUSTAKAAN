@@ -772,11 +772,11 @@ class _BookDetailPageState extends State<BookDetailPage> {
     final Color color = siap ? AppColors.success : AppColors.accent;
     final String subtitle = siap
         ? (r.batasAmbil != null
-            ? 'Ambil di meja sirkulasi sebelum ${formatTanggal(r.batasAmbil, denganWaktu: true)}.'
-            : 'Siap diambil di meja sirkulasi dalam 1x24 jam.')
+              ? 'Ambil di meja sirkulasi sebelum ${formatTanggal(r.batasAmbil, denganWaktu: true)}.'
+              : 'Siap diambil di meja sirkulasi dalam 1x24 jam.')
         : (r.posisiAntrean != null && r.jumlahAntrean != null
-            ? 'Antrean ke-${r.posisiAntrean} dari ${r.jumlahAntrean}.${r.estimasiTersedia != null ? ' Estimasi kembali: ${formatTanggal(r.estimasiTersedia)}.' : ''}'
-            : 'Anda sudah masuk daftar tunggu buku ini.');
+              ? 'Antrean ke-${r.posisiAntrean} dari ${r.jumlahAntrean}.${r.estimasiTersedia != null ? ' Estimasi kembali: ${formatTanggal(r.estimasiTersedia)}.' : ''}'
+              : 'Anda sudah masuk daftar tunggu buku ini.');
 
     return AppCard(
       color: color.withValues(alpha: 0.08),
@@ -1034,8 +1034,8 @@ class _BookDetailPageState extends State<BookDetailPage> {
           _reserving
               ? 'Memproses...'
               : (book.tersedia
-                  ? 'Reservasi Pengambilan'
-                  : 'Masuk Daftar Tunggu'),
+                    ? 'Reservasi Pengambilan'
+                    : 'Masuk Daftar Tunggu'),
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
       ),

@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -22,10 +23,10 @@ trait ManagesAnggota
         $items = Anggota::query()
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($nested) use ($search) {
-                    $nested->where('id_anggota', 'like', '%'.$search.'%')
-                        ->orWhere('nim_nidn', 'like', '%'.$search.'%')
-                        ->orWhere('nama_lengkap', 'like', '%'.$search.'%')
-                        ->orWhere('email', 'like', '%'.$search.'%');
+                    $nested->whereLike('id_anggota', '%'.$search.'%')
+                        ->orWhereLike('nim_nidn', '%'.$search.'%')
+                        ->orWhereLike('nama_lengkap', '%'.$search.'%')
+                        ->orWhereLike('email', '%'.$search.'%');
                 });
             })
             ->orderBy('nama_lengkap')
@@ -139,6 +140,13 @@ trait ManagesAnggota
     private function validateAnggota(Request $request, ?Anggota $anggota = null): array
     {
         $ignore = $anggota?->getKey();
+
+        $request->merge([
+            'nim_nidn' => trim((string) $request->input('nim_nidn')),
+            'email' => $request->filled('email')
+                ? Str::lower(trim((string) $request->input('email')))
+                : null,
+        ]);
 
         return $request->validate([
             'nim_nidn' => [

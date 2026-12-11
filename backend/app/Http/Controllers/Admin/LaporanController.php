@@ -196,11 +196,21 @@ class LaporanController extends Controller
             'log_aktivitas',
         ];
 
-        $pdo = DB::connection()->getPdo();
+        $connection = DB::connection();
+        $driver = $connection->getDriverName();
+        $pdo = $connection->getPdo();
+
+        // PostgreSQL memakai tanda kutip ganda; MySQL/MariaDB/SQLite memakai backtick.
+        $quoteIdentifier = function (string $identifier) use ($driver): string {
+            $quote = $driver === 'pgsql' ? '"' : '`';
+
+            return $quote.str_replace($quote, $quote.$quote, $identifier).$quote;
+        };
+
         $sql = [];
         $sql[] = '-- SiPustaka Database Backup';
         $sql[] = '-- Generated at: '.now()->toIso8601String();
-        $sql[] = '-- Driver: '.DB::connection()->getDriverName();
+        $sql[] = '-- Driver: '.$driver;
         $sql[] = '';
 
         foreach ($tables as $table) {
@@ -218,13 +228,15 @@ class LaporanController extends Controller
 
             foreach ($rows as $row) {
                 $arr = (array) $row;
-                $cols = implode(', ', array_map(fn ($c) => '`'.$c.'`', array_keys($arr)));
-                $vals = implode(', ', array_map(function ($v) use ($pdo) {
+                $cols = implode(', ', array_map($quoteIdentifier, array_keys($arr)));
+                $vals = implode(', ', array_map(function ($v) use ($pdo, $driver) {
                     if ($v === null) {
                         return 'NULL';
                     }
                     if (is_bool($v)) {
-                        return $v ? '1' : '0';
+                        return $driver === 'pgsql'
+                            ? ($v ? 'TRUE' : 'FALSE')
+                            : ($v ? '1' : '0');
                     }
                     if (is_int($v) || is_float($v)) {
                         return (string) $v;
@@ -233,7 +245,7 @@ class LaporanController extends Controller
                     return $pdo->quote((string) $v);
                 }, array_values($arr)));
 
-                $sql[] = "INSERT INTO `{$table}` ({$cols}) VALUES ({$vals});";
+                $sql[] = 'INSERT INTO '.$quoteIdentifier($table)." ({$cols}) VALUES ({$vals});";
             }
 
             $sql[] = '';

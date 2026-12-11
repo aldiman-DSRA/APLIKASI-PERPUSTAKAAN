@@ -25,7 +25,7 @@ APLIKASI-PERPUSTAKAAN/
 - **PHP** `^8.2` & **Laravel Framework** `^12.0`
 - **Laravel Sanctum** `^4.5` (autentikasi token API untuk aplikasi mobile)
 - **Blade Templates**, **Tailwind CSS** `^4.0.0`, **Vite** `^7.0.7`, **Axios** `^1.11.0`
-- **Database**: SQLite atau MySQL/MariaDB; skema resmi dikelola oleh Laravel migrations (`backend/database/migrations/`).
+- **Database**: SQLite, MySQL/MariaDB, atau PostgreSQL; skema resmi dikelola oleh Laravel migrations (`backend/database/migrations/`).
 - **Testing**: PHPUnit `^11.5.50`
 
 ### Aplikasi Mobile (`aplikasi-perpustakaan/`)
@@ -94,17 +94,24 @@ php artisan migrate
 php artisan db:seed
 ```
 
-Seeder akun demo dapat dijalankan ulang tanpa menimpa akun yang sudah ada, dan hanya aktif pada `APP_ENV=local` atau `testing`. Seeder ini hanya membuat akun petugas; katalog demo MySQL tersedia melalui SQL di bawah.
+Seeder akun demo dapat dijalankan ulang tanpa menimpa akun yang sudah ada, dan hanya aktif pada `APP_ENV=local` atau `testing`. Seeder ini hanya membuat akun petugas; katalog demo tersedia melalui SQL di bawah.
 
-Untuk MySQL/MariaDB, buat database kosong `sipustaka`, ubah `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, dan `DB_USERNAME` di `.env`, lalu jalankan migrasi yang sama. Jangan masukkan kredensial database ke Git.
+Backend mendukung **SQLite, MySQL/MariaDB, dan PostgreSQL**. Buat database kosong `sipustaka`, sesuaikan blok koneksi di `.env` (`DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`), lalu jalankan migrasi yang sama. Jangan masukkan kredensial database ke Git. Contoh blok koneksi PostgreSQL tersedia sebagai komentar di `backend/.env.example` dan `render.env.example`.
 
-Data demo MySQL mencakup akun petugas dan katalog. Impor hanya pada database kosong setelah migrasi selesai:
+Data demo mencakup akun petugas dan katalog. Akun petugas dibuat oleh `php artisan db:seed`. Katalog dapat diimpor satu kali ke database kosong yang sudah dimigrasikan:
 
 ```bash
+# MySQL/MariaDB
 mysql -u root -p sipustaka < database/seeders/sipustaka_seed.sql
+
+# PostgreSQL
+psql "postgresql://postgres:password@127.0.0.1:5432/sipustaka" -f database/seeders/sipustaka_seed.sql
+
+# SQLite
+sqlite3 database/database.sqlite < database/seeders/sipustaka_seed.sql
 ```
 
-Seed SQL tersebut hanya untuk MySQL/MariaDB dan tidak idempoten; jalankan satu kali. Untuk SQLite, `php artisan db:seed` membuat akun petugas demo; data katalog bisa ditambahkan melalui panel admin.
+`sipustaka_seed.sql` berisi akun demo sekaligus katalog dan tidak idempoten; jalankan satu kali. Untuk production, atur `SIPUSTAKA_SEED_DATA=true` dan `SIPUSTAKA_ADMIN_PASSWORD` (lihat [`backend/RAILWAY.md`](backend/RAILWAY.md)); seeder production hanya mengimpor katalog dan membuat satu akun admin dari environment.
 
 `docs/legacy/sipustaka.sql` adalah dump legacy/arsip yang sudah tidak dipakai. File itu berisi perintah hapus/buat ulang database dan skemanya tertinggal dari migrasi; **jangan diimpor**. Migrasi Laravel adalah satu-satunya sumber skema.
 
@@ -151,7 +158,7 @@ flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000/api
 
 ## Akun Demo
 
-Setelah menjalankan `php artisan db:seed` pada lingkungan SQLite lokal atau mengimpor `backend/database/seeders/sipustaka_seed.sql` pada MySQL lokal, tersedia akun petugas demo berikut:
+Setelah menjalankan `php artisan db:seed` pada lingkungan SQLite lokal atau mengimpor `backend/database/seeders/sipustaka_seed.sql` pada MySQL/PostgreSQL lokal, tersedia akun petugas demo berikut:
 
 | Peran | Username | Password |
 | :--- | :--- | :--- |
@@ -168,11 +175,15 @@ Setelah menjalankan `php artisan db:seed` pada lingkungan SQLite lokal atau meng
 - Desain UI/UX & Preview HTML: [`figcraft/FRAME_INDEX.md`](figcraft/FRAME_INDEX.md)
 - Aturan Desain UI/UX Web: [`docs/Aturan_Desain_UI_UX_Website_Perpustakaan.md`](docs/Aturan_Desain_UI_UX_Website_Perpustakaan.md)
 - Flowchart & ERD: [`docs/DOKUMENTASI_FLOWCHART_DAN_ERD.md`](docs/DOKUMENTASI_FLOWCHART_DAN_ERD.md)
+- DFD sistem: [`docs/DFD_SIPUSTAKA.md`](docs/DFD_SIPUSTAKA.md)
+- Business intelligence dashboard pimpinan: [`docs/BI_DASHBOARD_PIMPINAN.md`](docs/BI_DASHBOARD_PIMPINAN.md)
 - Dokumen PRD: [`docs/PRD_-_Sistem_Informasi_Perpustakaan_Kampus__Web___Mobile_.docx`](docs/PRD_-_Sistem_Informasi_Perpustakaan_Kampus__Web___Mobile_.docx)
 
 ---
 
 ## Catatan Deploy
 
-- Gunakan `render.env.example` sebagai referensi variabel environment (jangan isi secret nyata di file yang di-commit).
-- Panduan deploy Render ada di [`backend/RENDER.md`](backend/RENDER.md).
+- **Railway (PostgreSQL)**: panduan lengkap ada di [`backend/RAILWAY.md`](backend/RAILWAY.md).
+- **Render**: gunakan `render.env.example` sebagai referensi variabel environment (jangan isi secret nyata di file yang di-commit); panduan ada di [`backend/RENDER.md`](backend/RENDER.md).
+- Database bisa MySQL/MariaDB atau PostgreSQL; contoh variabelnya ada di `render.env.example`.
+- Build image lokal: `docker build -t sipustaka ./backend` lalu jalankan dengan variabel `DB_*` yang sesuai.

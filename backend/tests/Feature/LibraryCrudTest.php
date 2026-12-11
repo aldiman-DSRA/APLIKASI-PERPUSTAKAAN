@@ -123,7 +123,7 @@ class LibraryCrudTest extends TestCase
                 'jenis_anggota' => 'Mahasiswa',
                 'program_studi' => 'Sains Data',
                 'fakultas' => 'Fakultas Sains dan Teknologi',
-                'email' => 'anggota.uji@example.test',
+                'email' => 'Anggota.Uji@Example.TEST',
                 'no_telepon' => '081234567999',
                 'status_aktif' => '1',
             ])
@@ -131,6 +131,7 @@ class LibraryCrudTest extends TestCase
 
         $anggota = Anggota::query()->firstOrFail();
 
+        $this->assertSame('anggota.uji@example.test', $anggota->email);
         $this->assertTrue($anggota->status_aktif);
         $this->assertTrue(Hash::check('rahasia123', $anggota->password_hash));
 
@@ -164,7 +165,7 @@ class LibraryCrudTest extends TestCase
 
         $this->actingAs($admin, 'petugas')
             ->post('/admin/akun', [
-                'username' => 'stafbaru',
+                'username' => 'StafBaru',
                 'nama_petugas' => 'Staf Baru',
                 'peran' => 'Petugas',
                 'no_telepon' => '081300000001',

@@ -43,6 +43,18 @@ class PetugasLoginTest extends TestCase
         $this->assertAuthenticatedAs($petugas, 'petugas');
     }
 
+    public function test_petugas_can_login_with_different_username_case(): void
+    {
+        $petugas = $this->makePetugas();
+
+        $this->post('/login', [
+            'username' => 'ADMIN',
+            'password' => 'admin12345',
+        ])->assertRedirect(route('admin.dashboard'));
+
+        $this->assertAuthenticatedAs($petugas, 'petugas');
+    }
+
     public function test_admin_dashboard_requires_admin_role(): void
     {
         $admin = $this->makePetugas('admin', 'Admin');

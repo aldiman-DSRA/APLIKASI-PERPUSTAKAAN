@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Anggota;
 use App\Models\Petugas;
 use App\Models\User;
 
@@ -85,7 +86,7 @@ return [
 
         'anggota' => [
             'driver' => 'eloquent',
-            'model' => \App\Models\Anggota::class,
+            'model' => Anggota::class,
         ],
 
         // 'users' => [

@@ -44,7 +44,7 @@ abstract class MasterDataController extends Controller
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($nested) use ($search) {
                     foreach ($this->searchColumns as $column) {
-                        $nested->orWhere($column, 'like', '%'.$search.'%');
+                        $nested->orWhereLike($column, '%'.$search.'%');
                     }
                 });
             })

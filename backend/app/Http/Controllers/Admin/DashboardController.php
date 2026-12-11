@@ -69,6 +69,9 @@ class DashboardController extends Controller
             if ($driver === 'mysql' || $driver === 'mariadb') {
                 $row = DB::selectOne('SELECT VERSION() as v');
                 $dbVersion = (string) ($row->v ?? '-');
+            } elseif ($driver === 'pgsql') {
+                $row = DB::selectOne('SHOW server_version');
+                $dbVersion = (string) ($row->server_version ?? '-');
             } elseif ($driver === 'sqlite') {
                 $row = DB::selectOne('SELECT sqlite_version() as v');
                 $dbVersion = (string) ($row->v ?? '-');

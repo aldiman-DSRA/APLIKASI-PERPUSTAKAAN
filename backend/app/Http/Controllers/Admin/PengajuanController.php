@@ -30,6 +30,7 @@ class PengajuanController extends Controller
         if (! $anggota->status_aktif) {
             $anggota->update(['status_aktif' => true]);
         }
+
         return back()->with('status', 'Anggota '.$anggota->nama_lengkap.' berhasil di-ACC.');
     }
 
@@ -40,6 +41,7 @@ class PengajuanController extends Controller
         }
         $nama = $anggota->nama_lengkap;
         $anggota->delete();
+
         return back()->with('status', 'Pengajuan '.$nama.' ditolak dan dihapus.');
     }
 }
