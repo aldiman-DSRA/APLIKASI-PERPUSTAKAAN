@@ -1,4 +1,4 @@
-﻿# Deploy SiPustaka ke Railway (mulai dari nol)
+# Deploy SiPustaka ke Railway (mulai dari nol)
 
 Panduan ini untuk deploy **backend Laravel** (`backend/`) ke Railway dengan **Dockerfile**.
 
