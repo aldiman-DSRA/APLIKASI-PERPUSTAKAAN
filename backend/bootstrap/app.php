@@ -16,8 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Percayai proxy lokal (adb reverse, tunnel, port forwarding) supaya
         // skema/host URL yang dibuat Laravel tetap sesuai yang diakses perangkat.
-        // Di production (Railway/Render) proxy-nya internal dan tidak diketahui,
-        // jadi semua proxy dipercaya agar header X-Forwarded-* dipakai.
+        // Di production, proxy-nya internal dan tidak diketahui, jadi semua
+        // proxy dipercaya agar header X-Forwarded-* dipakai.
         $middleware->trustProxies(
             at: env('APP_ENV', 'production') === 'production' ? '*' : ['127.0.0.1', '::1'],
         );

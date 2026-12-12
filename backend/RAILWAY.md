@@ -1,43 +1,27 @@
-# Deploy SiPustaka ke Railway
+﻿# Deploy SiPustaka ke Railway (mulai dari nol)
 
-Backend Laravel berjalan sebagai Docker service (`Dockerfile` di folder ini) dan menggunakan **PostgreSQL** dari Railway. MySQL/MariaDB juga tetap didukung bila diperlukan.
+Panduan ini untuk deploy **backend Laravel** (`backend/`) ke Railway dengan **Dockerfile**.
 
-## Prasyarat
+## 1) Siapkan project Railway baru
+1. Buat project baru di Railway.
+2. Tambahkan service dari GitHub repo ini.
+3. Pada service aplikasi, set **Root Directory** ke `backend`.
+4. Pastikan builder memakai Dockerfile (file `backend/railway.json` sudah disediakan).
 
-1. Akun Railway dengan plan aktif.
-2. Repository GitHub sudah berisi kode terbaru.
-3. `APP_KEY` lokal:
+## 2) Tambahkan database PostgreSQL (disarankan)
+1. Di project yang sama: **New -> Database -> PostgreSQL**.
+2. Biarkan koneksi internal Railway (jangan perlu public DB).
 
-   ```powershell
-   cd backend
-   php artisan key:generate --show
-   ```
+> Bisa pakai MySQL juga, tapi contoh di bawah memakai PostgreSQL Railway.
 
-## Langkah 1 — Service aplikasi
-
-1. Railway Dashboard → **New Project → Deploy from GitHub repo** → pilih repository ini.
-2. Buka service aplikasi → **Settings**:
-   - **Root Directory**: `backend`
-   - **Build**: Dockerfile (dibaca dari `railway.json`)
-3. Jangan mengisi Start Command. Entrypoint Docker sudah menjalankan migrasi, seed opsional, lalu Apache.
-
-## Langkah 2 — Database PostgreSQL
-
-1. Di project yang sama: **New → Database → PostgreSQL**.
-2. Biarkan public networking mati; aplikasi terhubung lewat jaringan internal Railway.
-3. Catat nama service database (default biasanya `Postgres`). Nama itu dipakai pada variabel referensi di bawah.
-
-Jika ingin memakai MySQL, pilih **New → Database → MySQL**, lalu sesuaikan variabel `DB_*` dan `DB_CONNECTION=mysql`.
-
-## Langkah 3 — Variabel environment
-
-Buka service aplikasi → **Variables → Raw Editor**, lalu isi:
+## 3) Set Variables (service aplikasi)
+Isi variabel berikut (Raw Editor). Ganti `Postgres` jika nama service DB kamu berbeda.
 
 ```text
 APP_NAME=SiPustaka
 APP_ENV=production
 APP_DEBUG=false
-APP_KEY=<hasil php artisan key:generate --show>
+APP_KEY=<isi hasil: php artisan key:generate --show>
 APP_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}
 ASSET_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}
 LOG_LEVEL=info
@@ -54,70 +38,37 @@ SESSION_DRIVER=database
 CACHE_STORE=database
 QUEUE_CONNECTION=database
 
+# Opsional: seed katalog + buat 1 admin saat start pertama
 SIPUSTAKA_SEED_DATA=true
 SIPUSTAKA_ADMIN_USERNAME=admin
-SIPUSTAKA_ADMIN_PASSWORD=<password-admin-yang-kuat>
+SIPUSTAKA_ADMIN_PASSWORD=<password-admin-kuat>
 SIPUSTAKA_ADMIN_NAME=Administrator SiPustaka
 ```
 
 Catatan:
+- Jangan commit secret ke Git.
+- Setelah deploy pertama sukses, `SIPUSTAKA_SEED_DATA` boleh di-set `false`.
 
-- Ganti `Postgres` dengan nama service database Anda jika berbeda.
-- `${{...}}` adalah referensi variabel Railway, bukan salah ketik.
-- Jangan menyimpan secret di Git; semua nilai sensitif diisi lewat Variables.
-- Setelah deploy pertama berhasil, `SIPUSTAKA_SEED_DATA` boleh diubah menjadi `false`. Seeder juga idempoten, jadi dibiarkan `true` pun tidak menggandakan data.
+## 4) Networking / Port
+1. Generate domain untuk service aplikasi.
+2. Set **Target Port = 10000** (Apache di Dockerfile listen di port 10000).
+3. Pastikan domain publik cocok dengan `APP_URL` / `ASSET_URL`.
 
-## Langkah 4 — Networking
+## 5) Deploy & cek
+Pantau deploy logs sampai container start. Endpoint yang bisa dicek:
+- `/up` (healthcheck)
+- `/` (katalog publik)
+- `/login` (login admin/petugas)
+- `/api/catalog` (API katalog)
 
-1. Service aplikasi → **Settings → Networking → Generate Domain**.
-2. Set **target port = `10000`** (Apache di Dockerfile listen di port 10000).
-3. Pastikan `APP_URL` dan `ASSET_URL` memakai domain `*.up.railway.app` yang dihasilkan.
+## Catatan penting
+- `docker/entrypoint.sh` menjalankan `php artisan migrate --force` setiap container start.
+- Jika `SIPUSTAKA_SEED_DATA=true`, entrypoint menjalankan `ProductionSeeder` (aman diulang; katalog hanya diimpor jika tabel kategori kosong, admin dibuat jika username belum ada).
+- Upload file di `storage/app` bersifat ephemeral di Railway (hilang saat redeploy/restart) kecuali pakai Volume/Object Storage.
+- Jangan impor `docs/legacy/sipustaka.sql` (dump lama).
 
-## Langkah 5 — Deploy dan verifikasi
-
-1. Klik **Deploy** dan pantau **Deploy Logs**.
-2. Tunggu sampai muncul pesan migrasi selesai dan Apache berjalan.
-3. Buka:
-   - `https://<domain>/` — katalog publik
-   - `https://<domain>/login` — login petugas/admin
-   - `https://<domain>/api/catalog` — cek API JSON
-   - `https://<domain>/up` — health check
-
-## Data awal
-
-Saat container pertama kali start dengan `SIPUSTAKA_SEED_DATA=true`:
-
-- `ProductionSeeder` mengimpor katalog contoh (kategori, penerbit, penulis, rak, buku) hanya jika tabel kategori masih kosong.
-- Akun admin dibuat dari `SIPUSTAKA_ADMIN_USERNAME`, `SIPUSTAKA_ADMIN_PASSWORD`, dan `SIPUSTAKA_ADMIN_NAME`.
-- Akun demo `admin/admin12345`, `petugas`, dan `kepala` tidak dibuat di production.
-
-Untuk menambahkan petugas lain, login sebagai admin lalu buka **Akun & Hak Akses**.
-
-Jika ingin mengisi katalog secara manual, impor `database/seeders/sipustaka_catalog_seed.sql` atau `sipustaka_seed.sql` ke database yang sudah dimigrasikan. Jangan impor `docs/legacy/sipustaka.sql`.
-
-## Batasan yang perlu diketahui
-
-- **Filesystem ephemeral**: unggahan di `storage/app` hilang setiap redeploy/restart. Gunakan Railway Volume pada `/var/www/html/storage/app` atau object storage bila unggahan harus persisten.
-- **Database tidak publik secara default**. Jangan aktifkan TCP Proxy kecuali ada klien luar yang benar-benar perlu akses.
-- Entrypoint menjalankan `php artisan migrate --force` pada setiap start. Hindari migration destruktif.
-- Session, cache, dan queue memakai driver `database`; tabelnya dibuat oleh migration.
-
-## Alternatif CLI
-
-```bash
-npm i -g @railway/cli
-railway login
-railway init
-railway add --database postgres
-railway variables --set "APP_KEY=base64:..."
-railway up --service app --path backend
-railway domain
-```
-
-## Troubleshooting
-
-- **Build gagal di langkah `npm ci`**: pastikan `backend/package-lock.json` ikut ter-commit.
-- **502 setelah deploy**: cek target port domain harus `10000`, bukan `80`.
-- **`could not find driver`**: image harus memakai `pdo_pgsql`; Dockerfile sudah meng-install-nya.
-- **Login redirect ke HTTP**: pastikan `APP_URL` memakai `https://` dan domain Railway sudah di-generate.
-- **Tidak ada akun admin**: cek `SIPUSTAKA_ADMIN_PASSWORD` terisi dan lihat log `ProductionSeeder` saat deploy.
+## Troubleshooting cepat
+- **Build gagal**: pastikan Root Directory = `backend`.
+- **Deploy sehat tapi 502 / tidak bisa dibuka**: cek target port = `10000`.
+- **Crash saat start**: cek `APP_KEY` dan koneksi DB (`DB_*` / referensi `${{Postgres.*}}`).
+- **Login admin tidak ada**: pastikan `SIPUSTAKA_SEED_DATA=true` dan `SIPUSTAKA_ADMIN_PASSWORD` terisi saat start pertama.

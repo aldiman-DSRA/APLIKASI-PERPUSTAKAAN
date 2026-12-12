@@ -111,7 +111,7 @@ psql "postgresql://postgres:password@127.0.0.1:5432/sipustaka" -f database/seede
 sqlite3 database/database.sqlite < database/seeders/sipustaka_seed.sql
 ```
 
-`sipustaka_seed.sql` berisi akun demo sekaligus katalog dan tidak idempoten; jalankan satu kali. Untuk production, atur `SIPUSTAKA_SEED_DATA=true` dan `SIPUSTAKA_ADMIN_PASSWORD` (lihat [`backend/RAILWAY.md`](backend/RAILWAY.md)); seeder production hanya mengimpor katalog dan membuat satu akun admin dari environment.
+`sipustaka_seed.sql` berisi akun demo sekaligus katalog dan tidak idempoten; jalankan satu kali. Untuk production, atur `SIPUSTAKA_SEED_DATA=true` dan `SIPUSTAKA_ADMIN_PASSWORD`; seeder production hanya mengimpor katalog dan membuat satu akun admin dari environment.
 
 `docs/legacy/sipustaka.sql` adalah dump legacy/arsip yang sudah tidak dipakai. File itu berisi perintah hapus/buat ulang database dan skemanya tertinggal dari migrasi; **jangan diimpor**. Migrasi Laravel adalah satu-satunya sumber skema.
 
@@ -183,7 +183,7 @@ Setelah menjalankan `php artisan db:seed` pada lingkungan SQLite lokal atau meng
 
 ## Catatan Deploy
 
-- **Railway (PostgreSQL)**: panduan lengkap ada di [`backend/RAILWAY.md`](backend/RAILWAY.md).
+- **Railway**: panduan deploy dari nol ada di [`backend/RAILWAY.md`](backend/RAILWAY.md) (Root Directory `backend`, Dockerfile, port `10000`).
 - **Render**: gunakan `render.env.example` sebagai referensi variabel environment (jangan isi secret nyata di file yang di-commit); panduan ada di [`backend/RENDER.md`](backend/RENDER.md).
 - Database bisa MySQL/MariaDB atau PostgreSQL; contoh variabelnya ada di `render.env.example`.
 - Build image lokal: `docker build -t sipustaka ./backend` lalu jalankan dengan variabel `DB_*` yang sesuai.

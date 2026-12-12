@@ -23,8 +23,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Saat APP_URL memakai https (Railway/Render), paksa semua URL yang
-        // dibuat Laravel juga https meskipun request masuk lewat proxy HTTP.
+        // Saat APP_URL memakai https, paksa semua URL yang dibuat Laravel juga
+        // https meskipun request masuk lewat proxy HTTP.
         if (str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }

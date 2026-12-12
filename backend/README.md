@@ -60,5 +60,5 @@ Test default memakai SQLite in-memory sesuai `phpunit.xml`. Untuk menjalankan te
 ## Deploy
 
 - Docker: `Dockerfile` dan `docker/entrypoint.sh`
-- Render: [`RENDER.md`](RENDER.md)
 - Railway: [`RAILWAY.md`](RAILWAY.md)
+- Render: [`RENDER.md`](RENDER.md)
