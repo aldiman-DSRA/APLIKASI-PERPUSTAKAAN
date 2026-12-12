@@ -51,24 +51,29 @@ Catatan:
 
 ## 4) Networking / Port
 1. Generate domain untuk service aplikasi.
-2. Set **Target Port = 10000** (Apache di Dockerfile listen di port 10000).
+2. Set **Target Port = 10000** (Apache listen di port 10000; entrypoint juga akan menyesuaikan jika platform memberi `PORT`).
 3. Pastikan domain publik cocok dengan `APP_URL` / `ASSET_URL`.
 
 ## 5) Deploy & cek
-Pantau deploy logs sampai container start. Endpoint yang bisa dicek:
+Pantau **Deploy Logs** (runtime, bukan hanya Build Logs) sampai container start. Endpoint yang bisa dicek:
 - `/up` (healthcheck)
 - `/` (katalog publik)
 - `/login` (login admin/petugas)
 - `/api/catalog` (API katalog)
 
 ## Catatan penting
-- `docker/entrypoint.sh` menjalankan `php artisan migrate --force` setiap container start.
+- `docker/entrypoint.sh` menjalankan `php artisan migrate --force` setiap container start sebelum Apache berjalan. Jika migrate/DB gagal, container exit dan healthcheck akan gagal.
 - Jika `SIPUSTAKA_SEED_DATA=true`, entrypoint menjalankan `ProductionSeeder` (aman diulang; katalog hanya diimpor jika tabel kategori kosong, admin dibuat jika username belum ada).
 - Upload file di `storage/app` bersifat ephemeral di Railway (hilang saat redeploy/restart) kecuali pakai Volume/Object Storage.
 - Jangan impor `docs/legacy/sipustaka.sql` (dump lama).
 
 ## Troubleshooting cepat
-- **Build gagal**: pastikan Root Directory = `backend`.
-- **Deploy sehat tapi 502 / tidak bisa dibuka**: cek target port = `10000`.
-- **Crash saat start**: cek `APP_KEY` dan koneksi DB (`DB_*` / referensi `${{Postgres.*}}`).
+- **Build gagal**: pastikan Root Directory = `backend` dan Dockerfile Path = `Dockerfile`.
+- **Image build sukses tapi healthcheck gagal (`/up` service unavailable)**: buka **Deploy Logs** (runtime). Penyebab umum:
+  - `APP_KEY` kosong/invalid (container sengaja exit dengan pesan error).
+  - Koneksi DB gagal (`DB_*` / referensi `${{Postgres.*}}` salah, DB belum siap, atau `DB_SSLMODE` belum `require` untuk Postgres Railway).
+  - Target Port service bukan `10000`.
+  - `SIPUSTAKA_SEED_DATA=true` tapi `SIPUSTAKA_ADMIN_PASSWORD` kosong (seeding admin akan dilewati; cek log).
+- **Deploy sehat tapi 502 / tidak bisa dibuka**: cek target port = `10000` dan domain publik sudah di-generate.
+- **Crash saat start**: cek `APP_KEY` dan koneksi DB.
 - **Login admin tidak ada**: pastikan `SIPUSTAKA_SEED_DATA=true` dan `SIPUSTAKA_ADMIN_PASSWORD` terisi saat start pertama.
