@@ -51,7 +51,7 @@ Catatan:
 
 ## 4) Networking / Port
 1. Generate domain untuk service aplikasi.
-2. Set **Target Port = 10000** (Apache listen di port 10000; entrypoint juga akan menyesuaikan jika platform memberi `PORT`).
+2. Set **Target Port** sesuai port yang dipakai aplikasi. Default image ini `10000`, tetapi jika Deploy Logs menunjukkan `PORT=8080` (Railway sering meng-inject ini), entrypoint akan menyesuaikan Apache ke port tersebut — maka Target Port harus **`8080`** (samakan dengan `PORT`).
 3. Pastikan domain publik cocok dengan `APP_URL` / `ASSET_URL`.
 
 ## 5) Deploy & cek
@@ -74,6 +74,6 @@ Pantau **Deploy Logs** (runtime, bukan hanya Build Logs) sampai container start.
   - Koneksi DB gagal (`DB_*` / referensi `${{Postgres.*}}` salah, DB belum siap, atau `DB_SSLMODE` belum `require` untuk Postgres Railway).
   - Target Port service bukan `10000`.
   - `SIPUSTAKA_SEED_DATA=true` tapi `SIPUSTAKA_ADMIN_PASSWORD` kosong (seeding admin akan dilewati; cek log).
-- **Deploy sehat tapi 502 / tidak bisa dibuka**: cek target port = `10000` dan domain publik sudah di-generate.
+- **Deploy sehat tapi 502 / tidak bisa dibuka**: cek Target Port sama dengan `PORT` yang dipakai container (lihat Deploy Logs, sering `8080`) dan domain publik sudah di-generate.
 - **Crash saat start**: cek `APP_KEY` dan koneksi DB.
 - **Login admin tidak ada**: pastikan `SIPUSTAKA_SEED_DATA=true` dan `SIPUSTAKA_ADMIN_PASSWORD` terisi saat start pertama.
