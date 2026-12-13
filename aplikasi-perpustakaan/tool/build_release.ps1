@@ -69,6 +69,8 @@ Write-Host ''
 Write-Host 'Selesai. File siap dibagikan ada di folder dist\.' -ForegroundColor Cyan
 if (Test-Path $universal) {
     Write-Host ''
-    Write-Host 'Publikasikan sebagai update in-app (jalankan di environment backend/Railway):' -ForegroundColor Yellow
-    Write-Host "  php artisan release:publish `"dist/sipustaka-v$versionName+$buildNumber.apk`" --app-version=$versionName --build=$buildNumber --notes=`"Catatan rilis`""
+    Write-Host 'Langkah publikasi update in-app:' -ForegroundColor Yellow
+    Write-Host "  1. Unggah dist\sipustaka-v$versionName+$buildNumber.apk ke GitHub Releases."
+    Write-Host "  2. Jalankan (setelah 'railway login' + 'railway link'):"
+    Write-Host "     railway ssh `"php artisan release:publish 'https://github.com/<user>/<repo>/releases/download/v$versionName/sipustaka-v$versionName+$buildNumber.apk' --app-version=$versionName --build=$buildNumber --notes='Catatan rilis'`""
 }

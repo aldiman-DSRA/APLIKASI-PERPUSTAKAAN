@@ -81,12 +81,14 @@ file aplikasi/framework yang ada di image.
 
 Aplikasi mobile memeriksa `GET /api/app/version` untuk mengetahui rilis terbaru.
 
+Unggah APK ke GitHub Releases, lalu catat rilisnya dari komputer Anda:
+
 ```bash
-php artisan release:publish /path/sipustaka-v1.1.0+2.apk \
-  --app-version=1.1.0 --build=2 --notes="Perbaikan bug dan tampilan"
+railway ssh "php artisan release:publish 'https://github.com/<user>/<repo>/releases/download/v1.1.0/sipustaka-v1.1.0+2.apk' --app-version=1.1.0 --build=2 --notes='Perbaikan bug dan tampilan'"
 ```
 
-Panduan lengkap build + distribusi APK: `docs/RILIS_APK.md`.
+Perintah menerima path file di server atau URL https:// (server mengunduhnya
+sendiri). Panduan lengkap build + distribusi APK: `docs/RILIS_APK.md`.
 
 ## Catatan penting
 - `docker/entrypoint.sh` menjalankan `php artisan migrate --force` setiap container start sebelum Apache berjalan. Jika migrate/DB gagal, container exit dan healthcheck akan gagal.

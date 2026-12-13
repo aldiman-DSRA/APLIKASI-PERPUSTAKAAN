@@ -78,26 +78,43 @@ Pastikan `package: name='id.sipustaka.app'` dan sertifikat `CN=SiPustaka`.
 
 Fitur Cek Update membaca rilis terbaru dari endpoint `GET /api/app/version`.
 
-1. Upload APK ke server (Railway Shell / `railway run`):
+### Langkah A — unggah APK ke GitHub Releases
 
-   ```bash
-   php artisan release:publish /path/sipustaka-v1.1.0+2.apk \
-     --app-version=1.1.0 \
-     --build=2 \
-     --notes="Perbaikan login dan tampilan katalog"
-   ```
+1. Buka repositori GitHub proyek → **Releases** → **Draft a new release**.
+2. Buat tag, misalnya `v1.1.0`, lalu unggah `dist/sipustaka-v1.1.0+2.apk`.
+3. Publikasikan, lalu salin **tautan langsung aset APK**:
+   `https://github.com/<user>/<repo>/releases/download/v1.1.0/sipustaka-v1.1.0+2.apk`
 
-2. Perintah di atas menyalin APK ke `storage/app/public/releases/` dan menyimpan
-   metadata ke tabel `app_releases`. URL APK akan dicetak di akhir perintah.
-3. Uji endpoint:
+Repositori proyek saat ini **publik**, sehingga tautan aset dapat diunduh tanpa
+login. Jika kelak dibuat privat, gunakan hosting lain yang menyediakan tautan
+unduhan langsung.
 
-   ```bash
-   curl "https://DOMAIN-ANDA/api/app/version?build=1"
-   ```
+### Langkah B — catat rilis ke database server
 
-4. **Wajib untuk Railway:** pasang Volume dan mount ke `/var/www/html/storage/app`
-   agar foto anggota dan file APK tidak hilang saat redeploy. Lihat
-   `backend/RAILWAY.md`.
+Jalankan dari komputer Anda (sekali saja `railway login` lalu `railway link`):
+
+```bash
+railway ssh "php artisan release:publish 'https://github.com/<user>/<repo>/releases/download/v1.1.0/sipustaka-v1.1.0+2.apk' --app-version=1.1.0 --build=2 --notes='Perbaikan login dan tampilan katalog'"
+```
+
+Perintah `release:publish` menerima **path file lokal di server** atau **URL
+https://**. Untuk URL, server mengunduh APK, memvalidasi berkas, lalu menyalinnya
+ke `storage/app/public/releases/` dan menyimpan metadata ke tabel `app_releases`.
+URL publik APK dicetak di akhir perintah.
+
+Uji endpoint:
+
+```bash
+curl "https://DOMAIN-ANDA/api/app/version?build=1"
+```
+
+**Wajib untuk Railway:** pasang Volume dan mount ke `/var/www/html/storage/app`
+agar foto anggota dan file APK tidak hilang saat redeploy. Lihat
+`backend/RAILWAY.md`.
+
+> Tips: publikasikan rilis pertama (`build=1`) meski belum ada pengguna lama.
+> Saat rilis berikutnya (`build=2`) dipublikasikan, pengguna versi 1 otomatis
+> mendapat dialog pembaruan.
 
 ### Memaksa semua pengguna update
 
