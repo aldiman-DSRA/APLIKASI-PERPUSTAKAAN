@@ -51,7 +51,7 @@ Catatan:
 
 ## 4) Networking / Port
 1. Generate domain untuk service aplikasi.
-2. Set **Target Port** sesuai port yang dipakai aplikasi. Default image ini `10000`, tetapi jika Deploy Logs menunjukkan `PORT=8080` (Railway sering meng-inject ini), entrypoint akan menyesuaikan Apache ke port tersebut — maka Target Port harus **`8080`** (samakan dengan `PORT`).
+2. Set **Target Port** sesuai port yang dipakai aplikasi. Default image ini `10000`, tetapi jika Deploy Logs menunjukkan `PORT=8080` (Railway sering meng-inject ini), entrypoint akan menyesuaikan Apache ke port tersebut â€” maka Target Port harus **`8080`** (samakan dengan `PORT`).
 3. Pastikan domain publik cocok dengan `APP_URL` / `ASSET_URL`.
 
 ## 5) Deploy & cek
@@ -60,6 +60,33 @@ Pantau **Deploy Logs** (runtime, bukan hanya Build Logs) sampai container start.
 - `/` (katalog publik)
 - `/login` (login admin/petugas)
 - `/api/catalog` (API katalog)
+
+## 6) Volume untuk file permanen (wajib)
+
+Railway menghapus filesystem container setiap redeploy. Tanpa volume:
+
+- foto anggota/KTM yang diunggah akan hilang;
+- file APK untuk fitur Cek Update akan hilang.
+
+Langkah:
+
+1. Buka service aplikasi â†’ **Variables/Data** â†’ **New Volume**.
+2. Mount volume ke path **`/var/www/html/storage/app`**.
+3. Redeploy, lalu unggah ulang foto/rilis yang terlanjur hilang.
+
+Jangan mount ke `/var/www/html` atau `/var/www/html/storage` karena akan menutupi
+file aplikasi/framework yang ada di image.
+
+## 7) Publikasikan update aplikasi Android
+
+Aplikasi mobile memeriksa `GET /api/app/version` untuk mengetahui rilis terbaru.
+
+```bash
+php artisan release:publish /path/sipustaka-v1.1.0+2.apk \
+  --app-version=1.1.0 --build=2 --notes="Perbaikan bug dan tampilan"
+```
+
+Panduan lengkap build + distribusi APK: `docs/RILIS_APK.md`.
 
 ## Catatan penting
 - `docker/entrypoint.sh` menjalankan `php artisan migrate --force` setiap container start sebelum Apache berjalan. Jika migrate/DB gagal, container exit dan healthcheck akan gagal.

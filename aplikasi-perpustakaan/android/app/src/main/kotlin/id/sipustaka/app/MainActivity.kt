@@ -1,4 +1,4 @@
-package com.example.aplikasi_perpustakaan
+package id.sipustaka.app
 
 import io.flutter.embedding.android.FlutterActivity
 

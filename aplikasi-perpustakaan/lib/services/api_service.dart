@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,24 +15,32 @@ class ApiService {
     if (_overrideBaseUrl.isNotEmpty) {
       return _overrideBaseUrl.replaceFirst(RegExp(r'/+$'), '');
     }
-    if (kIsWeb) return 'http://127.0.0.1:8000/api';
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8000/api';
-    }
-    return 'http://127.0.0.1:8000/api';
+
+    return 'https://aplikasi-perpustakaan-production-a7786afc.up.railway.app/api';
   }
 
+  static String? _sessionToken;
+
   static Future<String?> getToken() async {
+    final memory = _sessionToken;
+    if (memory != null && memory.isNotEmpty) return memory;
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenKey);
   }
 
-  static Future<void> saveToken(String token) async {
+  static Future<void> saveToken(String token, {bool persist = true}) async {
+    _sessionToken = token;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_tokenKey, token);
+    if (persist) {
+      await prefs.setString(_tokenKey, token);
+    } else {
+      // Sesi tanpa "Ingat saya": token hanya hidup selama aplikasi berjalan.
+      await prefs.remove(_tokenKey);
+    }
   }
 
   static Future<void> clearToken() async {
+    _sessionToken = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
   }
@@ -82,24 +89,39 @@ class ApiService {
     String? fakultas,
     required String email,
     required String noTelepon,
+    String? fotoPath,
   }) async {
     try {
-      final res = await http
-          .post(
-            Uri.parse('$baseUrl/register'),
-            headers: await _headers(),
-            body: jsonEncode({
-              'nim_nidn': nimNidn,
-              'nama_lengkap': namaLengkap,
-              'password': password,
-              'jenis_anggota': jenisAnggota,
-              'program_studi': programStudi,
-              'fakultas': fakultas,
-              'email': email,
-              'no_telepon': noTelepon,
-            }),
-          )
-          .timeout(const Duration(seconds: 20));
+      // Registrasi memakai multipart agar foto KTM/KTP benar-benar terkirim.
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('$baseUrl/register'),
+      );
+      request.headers['Accept'] = 'application/json';
+      final token = await getToken();
+      if (token != null && token.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+      request.fields.addAll({
+        'nim_nidn': nimNidn,
+        'nama_lengkap': namaLengkap,
+        'password': password,
+        'jenis_anggota': jenisAnggota,
+        'program_studi': programStudi,
+        'email': email,
+        'no_telepon': noTelepon,
+      });
+      if (fakultas != null && fakultas.isNotEmpty) {
+        request.fields['fakultas'] = fakultas;
+      }
+      if (fotoPath != null && fotoPath.isNotEmpty) {
+        request.files.add(await http.MultipartFile.fromPath('foto', fotoPath));
+      }
+
+      final streamed = await request.send().timeout(
+        const Duration(seconds: 60),
+      );
+      final res = await http.Response.fromStream(streamed);
       final body = _decode(res.body);
       if (res.statusCode == 201) {
         return ApiResult.success(
@@ -118,6 +140,7 @@ class ApiService {
   static Future<ApiResult<Member>> login({
     required String nimNidn,
     required String password,
+    bool remember = true,
   }) async {
     try {
       final res = await http
@@ -130,7 +153,9 @@ class ApiService {
       final body = _decode(res.body);
       if (res.statusCode == 200) {
         final token = body['token']?.toString();
-        if (token != null && token.isNotEmpty) await saveToken(token);
+        if (token != null && token.isNotEmpty) {
+          await saveToken(token, persist: remember);
+        }
         return ApiResult.success(
           Member.fromJson(
             Map<String, dynamic>.from(body['data'] as Map? ?? {}),

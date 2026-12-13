@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import '../services/api_service.dart';
+import '../services/update_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/brand_mark.dart';
@@ -63,6 +64,9 @@ class _DashboardPageState extends State<DashboardPage>
     _loadReadNotifications();
     _loadAll();
     _pollTimer = Timer.periodic(const Duration(seconds: 30), (_) => _loadAll());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      UpdateService.maybePrompt(context);
+    });
   }
 
   @override

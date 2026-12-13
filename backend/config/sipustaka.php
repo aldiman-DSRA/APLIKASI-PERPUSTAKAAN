@@ -20,4 +20,18 @@ return [
         'phone' => env('SIPUSTAKA_ADMIN_PHONE'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Rilis Aplikasi Android
+    |--------------------------------------------------------------------------
+    |
+    | Build number minimum yang masih boleh dipakai. Pengguna dengan build
+    | lebih lama akan dipaksa memperbarui aplikasi lewat fitur Cek Update.
+    |
+    */
+
+    'release' => [
+        'min_supported_build' => (int) env('SIPUSTAKA_MIN_BUILD', 0),
+    ],
+
 ];

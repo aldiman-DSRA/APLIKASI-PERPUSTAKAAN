@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../config/app_config.dart';
+import '../services/update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_backdrop.dart';
 import '../widgets/brand_mark.dart';
@@ -21,10 +23,17 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _nimController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  int _role = 0;
   bool _remember = true;
   bool _obscure = true;
   bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      UpdateService.maybePrompt(context);
+    });
+  }
 
   @override
   void dispose() {
@@ -55,13 +64,32 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  void _fillDemo() {
-    setState(() {
-      _role = 0;
-      _nimController.text = '250320575';
-      _passwordController.text = 'perpustakaan';
-    });
-    _showMessage('Kredensial demo terisi otomatis.');
+  void _showPasswordHelp() {
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text('Lupa Kata Sandi?'),
+          content: const Text(
+            'Reset kata sandi dilakukan oleh petugas perpustakaan. '
+            'Silakan hubungi ${AppConfig.libraryName} dengan menyertakan '
+            'NIM/NIDN Anda melalui kontak berikut:\n\n'
+            'Email: ${AppConfig.libraryEmail}\n'
+            'Telepon: ${AppConfig.libraryPhone}\n\n'
+            'Setelah kata sandi direset, masuk kembali menggunakan sandi baru.',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Mengerti'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<void> _submitLogin() async {
@@ -71,6 +99,7 @@ class _LoginPageState extends State<LoginPage> {
     final result = await ApiService.login(
       nimNidn: _nimController.text.trim(),
       password: _passwordController.text,
+      remember: _remember,
     );
     if (!mounted) return;
     setState(() => _loading = false);
@@ -272,42 +301,19 @@ class _LoginPageState extends State<LoginPage> {
 
   List<Widget> _buildLoginForm() {
     return <Widget>[
-      _SsoButton(
-        onTap: () => _showMessage('Mengalihkan ke Single Sign-On kampus...'),
-      ),
-      const SizedBox(height: 20),
-      const _OrDivider(),
-      const SizedBox(height: 20),
-      const _SectionLabel(text: 'Peran Pengguna', badge: 'RBAC'),
-      const SizedBox(height: 10),
-      _RoleSelector(
-        index: _role,
-        onChanged: (int index) => setState(() => _role = index),
-      ),
-      const SizedBox(height: 18),
-      _labelRow(
-        'NIM / Identitas Anggota',
-        trailing: _DemoChip(onTap: _fillDemo),
-      ),
+      _labelRow('NIM / Identitas Anggota'),
       const SizedBox(height: 8),
       TextFormField(
         controller: _nimController,
         validator: _validateNim,
         textInputAction: TextInputAction.next,
         style: const TextStyle(fontSize: 14.5, color: AppColors.ink),
-        decoration: _input(
-          hint: 'Masukkan NIM',
-          icon: Icons.badge_outlined,
-          suffix: const _SiakadReadyChip(),
-        ),
+        decoration: _input(hint: 'Masukkan NIM', icon: Icons.badge_outlined),
       ),
       const SizedBox(height: 16),
       _labelRow(
         'Kata Sandi Perpustakaan',
-        trailing: _TextLink(
-          label: 'Lupa Sandi?',
-          onTap: () => _showMessage('Tautan reset kata sandi telah dikirim.'),
-        ),
+        trailing: _TextLink(label: 'Lupa Sandi?', onTap: _showPasswordHelp),
       ),
       const SizedBox(height: 8),
       TextFormField(
@@ -360,12 +366,6 @@ class _LoginPageState extends State<LoginPage> {
               'Ingat saya di perangkat ini',
               style: TextStyle(fontSize: 12.5, color: AppColors.muted),
             ),
-          ),
-          _TextLink(
-            label: 'Biometrik',
-            icon: Icons.fingerprint_rounded,
-            onTap: () =>
-                _showMessage('Biometrik belum tersedia di perangkat ini.'),
           ),
         ],
       ),
@@ -510,8 +510,8 @@ class _HeroPanel extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           const Text(
-            'Katalog riset, repositori akademik, dan sirkulasi mandiri '
-            'Universitas Putra Bangsa dalam satu platform.',
+            'Katalog koleksi, kartu anggota digital, dan sirkulasi mandiri '
+            'Universitas Putra Bangsa dalam satu aplikasi.',
             style: TextStyle(
               fontSize: 15.5,
               height: 1.6,
@@ -529,10 +529,13 @@ class _HeroPanel extends StatelessWidget {
                 label: 'Sirkulasi Mandiri',
               ),
               _FeatureChip(
-                icon: Icons.verified_user_rounded,
-                label: 'SSO Kampus',
+                icon: Icons.qr_code_2_rounded,
+                label: 'Kartu Anggota Digital',
               ),
-              _FeatureChip(icon: Icons.shield_outlined, label: 'RBAC'),
+              _FeatureChip(
+                icon: Icons.notifications_active_outlined,
+                label: 'Notifikasi Jatuh Tempo',
+              ),
             ],
           ),
           const SizedBox(height: 38),
@@ -549,7 +552,7 @@ class _HeroPanel extends StatelessWidget {
                 _StatDivider(),
                 _Stat(
                   icon: Icons.schedule_rounded,
-                  value: '08.00–20.00',
+                  value: '08.00–16.00',
                   label: 'Jam Layanan',
                 ),
                 _StatDivider(),
@@ -715,357 +718,11 @@ class _Segmented extends StatelessWidget {
   }
 }
 
-class _SsoButton extends StatelessWidget {
-  const _SsoButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Ink(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.line),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: <Color>[Color(0xFFF1F8F5), Colors.white],
-            ),
-          ),
-          child: Row(
-            children: <Widget>[
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: <Color>[AppColors.primary, AppColors.primaryDark],
-                  ),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: const Icon(
-                  Icons.school_rounded,
-                  color: Colors.white,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        const Flexible(
-                          child: Text(
-                            'Single Sign-On (SSO)',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.ink,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.accent.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Icon(
-                                Icons.bolt_rounded,
-                                size: 11,
-                                color: Color(0xFF9A6412),
-                              ),
-                              Text(
-                                'Cepat',
-                                style: TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF9A6412),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    const Text(
-                      'Gunakan email kampus @mhs.upb.ac.id',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11.5, color: AppColors.muted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Text(
-                'Akses',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.primary,
-                ),
-              ),
-              const Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 12,
-                color: AppColors.primary,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _OrDivider extends StatelessWidget {
-  const _OrDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        const Expanded(child: Divider(color: AppColors.line, height: 1)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            'ATAU KREDENSIAL MANUAL',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.1,
-              color: AppColors.muted.withValues(alpha: 0.85),
-            ),
-          ),
-        ),
-        const Expanded(child: Divider(color: AppColors.line, height: 1)),
-      ],
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({required this.text, this.badge});
-
-  final String text;
-  final String? badge;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Text(
-          text,
-          style: const TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.ink,
-            letterSpacing: 0.2,
-          ),
-        ),
-        if (badge != null) ...<Widget>[
-          const SizedBox(width: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              badge!,
-              style: const TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.5,
-                color: AppColors.primary,
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _RoleSelector extends StatelessWidget {
-  const _RoleSelector({required this.index, required this.onChanged});
-
-  final int index;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.field,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Row(
-        children: <Widget>[
-          _option(index: 0, label: 'Mahasiswa', icon: Icons.school_rounded),
-          _option(
-            index: 1,
-            label: 'Dosen',
-            icon: Icons.workspace_premium_rounded,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _option({
-    required int index,
-    required String label,
-    required IconData icon,
-  }) {
-    final bool active = this.index == index;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => onChanged(index),
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: active ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: active
-                ? <BoxShadow>[
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ]
-                : const <BoxShadow>[],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Icon(
-                icon,
-                size: 16,
-                color: active ? AppColors.primary : AppColors.muted,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                    color: active ? AppColors.ink : AppColors.muted,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SiakadReadyChip extends StatelessWidget {
-  const _SiakadReadyChip();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColors.success.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(Icons.verified_rounded, size: 13, color: AppColors.success),
-            SizedBox(width: 4),
-            Text(
-              'Siakad Ready',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                color: AppColors.success,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DemoChip extends StatelessWidget {
-  const _DemoChip({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.accent.withValues(alpha: 0.18),
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(Icons.bolt_rounded, size: 13, color: Color(0xFF9A6412)),
-              SizedBox(width: 2),
-              Text(
-                'Demo',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF9A6412),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _TextLink extends StatelessWidget {
-  const _TextLink({required this.label, required this.onTap, this.icon});
+  const _TextLink({required this.label, required this.onTap});
 
   final String label;
   final VoidCallback onTap;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -1074,22 +731,13 @@ class _TextLink extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (icon != null) ...<Widget>[
-              Icon(icon, size: 15, color: AppColors.primary),
-              const SizedBox(width: 3),
-            ],
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-                color: AppColors.primary,
-              ),
-            ),
-          ],
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: AppColors.primary,
+          ),
         ),
       ),
     );

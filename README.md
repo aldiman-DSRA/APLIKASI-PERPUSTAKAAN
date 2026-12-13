@@ -34,7 +34,16 @@ APLIKASI-PERPUSTAKAAN/
   - `http` (`^1.6.0`) - komunikasi REST API
   - `shared_preferences` (`^2.5.3`) - penyimpanan token autentikasi lokal
   - `qr_flutter` (`^4.1.0`) - render QR Code anggota
+  - `mobile_scanner` (`^7.5.0`) - scan barcode/QR buku
+  - `image_picker` - unggah foto KTM/KTP saat registrasi
+  - `permission_handler` - izin kamera saat memotret KTM
+  - `package_info_plus` - deteksi versi terpasang untuk Cek Update
   - `cupertino_icons` (`^1.0.8`)
+
+### Distribusi APK (tanpa Play Store)
+APK release ditandatangani keystore produksi dan dibagikan manual. Setiap rilis
+dipublikasikan ke backend agar pengguna mendapat notifikasi update di aplikasi.
+Panduan lengkap: `docs/RILIS_APK.md`.
 
 ---
 

@@ -1,7 +1,10 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -38,11 +41,10 @@ class _RegisterPageState extends State<RegisterPage> {
   int _role = 0;
   String? _fakultas;
   bool _agree = false;
-  bool _photoUploaded = false;
+  XFile? _photo;
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
   bool _loading = false;
-  bool _nimVerified = false;
 
   @override
   void dispose() {
@@ -70,16 +72,6 @@ class _RegisterPageState extends State<RegisterPage> {
       );
   }
 
-  void _verifyNim() {
-    final String nim = _nimController.text.trim();
-    if (nim.isEmpty || nim.length < 6) {
-      _showMessage('Isi NIM yang valid terlebih dahulu.');
-      return;
-    }
-    setState(() => _nimVerified = true);
-    _showMessage('NIM $nim terhubung dengan PDDikti.');
-  }
-
   void _openPhotoSheet() {
     FocusScope.of(context).unfocus();
     showModalBottomSheet<void>(
@@ -89,20 +81,48 @@ class _RegisterPageState extends State<RegisterPage> {
         return _PhotoSourceSheet(
           onCamera: () {
             Navigator.of(sheetContext).pop();
-            _setPhoto('kamera');
+            _pickPhoto(ImageSource.camera);
           },
           onGallery: () {
             Navigator.of(sheetContext).pop();
-            _setPhoto('galeri');
+            _pickPhoto(ImageSource.gallery);
           },
         );
       },
     );
   }
 
-  void _setPhoto(String source) {
-    setState(() => _photoUploaded = true);
-    _showMessage('Foto berhasil dipilih dari $source.');
+  Future<void> _pickPhoto(ImageSource source) async {
+    try {
+      if (source == ImageSource.camera) {
+        final PermissionStatus status = await Permission.camera.request();
+        if (!status.isGranted) {
+          if (!mounted) return;
+          _showMessage(
+            'Izin kamera diperlukan untuk memotret KTM. '
+            'Anda juga bisa memilih foto dari galeri.',
+          );
+          return;
+        }
+      }
+      final XFile? picked = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1600,
+        imageQuality: 80,
+      );
+      if (picked == null) return;
+      final int length = await picked.length();
+      if (length > 2 * 1024 * 1024) {
+        if (!mounted) return;
+        _showMessage('Ukuran foto melebihi 2 MB. Pilih foto lain.');
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _photo = picked);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Tidak dapat membuka kamera/galeri. Cek izin aplikasi.');
+    }
   }
 
   Future<void> _submit() async {
@@ -111,7 +131,7 @@ class _RegisterPageState extends State<RegisterPage> {
       _showMessage('Setujui tata tertib perpustakaan terlebih dahulu.');
       return;
     }
-    if (!_photoUploaded) {
+    if (_photo == null) {
       _showMessage('Unggah foto KTM / KTP / pas foto terlebih dahulu.');
       return;
     }
@@ -127,6 +147,7 @@ class _RegisterPageState extends State<RegisterPage> {
       fakultas: _fakultas,
       email: _emailController.text.trim(),
       noTelepon: _whatsappController.text.trim(),
+      fotoPath: _photo?.path,
     );
     if (!mounted) return;
     setState(() => _loading = false);
@@ -175,8 +196,9 @@ class _RegisterPageState extends State<RegisterPage> {
               const SizedBox(height: 8),
               Text(
                 message ??
-                    'Data Anda sedang ditinjau Petugas Perpustakaan Pusat. '
-                        'Hasil ACC dikirim via WhatsApp maksimal 1x24 jam kerja.',
+                    'Pengajuan Anda akan ditinjau Petugas Perpustakaan Pusat. '
+                        'Setelah disetujui, silakan masuk menggunakan NIM '
+                        'dan kata sandi yang didaftarkan.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 12.5,
@@ -237,8 +259,8 @@ class _RegisterPageState extends State<RegisterPage> {
   String? _validateEmail(String? value) {
     final String email = value?.trim().toLowerCase() ?? '';
     if (email.isEmpty) return 'Email kampus tidak boleh kosong';
-    if (!email.endsWith('@mhs.upb.ac.id')) {
-      return 'Gunakan email kampus @mhs.upb.ac.id';
+    if (!email.endsWith('@mhs.upb.ac.id') && !email.endsWith('@upb.ac.id')) {
+      return 'Gunakan email kampus @mhs.upb.ac.id atau @upb.ac.id';
     }
     return null;
   }
@@ -374,7 +396,7 @@ class _RegisterPageState extends State<RegisterPage> {
       _whatsappController.text.isNotEmpty ||
       _passwordController.text.isNotEmpty ||
       _fakultas != null ||
-      _photoUploaded;
+      _photo != null;
 
   Future<bool> _confirmDiscard() async {
     if (!_formDirty) return true;
@@ -594,11 +616,7 @@ class _RegisterPageState extends State<RegisterPage> {
             ),
             const SizedBox(height: 18),
             _fieldBlock(
-              label: _label(
-                'Nomor Induk Mahasiswa (NIM)',
-                required: true,
-                trailing: _TextLink(label: 'Verifikasi', onTap: _verifyNim),
-              ),
+              label: _label('Nomor Induk Mahasiswa (NIM)', required: true),
               field: TextFormField(
                 controller: _nimController,
                 validator: _validateNim,
@@ -607,15 +625,11 @@ class _RegisterPageState extends State<RegisterPage> {
                   FilteringTextInputFormatter.digitsOnly,
                 ],
                 textInputAction: TextInputAction.next,
-                onChanged: (_) {
-                  if (_nimVerified) setState(() => _nimVerified = false);
-                  setState(() {});
-                },
+                onChanged: (_) => setState(() {}),
                 style: const TextStyle(fontSize: 14, color: AppColors.ink),
                 decoration: _input(
                   hint: 'Contoh: 2110502014',
                   icon: Icons.badge_outlined,
-                  suffix: _DiktiChip(verified: _nimVerified),
                 ),
               ),
             ),
@@ -993,12 +1007,8 @@ class _RegisterPageState extends State<RegisterPage> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
           ),
-          child: _photoUploaded
-              ? const Icon(
-                  Icons.check_circle_rounded,
-                  color: Colors.white,
-                  size: 26,
-                )
+          child: _photo != null
+              ? Image.file(File(_photo!.path), fit: BoxFit.cover)
               : Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
@@ -1022,11 +1032,11 @@ class _RegisterPageState extends State<RegisterPage> {
         ),
         const SizedBox(height: 5),
         Text(
-          _photoUploaded ? 'Siap diunggah' : 'Belum terverifikasi',
+          _photo != null ? 'Siap diunggah' : 'Belum dipilih',
           style: TextStyle(
             fontSize: 7.5,
             fontWeight: FontWeight.w700,
-            color: _photoUploaded
+            color: _photo != null
                 ? const Color(0xFFB6F0C9)
                 : const Color(0xFFFFE2A8),
           ),
@@ -1036,7 +1046,7 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Widget _buildUploadArea() {
-    final Color borderColor = _photoUploaded
+    final Color borderColor = _photo != null
         ? AppColors.success
         : AppColors.primary.withValues(alpha: 0.45);
 
@@ -1051,28 +1061,24 @@ class _RegisterPageState extends State<RegisterPage> {
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-            child: _photoUploaded
+            child: _photo != null
                 ? Row(
                     children: <Widget>[
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: AppColors.success.withValues(alpha: 0.14),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.check_rounded,
-                          color: AppColors.success,
-                          size: 24,
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.file(
+                          File(_photo!.path),
+                          width: 46,
+                          height: 46,
+                          fit: BoxFit.cover,
                         ),
                       ),
                       const SizedBox(width: 12),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Text(
+                            const Text(
                               'Foto berhasil dipilih',
                               style: TextStyle(
                                 fontSize: 12.5,
@@ -1080,10 +1086,12 @@ class _RegisterPageState extends State<RegisterPage> {
                                 color: AppColors.ink,
                               ),
                             ),
-                            SizedBox(height: 2),
+                            const SizedBox(height: 2),
                             Text(
-                              'foto_ktm.jpg • 1.2 MB',
-                              style: TextStyle(
+                              _photo!.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
                                 fontSize: 10.5,
                                 color: AppColors.muted,
                               ),
@@ -1252,7 +1260,8 @@ class _RegisterPageState extends State<RegisterPage> {
                 Text(
                   'Pengajuan Anda akan ditinjau dan disetujui (ACC) oleh '
                   'Petugas Perpustakaan Pusat dalam kurun waktu 1x24 jam '
-                  'kerja. Notifikasi dikirim via WhatsApp.',
+                  'kerja. Setelah disetujui, Anda dapat langsung masuk '
+                  'ke aplikasi.',
                   style: TextStyle(
                     fontSize: 10.5,
                     height: 1.5,
@@ -1421,46 +1430,6 @@ class _CivitasSelector extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DiktiChip extends StatelessWidget {
-  const _DiktiChip({required this.verified});
-
-  final bool verified;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color color = verified ? AppColors.success : AppColors.primary;
-    return Padding(
-      padding: const EdgeInsets.only(right: 10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(
-              verified ? Icons.verified_rounded : Icons.link_rounded,
-              size: 12,
-              color: color,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              verified ? 'Terverifikasi' : 'Dikti Connected',
-              style: TextStyle(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
-            ),
-          ],
         ),
       ),
     );

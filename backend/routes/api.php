@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AppReleaseController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\MemberController;
@@ -11,6 +12,7 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10
 
 Route::get('/catalog', [CatalogController::class, 'index']);
 Route::get('/catalog/{id}', [CatalogController::class, 'show']);
+Route::get('/app/version', [AppReleaseController::class, 'show']);
 
 Route::middleware('auth:anggota')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
