@@ -25,6 +25,16 @@ if [ "${SIPUSTAKA_SEED_DATA:-false}" = "true" ]; then
     php artisan db:seed --class=ProductionSeeder --force --no-interaction
 fi
 
+# Railway Volume bisa ter-mount kosong di storage/app dan dimiliki root.
+# Pastikan direktori publiknya ada dan Apache (www-data) bisa menulis,
+# supaya foto anggota dan APK rilis tetap tersedia setelah redeploy.
+mkdir -p storage/app/public storage/framework/cache storage/framework/sessions \
+    storage/framework/views storage/logs bootstrap/cache
+chown -R www-data:www-data storage bootstrap/cache \
+    || echo "[sipustaka] PERINGATAN: gagal mengubah kepemilikan storage" >&2
+chmod -R ug+rwX storage bootstrap/cache \
+    || echo "[sipustaka] PERINGATAN: gagal mengubah izin storage" >&2
+
 php artisan storage:link --force || true
 php artisan view:cache
 
