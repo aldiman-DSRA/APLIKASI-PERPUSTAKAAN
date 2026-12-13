@@ -56,8 +56,8 @@ powershell -ExecutionPolicy Bypass -File tool\build_release.ps1
 
 Hasilnya:
 
-- `dist/sipustaka-v1.1.0+2.apk` â€” APK universal, bisa dipasang di semua HP.
-- `dist/SHA256SUMS.txt` â€” checksum untuk verifikasi unduhan.
+- `dist/sipustaka-v1.1.0+2.apk` — APK universal, bisa dipasang di semua HP.
+- `dist/SHA256SUMS.txt` — checksum untuk verifikasi unduhan.
 
 Butuh APK lebih kecil? Gunakan `-Split` sehingga dihasilkan APK per arsitektur
 (umumnya pengguna memakai `arm64-v8a`). Untuk fitur update in-app, tetap
@@ -137,8 +137,8 @@ dialog update yang tidak bisa ditutup. Atau tambahkan flag `--mandatory` saat
 
 ## 6. Checklist singkat setiap rilis
 
-1. `flutter analyze` â†’ tanpa masalah.
-2. `flutter test` â†’ semua lulus.
+1. `flutter analyze` → tanpa masalah.
+2. `flutter test` → semua lulus.
 3. Naikkan `version: x.y.z+build` di `pubspec.yaml`.
 4. Jalankan `tool\build_release.ps1`.
 5. Uji APK di HP: login, katalog, pinjam, kembali, kartu anggota, scan.

@@ -51,7 +51,7 @@ Catatan:
 
 ## 4) Networking / Port
 1. Generate domain untuk service aplikasi.
-2. Set **Target Port** sesuai port yang dipakai aplikasi. Default image ini `10000`, tetapi jika Deploy Logs menunjukkan `PORT=8080` (Railway sering meng-inject ini), entrypoint akan menyesuaikan Apache ke port tersebut â€” maka Target Port harus **`8080`** (samakan dengan `PORT`).
+2. Set **Target Port** sesuai port yang dipakai aplikasi. Default image ini `10000`, tetapi jika Deploy Logs menunjukkan `PORT=8080` (Railway sering meng-inject ini), entrypoint akan menyesuaikan Apache ke port tersebut — maka Target Port harus **`8080`** (samakan dengan `PORT`).
 3. Pastikan domain publik cocok dengan `APP_URL` / `ASSET_URL`.
 
 ## 5) Deploy & cek
@@ -70,9 +70,11 @@ Railway menghapus filesystem container setiap redeploy. Tanpa volume:
 
 Langkah:
 
-1. Buka service aplikasi â†’ **Variables/Data** â†’ **New Volume**.
+1. Buka service aplikasi → **Variables/Data** → **New Volume**.
 2. Mount volume ke path **`/var/www/html/storage/app`**.
-3. Redeploy, lalu unggah ulang foto/rilis yang terlanjur hilang.
+3. Redeploy. `entrypoint.sh` otomatis membuat `storage/app/public` dan
+   mengatur izin `www-data`, jadi tidak perlu langkah manual.
+4. Unggah ulang foto/rilis yang terlanjur hilang.
 
 Jangan mount ke `/var/www/html` atau `/var/www/html/storage` karena akan menutupi
 file aplikasi/framework yang ada di image.
