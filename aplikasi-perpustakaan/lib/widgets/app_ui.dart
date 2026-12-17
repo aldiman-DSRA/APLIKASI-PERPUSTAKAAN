@@ -227,6 +227,9 @@ class BookCover extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<Color> palette =
         _palettes[book.judul.hashCode.abs() % _palettes.length];
+    final String? coverUrl = book.coverUrl;
+    final bool hasCover = coverUrl != null && coverUrl.isNotEmpty;
+
     return Container(
       width: width,
       height: height,
@@ -247,41 +250,78 @@ class BookCover extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
+        fit: StackFit.expand,
         children: <Widget>[
-          Positioned(
-            right: -12,
-            bottom: -10,
-            child: Icon(
-              Icons.auto_stories_rounded,
-              size: width * 0.72,
-              color: Colors.white.withValues(alpha: 0.1),
+          _fallback(palette),
+          if (hasCover)
+            Image.network(
+              coverUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
+                return const SizedBox.shrink();
+              },
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.all(width * 0.14),
-            child: showTitle
-                ? Text(
-                    book.judul,
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: width * 0.14,
-                      height: 1.25,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  )
-                : Align(
-                    alignment: Alignment.bottomLeft,
-                    child: Icon(
-                      Icons.menu_book_rounded,
-                      color: Colors.white.withValues(alpha: 0.88),
-                      size: width * 0.3,
-                    ),
+          if (hasCover)
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[Color(0x00000000), Color(0x66000000)],
+                ),
+              ),
+            ),
+          if (showTitle)
+            Padding(
+              padding: EdgeInsets.all(width * 0.14),
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: Text(
+                  book.judul,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: width * 0.14,
+                    height: 1.25,
+                    fontWeight: FontWeight.w800,
+                    shadows: hasCover
+                        ? const <Shadow>[Shadow(color: Colors.black45, blurRadius: 6)]
+                        : const <Shadow>[],
                   ),
-          ),
+                ),
+              ),
+            ),
         ],
       ),
+    );
+  }
+
+  Widget _fallback(List<Color> palette) {
+    return Stack(
+      children: <Widget>[
+        Positioned(
+          right: -12,
+          bottom: -10,
+          child: Icon(
+            Icons.auto_stories_rounded,
+            size: width * 0.72,
+            color: Colors.white.withValues(alpha: 0.1),
+          ),
+        ),
+        if (!showTitle)
+          Padding(
+            padding: EdgeInsets.all(width * 0.14),
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: Icon(
+                Icons.menu_book_rounded,
+                color: Colors.white.withValues(alpha: 0.88),
+                size: width * 0.3,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

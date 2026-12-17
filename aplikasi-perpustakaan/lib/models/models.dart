@@ -53,6 +53,7 @@ class Book {
     required this.stok,
     required this.jumlah,
     this.isbn,
+    this.coverUrl,
     this.tahun,
     this.kategori,
     this.idKategori,
@@ -66,6 +67,7 @@ class Book {
   final int stok;
   final int jumlah;
   final String? isbn;
+  final String? coverUrl;
   final int? tahun;
   final String? kategori;
   final String? idKategori;
@@ -92,6 +94,7 @@ class Book {
     stok: (j['stok_tersedia'] as num?)?.toInt() ?? 0,
     jumlah: (j['jumlah_total'] as num?)?.toInt() ?? 0,
     isbn: j['isbn']?.toString(),
+    coverUrl: _cleanUrl(j['cover_url']),
     tahun: (j['tahun_terbit'] as num?)?.toInt(),
     kategori: j['kategori']?.toString(),
     idKategori: j['id_kategori']?.toString(),
@@ -100,6 +103,12 @@ class Book {
     lokasiRak: j['lokasi_rak']?.toString(),
     penulis: (j['penulis'] as List? ?? []).map((e) => e.toString()).toList(),
   );
+
+  static String? _cleanUrl(dynamic value) {
+    final String text = value?.toString().trim() ?? '';
+    if (text.isEmpty || text == 'null') return null;
+    return text;
+  }
 }
 
 class LoanDetail {
