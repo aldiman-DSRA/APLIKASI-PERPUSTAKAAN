@@ -132,8 +132,9 @@ trait ManagesBuku
 
     private function validateBuku(Request $request): array
     {
-        return $request->validate([
+        $validated = $request->validate([
             'isbn' => ['nullable', 'string', 'max:20'],
+            'cover_url' => ['nullable', 'string', 'max:500', 'url'],
             'judul_buku' => ['required', 'string', 'max:200'],
             'tahun_terbit' => ['nullable', 'integer', 'min:1900', 'max:'.(now()->year + 1)],
             'harga_satuan' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
@@ -145,6 +146,11 @@ trait ManagesBuku
             'penulis' => ['nullable', 'array'],
             'penulis.*' => ['string', 'exists:penulis,id_penulis'],
         ]);
+
+        $coverUrl = trim((string) ($validated['cover_url'] ?? ''));
+        $validated['cover_url'] = $coverUrl !== '' ? $coverUrl : null;
+
+        return $validated;
     }
 
     private function form(Buku $buku, string $title, string $subtitle, string $action, string $method, string $submitLabel): View

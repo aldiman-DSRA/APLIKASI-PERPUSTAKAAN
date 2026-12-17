@@ -22,6 +22,7 @@ class Buku extends Model
     protected $fillable = [
         'id_buku',
         'isbn',
+        'cover_url',
         'judul_buku',
         'tahun_terbit',
         'harga_satuan',
@@ -70,5 +71,30 @@ class Buku extends Model
     public function reservasi(): HasMany
     {
         return $this->hasMany(Reservasi::class, 'id_buku', 'id_buku');
+    }
+
+    public function coverImageUrl(): ?string
+    {
+        $cover = is_string($this->cover_url) ? trim($this->cover_url) : '';
+
+        if ($cover !== '') {
+            if (str_starts_with($cover, 'http://') || str_starts_with($cover, 'https://') || str_starts_with($cover, '/')) {
+                return $cover;
+            }
+
+            return asset('storage/'.ltrim($cover, '/'));
+        }
+
+        $isbn = preg_replace('/[^0-9Xx]/', '', (string) ($this->isbn ?? ''));
+        if ($isbn !== '') {
+            return 'https://covers.openlibrary.org/b/isbn/'.$isbn.'-L.jpg?default=false';
+        }
+
+        $title = trim((string) ($this->judul_buku ?? ''));
+        if ($title !== '') {
+            return 'https://covers.openlibrary.org/b/title/'.rawurlencode($title).'-L.jpg?default=false';
+        }
+
+        return null;
     }
 }

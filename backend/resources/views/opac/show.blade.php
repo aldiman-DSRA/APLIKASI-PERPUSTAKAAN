@@ -15,6 +15,7 @@
         $item->rak?->lantai,
         $item->rak?->baris,
     ], fn ($value) => $value !== null && $value !== '');
+    $coverUrl = $item->coverImageUrl();
 @endphp
 
 @section('content')
@@ -30,7 +31,10 @@
 
     <section class="detail-grid" aria-labelledby="detail-title">
         <aside class="detail-aside">
-            <span class="detail-cover book-cover book-cover--{{ $varian }}" aria-hidden="true">
+            <span class="detail-cover book-cover book-cover--{{ $varian }}{{ $coverUrl ? ' book-cover--has-image' : '' }}" aria-hidden="true">
+                @if ($coverUrl)
+                    <img class="book-cover__img" src="{{ $coverUrl }}" alt="Sampul {{ $item->judul_buku }}" loading="lazy" onerror="this.remove(); this.closest('.book-cover')?.classList.remove('book-cover--has-image');">
+                @endif
                 <span class="book-cover__badge">{{ $item->kategori?->nama_kategori ?? 'Koleksi' }}</span>
                 <span class="book-cover__title">{{ \Illuminate\Support\Str::limit($item->judul_buku, 60) }}</span>
                 <span class="book-cover__year">{{ $item->tahun_terbit ?? '—' }}</span>

@@ -55,6 +55,7 @@ class CatalogController extends Controller
         return [
             'id_buku' => $b->id_buku,
             'isbn' => $b->isbn,
+            'cover_url' => $b->coverImageUrl(),
             'judul_buku' => $b->judul_buku,
             'tahun_terbit' => $b->tahun_terbit,
             'jumlah_total' => $b->jumlah_total,

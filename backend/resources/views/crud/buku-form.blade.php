@@ -58,6 +58,13 @@
                     @error('isbn')<small class="crud-error">{{ $message }}</small>@enderror
                 </label>
 
+                <label class="crud-field crud-field--full">
+                    <span>URL Cover (opsional)</span>
+                    <input class="crud-input @error('cover_url') is-invalid @enderror" type="url" name="cover_url" value="{{ old('cover_url', $buku->cover_url) }}" maxlength="500" placeholder="https://...">
+                    @error('cover_url')<small class="crud-error">{{ $message }}</small>@enderror
+                    <small class="crud-hint">Kosongkan untuk memakai cover otomatis dari ISBN/judul (Open Library). Isi jika ingin pakai gambar tertentu.</small>
+                </label>
+
                 <label class="crud-field">
                     <span>Tahun Terbit</span>
                     <input class="crud-input @error('tahun_terbit') is-invalid @enderror" type="number" name="tahun_terbit" value="{{ old('tahun_terbit', $buku->tahun_terbit) }}" min="1900" max="{{ now()->year + 1 }}">

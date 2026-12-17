@@ -66,8 +66,15 @@
                 @forelse ($items as $buku)
                     <tr>
                         <td>
-                            <strong>{{ $buku->judul_buku }}</strong>
-                            <span class="crud-sub">{{ $buku->id_buku }} &middot; {{ $buku->isbn ?: 'Tanpa ISBN' }} &middot; {{ $buku->tahun_terbit ?: 'Tahun tidak dicatat' }}</span>
+                            <div style="display:flex;align-items:flex-start;gap:12px;">
+                                @if ($buku->coverImageUrl())
+                                    <img src="{{ $buku->coverImageUrl() }}" alt="Cover {{ $buku->judul_buku }}" loading="lazy" style="width:40px;height:58px;object-fit:cover;border-radius:6px;border:1px solid #dbe3ef;background:#f3f6fb;flex:0 0 auto;">
+                                @endif
+                                <div>
+                                    <strong>{{ $buku->judul_buku }}</strong>
+                                    <span class="crud-sub">{{ $buku->id_buku }} &middot; {{ $buku->isbn ?: 'Tanpa ISBN' }} &middot; {{ $buku->tahun_terbit ?: 'Tahun tidak dicatat' }}</span>
+                                </div>
+                            </div>
                         </td>
                         <td>{{ $buku->kategori?->nama_kategori ?? '-' }}</td>
                         <td>{{ $buku->penulis->pluck('nama_penulis')->join(', ') ?: '-' }}</td>
