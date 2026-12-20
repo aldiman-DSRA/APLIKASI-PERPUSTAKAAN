@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../models/models.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_info.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/app_ui.dart';
 
@@ -195,12 +197,24 @@ class ProfileTab extends StatelessWidget {
                 onTap: onPrivacy,
               ),
               const Divider(height: 1, indent: 62, color: AppColors.line),
-              _menuTile(
-                icon: Icons.info_outline_rounded,
-                title: 'Tentang SiPustaka',
-                subtitle: 'Versi 1.0.0',
-                color: AppColors.muted,
-                onTap: onAbout,
+              FutureBuilder<PackageInfo?>(
+                future: packageInfoOrNull(),
+                builder:
+                    (
+                      BuildContext context,
+                      AsyncSnapshot<PackageInfo?> snapshot,
+                    ) {
+                      final String version = appVersionText(snapshot.data);
+                      return _menuTile(
+                        icon: Icons.info_outline_rounded,
+                        title: 'Tentang SiPustaka',
+                        subtitle: version.isEmpty
+                            ? 'Versi aplikasi'
+                            : 'Versi $version',
+                        color: AppColors.muted,
+                        onTap: onAbout,
+                      );
+                    },
               ),
             ],
           ),
@@ -347,32 +361,40 @@ class ProfileTab extends StatelessWidget {
     required Color color,
     required VoidCallback onTap,
   }) {
-    return ListTile(
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      leading: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(11),
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        onTap: onTap,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        leading: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Icon(icon, color: color, size: 18),
         ),
-        child: Icon(icon, color: color, size: 18),
-      ),
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-          color: AppColors.ink,
+        title: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink,
+          ),
         ),
+        subtitle: Text(
+          subtitle,
+          style: const TextStyle(fontSize: 10.5, color: AppColors.muted),
+        ),
+        trailing: const Icon(
+          Icons.chevron_right_rounded,
+          color: AppColors.muted,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
-      subtitle: Text(
-        subtitle,
-        style: const TextStyle(fontSize: 10.5, color: AppColors.muted),
-      ),
-      trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     );
   }
 }

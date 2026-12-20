@@ -38,6 +38,13 @@ SESSION_DRIVER=database
 CACHE_STORE=database
 QUEUE_CONNECTION=database
 
+# Hanya proxy Railway yang dipercaya membaca X-Forwarded-* (jangan pakai '*')
+TRUSTED_PROXIES=127.0.0.1,::1,100.0.0.0/8
+# Token API mobile kedaluwarsa setelah 30 hari
+SANCTUM_TOKEN_EXPIRATION_MINUTES=43200
+# Isi jika ada web frontend lintas origin yang memanggil /api/*
+# CORS_ALLOWED_ORIGINS=https://domain-kampus.ac.id
+
 # Opsional: seed katalog + buat 1 admin saat start pertama
 SIPUSTAKA_SEED_DATA=true
 SIPUSTAKA_ADMIN_USERNAME=admin
@@ -48,6 +55,8 @@ SIPUSTAKA_ADMIN_NAME=Administrator SiPustaka
 Catatan:
 - Jangan commit secret ke Git.
 - Setelah deploy pertama sukses, `SIPUSTAKA_SEED_DATA` boleh di-set `false`.
+- `TRUSTED_PROXIES` membatasi header `X-Forwarded-*`. Rentang `100.0.0.0/8` adalah alamat edge Railway; jangan menggantinya dengan `*` karena attacker bisa memalsukan `X-Forwarded-For` untuk menyiasati throttle login. Jika memakai proxy/CDN lain, sesuaikan daftar ini.
+- Token mobile kedaluwarsa sesuai `SANCTUM_TOKEN_EXPIRATION_MINUTES`; aplikasi harus menangani respons 401 dengan mengarahkan pengguna ke login.
 
 ## 4) Networking / Port
 1. Generate domain untuk service aplikasi.

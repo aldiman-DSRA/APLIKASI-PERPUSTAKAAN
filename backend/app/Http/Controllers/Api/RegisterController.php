@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Anggota;
+use App\Support\IdGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -40,25 +42,32 @@ class RegisterController extends Controller
         }
 
         $tahun = now()->format('Y');
-        $lastId = Anggota::query()
-            ->where('id_anggota', 'like', "AGT-{$tahun}-%")
-            ->orderByDesc('id_anggota')
-            ->value('id_anggota');
-        $sequence = $lastId !== null ? ((int) substr($lastId, -4)) + 1 : 1;
 
-        $anggota = Anggota::create([
-            'id_anggota' => sprintf('AGT-%s-%04d', $tahun, $sequence),
-            'nim_nidn' => $validated['nim_nidn'],
-            'nama_lengkap' => $validated['nama_lengkap'],
-            'password_hash' => $validated['password'],
-            'jenis_anggota' => $validated['jenis_anggota'],
-            'program_studi' => $validated['program_studi'] ?? null,
-            'fakultas' => $validated['fakultas'] ?? null,
-            'email' => $validated['email'],
-            'no_telepon' => $validated['no_telepon'] ?? null,
-            'status_aktif' => false,
-            'foto' => $foto,
-        ]);
+        $anggota = IdGenerator::withUniqueRetry(function () use ($validated, $foto, $tahun) {
+            return DB::transaction(function () use ($validated, $foto, $tahun) {
+                $lastId = Anggota::query()
+                    ->where('id_anggota', 'like', "AGT-{$tahun}-%")
+                    ->lockForUpdate()
+                    ->orderByDesc('id_anggota')
+                    ->value('id_anggota');
+
+                $sequence = $lastId !== null ? ((int) substr($lastId, -4)) + 1 : 1;
+
+                return Anggota::create([
+                    'id_anggota' => sprintf('AGT-%s-%04d', $tahun, $sequence),
+                    'nim_nidn' => $validated['nim_nidn'],
+                    'nama_lengkap' => $validated['nama_lengkap'],
+                    'password_hash' => $validated['password'],
+                    'jenis_anggota' => $validated['jenis_anggota'],
+                    'program_studi' => $validated['program_studi'] ?? null,
+                    'fakultas' => $validated['fakultas'] ?? null,
+                    'email' => $validated['email'],
+                    'no_telepon' => $validated['no_telepon'] ?? null,
+                    'status_aktif' => false,
+                    'foto' => $foto,
+                ]);
+            });
+        });
 
         return response()->json([
             'message' => 'Pengajuan registrasi berhasil dikirim. Menunggu ACC petugas.',

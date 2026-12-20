@@ -4,4 +4,8 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Debug only: izinkan http://10.0.2.2:8000/api sesuai petunjuk development.
+         Manifest production tetap usesCleartextTraffic="false". -->
+    <application
+        android:usesCleartextTraffic="true" />
 </manifest>

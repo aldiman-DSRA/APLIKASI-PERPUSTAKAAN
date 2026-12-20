@@ -17,8 +17,12 @@ class UpdateService {
 
   static bool _prompted = false;
 
+  /// Dimatikan di widget test supaya tidak ada request jaringan nyata.
+  @visibleForTesting
+  static bool enabled = true;
+
   static Future<void> maybePrompt(BuildContext context) async {
-    if (_prompted) return;
+    if (!enabled || _prompted) return;
     _prompted = true;
 
     try {
@@ -150,7 +154,9 @@ class UpdateService {
                   if (!ok && context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Tidak dapat membuka tautan: $apkUrl'),
+                        content: const Text(
+                          'Tidak dapat membuka tautan pembaruan. Periksa koneksi Anda.',
+                        ),
                         backgroundColor: AppColors.ink,
                       ),
                     );

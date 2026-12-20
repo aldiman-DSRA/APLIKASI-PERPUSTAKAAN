@@ -216,120 +216,122 @@ class SirkulasiController extends Controller
         $reservations->syncBook($validated['id_buku']);
 
         try {
-            $hasil = DB::transaction(function () use ($validated, $anggota, $reservations, $durasiHari) {
-                $buku = Buku::query()
-                    ->whereKey($validated['id_buku'])
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                $reservasi = null;
-
-                if (($validated['id_reservasi'] ?? null) !== null) {
-                    $reservasi = Reservasi::query()
-                        ->whereKey($validated['id_reservasi'])
+            $hasil = IdGenerator::withUniqueRetry(function () use ($validated, $anggota, $reservations, $durasiHari) {
+                return DB::transaction(function () use ($validated, $anggota, $reservations, $durasiHari) {
+                    $buku = Buku::query()
+                        ->whereKey($validated['id_buku'])
                         ->lockForUpdate()
-                        ->first();
+                        ->firstOrFail();
 
-                    if (
-                        $reservasi === null
-                        || $reservasi->id_anggota !== $anggota->id_anggota
-                        || $reservasi->id_buku !== $buku->id_buku
-                    ) {
-                        throw ValidationException::withMessages([
-                            'id_reservasi' => 'Reservasi tidak ditemukan untuk anggota dan buku ini.',
-                        ]);
+                    $reservasi = null;
+
+                    if (($validated['id_reservasi'] ?? null) !== null) {
+                        $reservasi = Reservasi::query()
+                            ->whereKey($validated['id_reservasi'])
+                            ->lockForUpdate()
+                            ->first();
+
+                        if (
+                            $reservasi === null
+                            || $reservasi->id_anggota !== $anggota->id_anggota
+                            || $reservasi->id_buku !== $buku->id_buku
+                        ) {
+                            throw ValidationException::withMessages([
+                                'id_reservasi' => 'Reservasi tidak ditemukan untuk anggota dan buku ini.',
+                            ]);
+                        }
+                    } else {
+                        $reservasi = Reservasi::query()
+                            ->where('id_anggota', $anggota->id_anggota)
+                            ->where('id_buku', $buku->id_buku)
+                            ->where('status_reservasi', ReservationService::STATUS_TERSEDIA)
+                            ->lockForUpdate()
+                            ->first();
                     }
-                } else {
-                    $reservasi = Reservasi::query()
-                        ->where('id_anggota', $anggota->id_anggota)
+
+                    if ($reservasi !== null) {
+                        if ($reservasi->status_reservasi !== ReservationService::STATUS_TERSEDIA) {
+                            throw ValidationException::withMessages([
+                                'id_reservasi' => 'Reservasi ini belum siap diambil.',
+                            ]);
+                        }
+
+                        if ($reservasi->batas_ambil !== null && $reservasi->batas_ambil->lte(now())) {
+                            throw ValidationException::withMessages([
+                                'id_reservasi' => 'Reservasi sudah kedaluwarsa. Muat ulang halaman.',
+                            ]);
+                        }
+                    } else {
+                        $masihAntre = Reservasi::query()
+                            ->where('id_anggota', $anggota->id_anggota)
+                            ->where('id_buku', $buku->id_buku)
+                            ->where('status_reservasi', ReservationService::STATUS_MENUNGGU)
+                            ->exists();
+
+                        if ($masihAntre) {
+                            throw ValidationException::withMessages([
+                                'id_buku' => 'Buku ini masih dalam antrean reservasi anggota tersebut.',
+                            ]);
+                        }
+
+                        if ($buku->stok_tersedia < 1) {
+                            throw ValidationException::withMessages([
+                                'id_buku' => 'Stok buku habis. Pilih koleksi lain.',
+                            ]);
+                        }
+
+                        $maxBuku = $reservations->maxActiveItems();
+                        if ($reservations->activeItemCount($anggota->id_anggota) >= $maxBuku) {
+                            throw ValidationException::withMessages([
+                                'id_buku' => 'Batas maksimal '.$maxBuku.' buku aktif (pinjaman berjalan/pengajuan dan reservasi aktif) telah tercapai.',
+                            ]);
+                        }
+                    }
+
+                    $sedangDipinjam = DetailPeminjaman::query()
                         ->where('id_buku', $buku->id_buku)
-                        ->where('status_reservasi', ReservationService::STATUS_TERSEDIA)
-                        ->lockForUpdate()
-                        ->first();
-                }
-
-                if ($reservasi !== null) {
-                    if ($reservasi->status_reservasi !== ReservationService::STATUS_TERSEDIA) {
-                        throw ValidationException::withMessages([
-                            'id_reservasi' => 'Reservasi ini belum siap diambil.',
-                        ]);
-                    }
-
-                    if ($reservasi->batas_ambil !== null && $reservasi->batas_ambil->lte(now())) {
-                        throw ValidationException::withMessages([
-                            'id_reservasi' => 'Reservasi sudah kedaluwarsa. Muat ulang halaman.',
-                        ]);
-                    }
-                } else {
-                    $masihAntre = Reservasi::query()
-                        ->where('id_anggota', $anggota->id_anggota)
-                        ->where('id_buku', $buku->id_buku)
-                        ->where('status_reservasi', ReservationService::STATUS_MENUNGGU)
+                        ->whereDoesntHave('detailPengembalian')
+                        ->whereHas('peminjaman', function ($query) use ($anggota) {
+                            $query->where('id_anggota', $anggota->id_anggota)
+                                ->whereIn('status_peminjaman', ['Menunggu', 'Dipinjam', 'Sebagian']);
+                        })
                         ->exists();
 
-                    if ($masihAntre) {
+                    if ($sedangDipinjam) {
                         throw ValidationException::withMessages([
-                            'id_buku' => 'Buku ini masih dalam antrean reservasi anggota tersebut.',
+                            'id_buku' => 'Buku ini masih diproses atau dipinjam oleh anggota tersebut.',
                         ]);
                     }
 
-                    if ($buku->stok_tersedia < 1) {
-                        throw ValidationException::withMessages([
-                            'id_buku' => 'Stok buku habis. Pilih koleksi lain.',
-                        ]);
-                    }
-
-                    $maxBuku = $reservations->maxActiveItems();
-                    if ($reservations->activeItemCount($anggota->id_anggota) >= $maxBuku) {
-                        throw ValidationException::withMessages([
-                            'id_buku' => 'Batas maksimal '.$maxBuku.' buku aktif (pinjaman berjalan/pengajuan dan reservasi aktif) telah tercapai.',
-                        ]);
-                    }
-                }
-
-                $sedangDipinjam = DetailPeminjaman::query()
-                    ->where('id_buku', $buku->id_buku)
-                    ->whereDoesntHave('detailPengembalian')
-                    ->whereHas('peminjaman', function ($query) use ($anggota) {
-                        $query->where('id_anggota', $anggota->id_anggota)
-                            ->whereIn('status_peminjaman', ['Menunggu', 'Dipinjam', 'Sebagian']);
-                    })
-                    ->exists();
-
-                if ($sedangDipinjam) {
-                    throw ValidationException::withMessages([
-                        'id_buku' => 'Buku ini masih diproses atau dipinjam oleh anggota tersebut.',
+                    $peminjaman = Peminjaman::create([
+                        'id_peminjaman' => IdGenerator::next('peminjaman', 'id_peminjaman', 'TRX-P-'.now()->format('Ymd').'-', 3),
+                        'id_anggota' => $anggota->id_anggota,
+                        'id_petugas' => auth('petugas')->id(),
+                        'tanggal_pinjam' => now()->toDateString(),
+                        'tanggal_jatuh_tempo' => now()->addDays($durasiHari)->toDateString(),
+                        'jumlah_perpanjangan' => 0,
+                        'durasi_hari' => $durasiHari,
+                        'status_peminjaman' => 'Dipinjam',
                     ]);
-                }
 
-                $peminjaman = Peminjaman::create([
-                    'id_peminjaman' => IdGenerator::next('peminjaman', 'id_peminjaman', 'TRX-P-'.now()->format('Ymd').'-', 3),
-                    'id_anggota' => $anggota->id_anggota,
-                    'id_petugas' => auth('petugas')->id(),
-                    'tanggal_pinjam' => now()->toDateString(),
-                    'tanggal_jatuh_tempo' => now()->addDays($durasiHari)->toDateString(),
-                    'jumlah_perpanjangan' => 0,
-                    'durasi_hari' => $durasiHari,
-                    'status_peminjaman' => 'Dipinjam',
-                ]);
+                    DetailPeminjaman::create([
+                        'id_detail_peminjaman' => IdGenerator::next('detail_peminjaman', 'id_detail_peminjaman', 'DP-'.now()->format('Ymd').'-', 4),
+                        'id_peminjaman' => $peminjaman->id_peminjaman,
+                        'id_buku' => $buku->id_buku,
+                        'jumlah' => 1,
+                    ]);
 
-                DetailPeminjaman::create([
-                    'id_detail_peminjaman' => IdGenerator::next('detail_peminjaman', 'id_detail_peminjaman', 'DP-'.now()->format('Ymd').'-', 4),
-                    'id_peminjaman' => $peminjaman->id_peminjaman,
-                    'id_buku' => $buku->id_buku,
-                    'jumlah' => 1,
-                ]);
+                    if ($reservasi !== null) {
+                        $reservations->complete($reservasi, $peminjaman);
+                    } else {
+                        $buku->decrement('stok_tersedia');
+                    }
 
-                if ($reservasi !== null) {
-                    $reservations->complete($reservasi, $peminjaman);
-                } else {
-                    $buku->decrement('stok_tersedia');
-                }
-
-                return [
-                    'peminjaman' => $peminjaman,
-                    'reservasi' => $reservasi,
-                ];
+                    return [
+                        'peminjaman' => $peminjaman,
+                        'reservasi' => $reservasi,
+                    ];
+                });
             });
         } catch (ValidationException $exception) {
             return $redirect->withErrors($exception->errors())->withInput();
@@ -386,10 +388,11 @@ class SirkulasiController extends Controller
         }
 
         $hariTerlambat = 0;
+        $hariDenda = 0;
         $tarifHarian = LibrarySettings::tarifDendaPerHari();
         $totalDendaTerlambat = 0.0;
 
-        DB::transaction(function () use ($detail, &$hariTerlambat, &$totalDendaTerlambat, $tarifHarian, $kondisiBuku, $dendaKondisi, $reservations) {
+        DB::transaction(function () use ($detail, &$hariTerlambat, &$hariDenda, &$totalDendaTerlambat, $tarifHarian, $kondisiBuku, $dendaKondisi, $reservations) {
             $detail = DetailPeminjaman::query()
                 ->with(['peminjaman', 'buku'])
                 ->whereKey($detail->id_detail_peminjaman)
@@ -405,7 +408,9 @@ class SirkulasiController extends Controller
             $hariIni = now()->startOfDay();
             $jatuhTempo = $detail->peminjaman->tanggal_jatuh_tempo->startOfDay();
             $hariTerlambat = $jatuhTempo->lt($hariIni) ? (int) $jatuhTempo->diffInDays($hariIni) : 0;
-            $totalDendaTerlambat = $hariTerlambat * $tarifHarian;
+            $toleransi = LibrarySettings::toleransiDropBox();
+            $hariDenda = max(0, $hariTerlambat - $toleransi);
+            $totalDendaTerlambat = $hariDenda * $tarifHarian;
             $plafonDenda = LibrarySettings::plafonDendaMaksimum();
             if ($plafonDenda > 0) {
                 $totalDendaTerlambat = min($totalDendaTerlambat, $plafonDenda);
@@ -425,12 +430,12 @@ class SirkulasiController extends Controller
                 'kondisi_buku' => $kondisiBuku,
             ]);
 
-            if ($hariTerlambat > 0 && $totalDendaTerlambat > 0) {
+            if ($hariDenda > 0 && $totalDendaTerlambat > 0) {
                 Denda::create([
                     'id_denda' => IdGenerator::next('denda', 'id_denda', 'FNE-'.now()->format('Ymd').'-', 3),
                     'id_pengembalian' => $pengembalian->id_pengembalian,
                     'jenis_denda' => 'Keterlambatan',
-                    'hari_terlambat' => $hariTerlambat,
+                    'hari_terlambat' => $hariDenda,
                     'tarif_per_hari' => $tarifHarian,
                     'total_denda' => $totalDendaTerlambat,
                     'status_pembayaran' => 'Belum Lunas',
@@ -450,8 +455,9 @@ class SirkulasiController extends Controller
             }
 
             if ($kondisiBuku === 'Hilang') {
-                if ((int) $detail->buku->jumlah_total > (int) $detail->buku->stok_tersedia) {
-                    $detail->buku->decrement('jumlah_total');
+                $buku = Buku::query()->whereKey($detail->id_buku)->lockForUpdate()->first();
+                if ($buku !== null && (int) $buku->jumlah_total > 0) {
+                    $buku->decrement('jumlah_total');
                 }
             } else {
                 $detail->buku->increment('stok_tersedia');
@@ -478,8 +484,10 @@ class SirkulasiController extends Controller
 
         $pesan = 'Pengembalian berhasil dicatat (Kondisi: '.$kondisiBuku.').';
 
-        if ($hariTerlambat > 0 && $totalDendaTerlambat > 0) {
-            $pesan .= ' Denda keterlambatan Rp'.number_format($totalDendaTerlambat, 0, ',', '.').' ('.$hariTerlambat.' hari).';
+        if ($hariDenda > 0 && $totalDendaTerlambat > 0) {
+            $pesan .= ' Denda keterlambatan Rp'.number_format($totalDendaTerlambat, 0, ',', '.').' ('.$hariDenda.' hari, terlambat '.$hariTerlambat.' hari).';
+        } elseif ($hariTerlambat > 0) {
+            $pesan .= ' Tidak ada denda keterlambatan (masih dalam toleransi drop box '.$hariTerlambat.' hari).';
         }
 
         if (in_array($kondisiBuku, ['Rusak', 'Hilang'], true) && $dendaKondisi > 0) {
@@ -502,28 +510,37 @@ class SirkulasiController extends Controller
             ? redirect()->route('petugas.sirkulasi', ['q' => $anggota->nim_nidn])
             : back();
 
-        if ($denda->status_pembayaran === 'Lunas') {
-            return $redirect->with('error', 'Denda '.$denda->id_denda.' sudah berstatus Lunas.');
-        }
+        $result = DB::transaction(function () use ($denda, $validated, $anggota) {
+            $locked = Denda::query()->whereKey($denda->id_denda)->lockForUpdate()->firstOrFail();
 
-        $denda->update([
-            'status_pembayaran' => 'Lunas',
-            'metode_pembayaran' => $validated['metode_pembayaran'],
-            'tanggal_pembayaran' => now()->toDateString(),
-        ]);
+            if ($locked->status_pembayaran === 'Lunas') {
+                return [
+                    'ok' => false,
+                    'message' => 'Denda '.$locked->id_denda.' sudah berstatus Lunas.',
+                ];
+            }
 
-        LogAktivitas::catat(
-            'sirkulasi',
-            'Pembayaran Denda '.$validated['metode_pembayaran'],
-            ($anggota?->nama_lengkap ?? 'Anggota').' melunasi denda '.$denda->id_denda.' sebesar Rp'.number_format((float) $denda->total_denda, 0, ',', '.').'.',
-            auth('petugas')->user()?->nama_petugas ?? 'Petugas',
-            $denda->id_denda,
-        );
+            $locked->update([
+                'status_pembayaran' => 'Lunas',
+                'metode_pembayaran' => $validated['metode_pembayaran'],
+                'tanggal_pembayaran' => now()->toDateString(),
+            ]);
 
-        return $redirect->with(
-            'status',
-            'Denda '.$denda->id_denda.' sebesar Rp'.number_format((float) $denda->total_denda, 0, ',', '.').' berhasil dilunasi via '.$validated['metode_pembayaran'].'.'
-        );
+            LogAktivitas::catat(
+                'sirkulasi',
+                'Pembayaran Denda '.$validated['metode_pembayaran'],
+                ($anggota?->nama_lengkap ?? 'Anggota').' melunasi denda '.$locked->id_denda.' sebesar Rp'.number_format((float) $locked->total_denda, 0, ',', '.').'.',
+                auth('petugas')->user()?->nama_petugas ?? 'Petugas',
+                $locked->id_denda,
+            );
+
+            return [
+                'ok' => true,
+                'message' => 'Denda '.$locked->id_denda.' sebesar Rp'.number_format((float) $locked->total_denda, 0, ',', '.').' berhasil dilunasi via '.$validated['metode_pembayaran'].'.',
+            ];
+        });
+
+        return $redirect->with($result['ok'] ? 'status' : 'error', $result['message']);
     }
 
     public function selesai(): RedirectResponse
@@ -635,77 +652,106 @@ class SirkulasiController extends Controller
         ]);
 
         $hari = (int) ($validated['hari'] ?? 7);
-        $reservations->expireDue();
 
-        $peminjaman->load(['anggota', 'details.buku', 'details.detailPengembalian']);
-        $anggota = $peminjaman->anggota;
-        $redirect = $anggota !== null
-            ? redirect()->route('petugas.sirkulasi', ['q' => $anggota->nim_nidn])
+        try {
+            $result = DB::transaction(function () use ($peminjaman, $reservations, $hari) {
+                $reservations->expireDue();
+
+                $locked = Peminjaman::query()
+                    ->with(['anggota', 'details.buku', 'details.detailPengembalian'])
+                    ->whereKey($peminjaman->id_peminjaman)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $anggota = $locked->anggota;
+                $redirectNim = $anggota?->nim_nidn;
+
+                if (! $locked->isActive()) {
+                    return ['ok' => false, 'redirect_nim' => $redirectNim, 'message' => 'Peminjaman tidak aktif sehingga tidak dapat diperpanjang.'];
+                }
+
+                if ($locked->isOverdue()) {
+                    return ['ok' => false, 'redirect_nim' => $redirectNim, 'message' => 'Peminjaman sudah terlambat dan tidak dapat diperpanjang.'];
+                }
+
+                if ($this->dendaBelumLunas($locked->id_anggota) > 0) {
+                    return ['ok' => false, 'redirect_nim' => $redirectNim, 'message' => 'Anggota masih memiliki denda belum lunas.'];
+                }
+
+                $batasPerpanjangan = LibrarySettings::batasPerpanjangan();
+                if ($batasPerpanjangan < 1 || (int) $locked->jumlah_perpanjangan >= $batasPerpanjangan) {
+                    return ['ok' => false, 'redirect_nim' => $redirectNim, 'message' => 'Batas perpanjangan ('.$batasPerpanjangan.' kali) sudah tercapai.'];
+                }
+
+                foreach ($locked->details as $detail) {
+                    if ($detail->detailPengembalian === null && $reservations->hasWaitingReservation($detail->id_buku)) {
+                        $judul = $detail->buku?->judul_buku ?? $detail->id_buku;
+
+                        return ['ok' => false, 'redirect_nim' => $redirectNim, 'message' => 'Buku "'.$judul.'" sedang direservasi anggota lain sehingga tidak dapat diperpanjang.'];
+                    }
+                }
+
+                $locked->update([
+                    'tanggal_jatuh_tempo' => $locked->tanggal_jatuh_tempo->copy()->addDays($hari),
+                    'jumlah_perpanjangan' => (int) $locked->jumlah_perpanjangan + 1,
+                ]);
+
+                LogAktivitas::catat(
+                    'sirkulasi',
+                    'Perpanjangan Peminjaman',
+                    ($anggota?->nama_lengkap ?? 'Anggota').' memperpanjang '.$locked->id_peminjaman.' (+'.$hari.' hari).',
+                    auth('petugas')->user()?->nama_petugas ?? 'Petugas',
+                    $locked->id_peminjaman,
+                );
+
+                return [
+                    'ok' => true,
+                    'redirect_nim' => $redirectNim,
+                    'message' => 'Peminjaman '.$locked->id_peminjaman.' diperpanjang +'.$hari.' hari. Jatuh tempo baru '.$locked->fresh()->tanggal_jatuh_tempo->format('d M Y').'.',
+                ];
+            });
+        } catch (ValidationException $exception) {
+            return back()->with('error', collect($exception->errors())->flatten()->first());
+        }
+
+        $redirect = $result['redirect_nim'] !== null
+            ? redirect()->route('petugas.sirkulasi', ['q' => $result['redirect_nim']])
             : back();
 
-        if (! $peminjaman->isActive()) {
-            return $redirect->with('error', 'Peminjaman tidak aktif sehingga tidak dapat diperpanjang.');
-        }
-
-        if ($peminjaman->isOverdue()) {
-            return $redirect->with('error', 'Peminjaman sudah terlambat dan tidak dapat diperpanjang.');
-        }
-
-        if ($this->dendaBelumLunas($peminjaman->id_anggota) > 0) {
-            return $redirect->with('error', 'Anggota masih memiliki denda belum lunas.');
-        }
-
-        $batasPerpanjangan = LibrarySettings::batasPerpanjangan();
-        if ($batasPerpanjangan < 1 || (int) $peminjaman->jumlah_perpanjangan >= $batasPerpanjangan) {
-            return $redirect->with('error', 'Batas perpanjangan ('.$batasPerpanjangan.' kali) sudah tercapai.');
-        }
-
-        foreach ($peminjaman->details as $detail) {
-            if ($detail->detailPengembalian === null && $reservations->hasWaitingReservation($detail->id_buku)) {
-                $judul = $detail->buku?->judul_buku ?? $detail->id_buku;
-
-                return $redirect->with('error', 'Buku "'.$judul.'" sedang direservasi anggota lain sehingga tidak dapat diperpanjang.');
-            }
-        }
-
-        $peminjaman->update([
-            'tanggal_jatuh_tempo' => $peminjaman->tanggal_jatuh_tempo->copy()->addDays($hari),
-            'jumlah_perpanjangan' => (int) $peminjaman->jumlah_perpanjangan + 1,
-        ]);
-
-        LogAktivitas::catat(
-            'sirkulasi',
-            'Perpanjangan Peminjaman',
-            ($anggota?->nama_lengkap ?? 'Anggota').' memperpanjang '.$peminjaman->id_peminjaman.' (+'.$hari.' hari).',
-            auth('petugas')->user()?->nama_petugas ?? 'Petugas',
-            $peminjaman->id_peminjaman,
-        );
-
-        return $redirect->with(
-            'status',
-            'Peminjaman '.$peminjaman->id_peminjaman.' diperpanjang +'.$hari.' hari. Jatuh tempo baru '.$peminjaman->fresh()->tanggal_jatuh_tempo->format('d M Y').'.'
-        );
+        return $redirect->with($result['ok'] ? 'status' : 'error', $result['message']);
     }
 
     public function rejectLoan(string $peminjaman, ReservationService $reservations): RedirectResponse
     {
-        $record = Peminjaman::query()
-            ->with('details')
-            ->whereKey($peminjaman)
-            ->where('status_peminjaman', 'Menunggu')
-            ->first();
+        $result = DB::transaction(function () use ($peminjaman, $reservations) {
+            $record = Peminjaman::query()
+                ->with('details')
+                ->whereKey($peminjaman)
+                ->lockForUpdate()
+                ->first();
 
-        if ($record === null) {
-            return back()->with('error', 'Pengajuan peminjaman tidak ditemukan atau sudah diproses.');
+            if ($record === null || $record->status_peminjaman !== 'Menunggu') {
+                return ['ok' => false, 'message' => 'Pengajuan peminjaman tidak ditemukan atau sudah diproses.'];
+            }
+
+            $record->update(['status_peminjaman' => 'Ditolak']);
+
+            return [
+                'ok' => true,
+                'message' => 'Pengajuan peminjaman '.$peminjaman.' ditolak.',
+                'book_ids' => $record->details->pluck('id_buku')->all(),
+            ];
+        });
+
+        if (! $result['ok']) {
+            return back()->with('error', $result['message']);
         }
 
-        $record->update(['status_peminjaman' => 'Ditolak']);
-
-        foreach ($record->details as $detail) {
-            $reservations->syncBook($detail->id_buku);
+        foreach ($result['book_ids'] as $bookId) {
+            $reservations->syncBook($bookId);
         }
 
-        return back()->with('status', 'Pengajuan peminjaman '.$peminjaman.' ditolak.');
+        return back()->with('status', $result['message']);
     }
 
     public function cancelReservation(Reservasi $reservasi, ReservationService $reservations): RedirectResponse

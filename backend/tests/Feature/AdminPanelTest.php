@@ -125,7 +125,7 @@ class AdminPanelTest extends TestCase
             ])
             ->assertSessionHasErrors('id_buku');
 
-        // Kembalikan terlambat 3 hari -> tarif 2000/hari = 6000
+        // Kembalikan terlambat 3 hari, toleransi drop box 1 hari -> denda 2 hari * 2000 = 4000
         $overdue = Peminjaman::create([
             'id_peminjaman' => 'TRX-P-20260101-500',
             'id_anggota' => $anggota->id_anggota,
@@ -149,11 +149,13 @@ class AdminPanelTest extends TestCase
 
         $this->assertDatabaseHas('denda', [
             'jenis_denda' => 'Keterlambatan',
+            'hari_terlambat' => 2,
             'tarif_per_hari' => 2000,
-            'total_denda' => 6000,
+            'total_denda' => 4000,
         ]);
 
-        // Plafon denda 5000 membatasi denda terlambat 10 hari (20.000 -> 5.000) dan metode QRIS saja menolak Tunai
+        // Plafon denda 5000 membatasi denda terlambat 10 hari (toleransi 1 -> 9 hari = 18.000 -> plafon 5.000)
+        // dan metode QRIS saja menolak Tunai.
         LibrarySettings::setMany([
             'plafon_denda_maksimum' => '5000',
             'metode_pembayaran' => 'QRIS saja',
@@ -181,11 +183,11 @@ class AdminPanelTest extends TestCase
             ->assertSessionHas('status');
 
         $this->assertDatabaseHas('denda', [
-            'hari_terlambat' => 10,
+            'hari_terlambat' => 9,
             'total_denda' => 5000,
         ]);
 
-        $dendaCap = Denda::query()->where('hari_terlambat', 10)->firstOrFail();
+        $dendaCap = Denda::query()->where('hari_terlambat', 9)->firstOrFail();
 
         $this->actingAs($petugas, 'petugas')
             ->post(route('petugas.sirkulasi.denda.lunas', $dendaCap->id_denda), [

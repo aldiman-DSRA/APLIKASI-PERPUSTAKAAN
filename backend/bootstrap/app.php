@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsurePetugasIsAdmin;
 use App\Http\Middleware\EnsurePetugasIsKepala;
+use App\Support\TrustedProxies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,13 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Percayai proxy lokal (adb reverse, tunnel, port forwarding) supaya
-        // skema/host URL yang dibuat Laravel tetap sesuai yang diakses perangkat.
-        // Di production, proxy-nya internal dan tidak diketahui, jadi semua
-        // proxy dipercaya agar header X-Forwarded-* dipakai.
-        $middleware->trustProxies(
-            at: env('APP_ENV', 'production') === 'production' ? '*' : ['127.0.0.1', '::1'],
-        );
+        // Hanya percayai header X-Forwarded-* dari proxy yang sudah dikenal.
+        // Default-nya hanya loopback (adb reverse, tunnel, port forwarding).
+        // Di produksi, isi TRUSTED_PROXIES dengan IP/CIDR proxy platform;
+        // nilai '*' hanya dipakai bila alamat proxy tidak dapat diketahui.
+        $middleware->trustProxies(at: TrustedProxies::parse(env('TRUSTED_PROXIES')));
 
         $middleware->alias([
             'admin.petugas' => EnsurePetugasIsAdmin::class,

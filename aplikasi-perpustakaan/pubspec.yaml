@@ -1,4 +1,4 @@
-﻿name: aplikasi_perpustakaan
+name: aplikasi_perpustakaan
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
@@ -44,6 +44,7 @@ dependencies:
   # Dipin ke 11.4.0: permission_handler 12+ menuntut compileSdk 37,
   # sedangkan proyek ini masih memakai compileSdk 36 bawaan Flutter.
   permission_handler: 11.4.0
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:

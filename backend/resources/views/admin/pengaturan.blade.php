@@ -157,7 +157,10 @@
                     <h2 id="security-title">Keamanan &amp; Sesi</h2>
                     <p>Perlindungan akun dan kontrol akses portal</p>
                 </div>
-                <span class="tag tag--ok">Aktif</span>
+                <span class="tag tag--warn">Sebagian belum aktif</span>
+            </div>
+            <div style="padding:12px 20px;border-bottom:1px solid var(--line);background:#fffbeb;color:#92400e;font-size:11px;font-weight:600;">
+                Catatan: nilai disimpan, namun beberapa opsi belum diterapkan ke perilaku sistem (lihat label "Belum aktif"). Jangan anggap sebagai kontrol keamanan aktif.
             </div>
             <div class="settings-card__body">
                 <div class="field-grid">
@@ -172,17 +175,17 @@
                         <small>Sesi otomatis berakhir saat tidak aktif.</small>
                     </label>
                     <label class="field">
-                        <span>IP Whitelist</span>
+                        <span>IP Whitelist <span class="tag" style="margin-left:6px;">Belum aktif</span></span>
                         <div class="field-control">
                             <input type="text" name="ip_whitelist" value="{{ old('ip_whitelist', $settings['ip_whitelist']) }}">
                         </div>
-                        <small>Jaringan yang diizinkan mengakses portal admin.</small>
+                        <small>Disimpan sebagai referensi konfigurasi. Pembatasan IP belum diterapkan oleh middleware.</small>
                     </label>
                 </div>
 
                 <div class="switch-list">
                     <label class="switch-row">
-                        <span><strong>Autentikasi Dua Faktor</strong><small>Kebijakan keamanan akun admin dan petugas.</small></span>
+                        <span><strong>Autentikasi Dua Faktor <span class="tag" style="margin-left:6px;">Belum aktif</span></strong><small>Disimpan sebagai preferensi. Alur 2FA belum diimplementasikan.</small></span>
                         <span class="switch">
                             <input type="hidden" name="two_factor_enabled" value="0">
                             <input type="checkbox" name="two_factor_enabled" value="1" @checked(old('two_factor_enabled', $settings['two_factor_enabled']) == '1')>
@@ -190,7 +193,7 @@
                         </span>
                     </label>
                     <label class="switch-row">
-                        <span><strong>Paksa Logout Sesi Lain</strong><small>Cabut sesi lama setiap kali password berubah.</small></span>
+                        <span><strong>Paksa Logout Sesi Lain <span class="tag" style="margin-left:6px;">Belum aktif</span></strong><small>Disimpan sebagai preferensi. Pencabutan sesi lama belum diimplementasikan.</small></span>
                         <span class="switch">
                             <input type="hidden" name="force_logout_other_sessions" value="0">
                             <input type="checkbox" name="force_logout_other_sessions" value="1" @checked(old('force_logout_other_sessions', $settings['force_logout_other_sessions']) == '1')>
@@ -198,7 +201,7 @@
                         </span>
                     </label>
                     <label class="switch-row">
-                        <span><strong>Percobaan Login Terbatas</strong><small>Pembatasan percobaan gagal via rate limiter.</small></span>
+                        <span><strong>Percobaan Login Terbatas <span class="tag" style="margin-left:6px;">Belum aktif</span></strong><small>Disimpan sebagai preferensi. Batas percobaan login belum membaca pengaturan ini.</small></span>
                         <span class="switch">
                             <input type="hidden" name="limit_login_attempts" value="0">
                             <input type="checkbox" name="limit_login_attempts" value="1" @checked(old('limit_login_attempts', $settings['limit_login_attempts']) == '1')>
@@ -250,7 +253,7 @@
 
                 <div class="switch-list">
                     <label class="switch-row">
-                        <span><strong>Mode Maintenance</strong><small>Tandai layanan sedang dalam pemeliharaan terjadwal.</small></span>
+                        <span><strong>Mode Maintenance <span class="tag" style="margin-left:6px;">Belum aktif</span></strong><small>Disimpan sebagai status. Belum mengunci akses layanan.</small></span>
                         <span class="switch">
                             <input type="hidden" name="maintenance_mode" value="0">
                             <input type="checkbox" name="maintenance_mode" value="1" @checked(old('maintenance_mode', $settings['maintenance_mode']) == '1')>
@@ -258,7 +261,7 @@
                         </span>
                     </label>
                     <label class="switch-row">
-                        <span><strong>Sinkronisasi SIAKAD Otomatis</strong><small>Perbarui data sivitas akademika secara berkala.</small></span>
+                        <span><strong>Sinkronisasi SIAKAD Otomatis <span class="tag" style="margin-left:6px;">Belum aktif</span></strong><small>Disimpan sebagai preferensi. Sinkronisasi otomatis belum dijalankan.</small></span>
                         <span class="switch">
                             <input type="hidden" name="siakad_sync_auto" value="0">
                             <input type="checkbox" name="siakad_sync_auto" value="1" @checked(old('siakad_sync_auto', $settings['siakad_sync_auto']) == '1')>

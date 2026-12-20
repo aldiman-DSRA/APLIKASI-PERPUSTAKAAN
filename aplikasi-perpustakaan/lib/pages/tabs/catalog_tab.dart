@@ -6,7 +6,7 @@ import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_ui.dart';
 
-enum _SortOption { relevan, judul, terbaru, stok }
+enum _SortOption { relevan, judul, tahunHalaman, stokHalaman }
 
 class CatalogTab extends StatefulWidget {
   const CatalogTab({
@@ -104,10 +104,10 @@ class _CatalogTabState extends State<CatalogTab> {
               a.judul.toLowerCase().compareTo(b.judul.toLowerCase()),
         );
         break;
-      case _SortOption.terbaru:
+      case _SortOption.tahunHalaman:
         items.sort((Book a, Book b) => (b.tahun ?? 0).compareTo(a.tahun ?? 0));
         break;
-      case _SortOption.stok:
+      case _SortOption.stokHalaman:
         items.sort((Book a, Book b) => b.stok.compareTo(a.stok));
         break;
       case _SortOption.relevan:
@@ -239,15 +239,15 @@ class _CatalogTabState extends State<CatalogTab> {
                       ),
                       PopupMenuItem<_SortOption>(
                         value: _SortOption.judul,
-                        child: Text('Judul A-Z'),
+                        child: Text('Judul A-Z (halaman ini)'),
                       ),
                       PopupMenuItem<_SortOption>(
-                        value: _SortOption.terbaru,
-                        child: Text('Terbitan terbaru'),
+                        value: _SortOption.tahunHalaman,
+                        child: Text('Tahun terbit (halaman ini)'),
                       ),
                       PopupMenuItem<_SortOption>(
-                        value: _SortOption.stok,
-                        child: Text('Stok terbanyak'),
+                        value: _SortOption.stokHalaman,
+                        child: Text('Stok (halaman ini)'),
                       ),
                     ],
                 child: Container(
@@ -268,6 +268,14 @@ class _CatalogTabState extends State<CatalogTab> {
             ],
           ),
           const SizedBox(height: 14),
+          if (_sort != _SortOption.relevan)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Urutan ini hanya berlaku untuk buku di halaman ini.',
+                style: TextStyle(fontSize: 10.5, color: AppColors.muted),
+              ),
+            ),
           if (books.isEmpty)
             EmptyState(
               icon: Icons.search_off_rounded,

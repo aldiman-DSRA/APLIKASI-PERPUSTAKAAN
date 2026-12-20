@@ -264,28 +264,30 @@ class MemberController extends Controller
             }
         }
 
-        $peminjaman = DB::transaction(function () use ($anggota, $idBuku, $durasiHari) {
-            $peminjaman = Peminjaman::create([
-                'id_peminjaman' => IdGenerator::next('peminjaman', 'id_peminjaman', 'TRX-P-'.now()->format('Ymd').'-', 3),
-                'id_anggota' => $anggota->id_anggota,
-                'id_petugas' => null,
-                'tanggal_pinjam' => now()->toDateString(),
-                'tanggal_jatuh_tempo' => now()->addDays($durasiHari)->toDateString(),
-                'jumlah_perpanjangan' => 0,
-                'durasi_hari' => $durasiHari,
-                'status_peminjaman' => 'Menunggu',
-            ]);
-
-            foreach ($idBuku as $id) {
-                DetailPeminjaman::create([
-                    'id_detail_peminjaman' => IdGenerator::next('detail_peminjaman', 'id_detail_peminjaman', 'DP-'.now()->format('Ymd').'-', 4),
-                    'id_peminjaman' => $peminjaman->id_peminjaman,
-                    'id_buku' => $id,
-                    'jumlah' => 1,
+        $peminjaman = IdGenerator::withUniqueRetry(function () use ($anggota, $idBuku, $durasiHari) {
+            return DB::transaction(function () use ($anggota, $idBuku, $durasiHari) {
+                $peminjaman = Peminjaman::create([
+                    'id_peminjaman' => IdGenerator::next('peminjaman', 'id_peminjaman', 'TRX-P-'.now()->format('Ymd').'-', 3),
+                    'id_anggota' => $anggota->id_anggota,
+                    'id_petugas' => null,
+                    'tanggal_pinjam' => now()->toDateString(),
+                    'tanggal_jatuh_tempo' => now()->addDays($durasiHari)->toDateString(),
+                    'jumlah_perpanjangan' => 0,
+                    'durasi_hari' => $durasiHari,
+                    'status_peminjaman' => 'Menunggu',
                 ]);
-            }
 
-            return $peminjaman;
+                foreach ($idBuku as $id) {
+                    DetailPeminjaman::create([
+                        'id_detail_peminjaman' => IdGenerator::next('detail_peminjaman', 'id_detail_peminjaman', 'DP-'.now()->format('Ymd').'-', 4),
+                        'id_peminjaman' => $peminjaman->id_peminjaman,
+                        'id_buku' => $id,
+                        'jumlah' => 1,
+                    ]);
+                }
+
+                return $peminjaman;
+            });
         });
 
         $peminjaman->load('details.buku');
@@ -299,53 +301,70 @@ class MemberController extends Controller
     public function renewLoan(Request $request, string $id, ReservationService $reservations): JsonResponse
     {
         $anggota = $request->user('anggota');
-        $reservations->expireDue();
-
-        $p = Peminjaman::query()
-            ->with(['details.buku', 'details.detailPengembalian'])
-            ->where('id_peminjaman', $id)
-            ->where('id_anggota', $anggota->id_anggota)
-            ->first();
-        if (! $p) {
-            return response()->json(['message' => 'Peminjaman tidak ditemukan.'], 404);
-        }
-        if (! $p->isActive()) {
-            return response()->json(['message' => 'Peminjaman tidak aktif.'], 422);
-        }
-        if ($p->isOverdue()) {
-            return response()->json(['message' => 'Peminjaman terlambat, tidak dapat diperpanjang.'], 422);
-        }
-        if ($reservations->dendaBelumLunas($anggota->id_anggota) > 0) {
-            return response()->json(['message' => 'Anda masih memiliki denda belum lunas. Lunasi denda di meja sirkulasi terlebih dahulu.'], 422);
-        }
-        $batasPerpanjangan = LibrarySettings::batasPerpanjangan();
-        if ($batasPerpanjangan < 1 || (int) $p->jumlah_perpanjangan >= $batasPerpanjangan) {
-            return response()->json(['message' => 'Batas perpanjangan peminjaman telah tercapai.'], 422);
-        }
-
-        foreach ($p->details as $detail) {
-            if ($detail->detailPengembalian === null && $reservations->hasWaitingReservation($detail->id_buku)) {
-                $judul = $detail->buku?->judul_buku ?? $detail->id_buku;
-
-                return response()->json([
-                    'message' => 'Buku "'.$judul.'" sedang direservasi anggota lain sehingga tidak dapat diperpanjang.',
-                ], 422);
-            }
-        }
 
         $validated = $request->validate([
             'hari' => ['nullable', 'integer', 'min:1', 'max:7'],
         ]);
         $hari = (int) ($validated['hari'] ?? 7);
 
-        $p->update([
-            'tanggal_jatuh_tempo' => $p->tanggal_jatuh_tempo->copy()->addDays($hari),
-            'jumlah_perpanjangan' => (int) $p->jumlah_perpanjangan + 1,
-        ]);
+        $result = DB::transaction(function () use ($anggota, $id, $reservations, $hari) {
+            $reservations->expireDue();
+
+            $p = Peminjaman::query()
+                ->with(['details.buku', 'details.detailPengembalian'])
+                ->where('id_peminjaman', $id)
+                ->where('id_anggota', $anggota->id_anggota)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $p) {
+                return ['status' => 404, 'message' => 'Peminjaman tidak ditemukan.'];
+            }
+            if (! $p->isActive()) {
+                return ['status' => 422, 'message' => 'Peminjaman tidak aktif.'];
+            }
+            if ($p->isOverdue()) {
+                return ['status' => 422, 'message' => 'Peminjaman terlambat, tidak dapat diperpanjang.'];
+            }
+            if ($reservations->dendaBelumLunas($anggota->id_anggota) > 0) {
+                return ['status' => 422, 'message' => 'Anda masih memiliki denda belum lunas. Lunasi denda di meja sirkulasi terlebih dahulu.'];
+            }
+
+            $batasPerpanjangan = LibrarySettings::batasPerpanjangan();
+            if ($batasPerpanjangan < 1 || (int) $p->jumlah_perpanjangan >= $batasPerpanjangan) {
+                return ['status' => 422, 'message' => 'Batas perpanjangan peminjaman telah tercapai.'];
+            }
+
+            foreach ($p->details as $detail) {
+                if ($detail->detailPengembalian === null && $reservations->hasWaitingReservation($detail->id_buku)) {
+                    $judul = $detail->buku?->judul_buku ?? $detail->id_buku;
+
+                    return [
+                        'status' => 422,
+                        'message' => 'Buku "'.$judul.'" sedang direservasi anggota lain sehingga tidak dapat diperpanjang.',
+                    ];
+                }
+            }
+
+            $p->update([
+                'tanggal_jatuh_tempo' => $p->tanggal_jatuh_tempo->copy()->addDays($hari),
+                'jumlah_perpanjangan' => (int) $p->jumlah_perpanjangan + 1,
+            ]);
+
+            return [
+                'status' => 200,
+                'message' => 'Perpanjangan berhasil (+'.$hari.' hari).',
+                'tanggal_jatuh_tempo' => $p->fresh()->tanggal_jatuh_tempo->toDateString(),
+            ];
+        });
+
+        if ($result['status'] !== 200) {
+            return response()->json(['message' => $result['message']], $result['status']);
+        }
 
         return response()->json([
-            'message' => 'Perpanjangan berhasil (+'.$hari.' hari).',
-            'data' => ['tanggal_jatuh_tempo' => $p->fresh()->tanggal_jatuh_tempo->toDateString()],
+            'message' => $result['message'],
+            'data' => ['tanggal_jatuh_tempo' => $result['tanggal_jatuh_tempo']],
         ]);
     }
 

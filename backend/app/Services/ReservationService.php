@@ -9,6 +9,7 @@ use App\Models\DetailPeminjaman;
 use App\Models\Peminjaman;
 use App\Models\Reservasi;
 use App\Support\LibrarySettings;
+use App\Support\IdGenerator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -155,8 +156,9 @@ class ReservationService
                 ]);
             }
 
+            $prefix = 'RSV-'.now()->format('Ymd').'-';
             $reservasi = Reservasi::create([
-                'id_reservasi' => $this->nextId(),
+                'id_reservasi' => IdGenerator::next('reservasi', 'id_reservasi', $prefix, 3),
                 'id_anggota' => $freshAnggota->id_anggota,
                 'id_buku' => $idBuku,
                 'tanggal_reservasi' => now(),
@@ -481,15 +483,8 @@ class ReservationService
 
     private function nextId(): string
     {
-        $seq = ((int) Reservasi::query()
-            ->whereDate('tanggal_reservasi', now()->toDateString())
-            ->count()) + 1;
+        $prefix = 'RSV-'.now()->format('Ymd').'-';
 
-        do {
-            $id = 'RSV-'.now()->format('Ymd').'-'.str_pad((string) $seq, 3, '0', STR_PAD_LEFT);
-            $seq++;
-        } while (Reservasi::query()->whereKey($id)->exists());
-
-        return $id;
+        return IdGenerator::next('reservasi', 'id_reservasi', $prefix, 3);
     }
 }

@@ -31,6 +31,16 @@ Backend ini berjalan di Docker dan mendukung **MySQL/MariaDB maupun PostgreSQL**
    DB_PASSWORD=<password database>
    ```
 
+   Tambahkan juga pengaturan keamanan API:
+
+   ```text
+   TRUSTED_PROXIES=127.0.0.1,::1
+   SANCTUM_TOKEN_EXPIRATION_MINUTES=43200
+   CORS_ALLOWED_ORIGINS=
+   ```
+
+   `TRUSTED_PROXIES` harus berisi IP/CIDR proxy Render yang sebenarnya (lihat log atau dokumentasi Render) agar `X-Forwarded-For` tidak bisa dipalsukan. Nilai `*` hanya boleh dipakai sebagai jalan terakhir. Isi `CORS_ALLOWED_ORIGINS` hanya jika ada web frontend lintas origin; aplikasi Flutter native tidak terpengaruh. Token mobile akan kedaluwarsa setelah 30 hari, jadi aplikasi perlu menangani 401 dengan logout otomatis.
+
    Untuk PostgreSQL, ganti blok DB menjadi:
 
    ```text

@@ -1,8 +1,8 @@
 # Business Intelligence Dashboard Pimpinan — SiPustaka
 
-Status: **konsep / proposal** (belum diimplementasikan)
-Versi: 1.0
-Tanggal: 9 Desember 2026
+Status: **dokumen rancangan — sebagian besar sudah terimplementasi** di `backend/`
+Versi: 1.1 (status implementasi diperbarui 21 Desember 2026)
+Tanggal rancangan awal: 9 Desember 2026
 Ruang lingkup: `backend/` — portal Kepala/Pimpinan (`/kepala/*`)
 
 ---
@@ -13,6 +13,11 @@ Saat ini portal Kepala sudah menampilkan KPI statis dan hasil SPK SAW
 (top 5 prioritas pengadaan). Angka tersebut bersifat **deskriptif satu periode**
 dan belum membantu pimpinan menjawab pertanyaan lanjutan: *mengapa angka berubah,
 bagian mana yang bermasalah, dan apa yang akan terjadi berikutnya.*
+
+> **Catatan status:** rancangan di bawah sudah diwujudkan di `backend/`
+> (`DashboardAnalyticsService`, route `/kepala/analitik/*`, command
+> `php artisan bi:snapshot`, dan test terkait). Dokumen ini tetap dipertahankan
+> sebagai acuan definisi KPI dan desain; lihat bagian 17 untuk status tiap komponen.
 
 Dokumen ini merancang pengembangan dashboard Kepala menjadi **Business
 Intelligence (BI) Dashboard** dengan empat lapis analitik:
@@ -451,14 +456,17 @@ untuk minimal 5 KPI, plus tangkapan layar setiap visual.
 
 ## 17. Hubungan dengan Implementasi Saat Ini
 
-| Komponen | Status sekarang | Rencana BI |
+| Komponen | Status implementasi | Catatan |
 | :--- | :--- | :--- |
-| Dashboard Kepala | KPI statis + top 5 SAW | Ditambah filter, delta, chart, drill-down, proyeksi |
-| Laporan & Rekap | Katalog laporan CSV/PDF | Ditambah ringkasan visual & export eksekutif |
-| SPK Pengadaan | Ranking SAW 5 kriteria | Ditambah sensitivitas bobot & proyeksi kebutuhan |
-| Hak akses | `auth:petugas` + `kepala.petugas` | Dipertahankan; endpoint analitik memakai middleware sama |
-| Pengujian | 72 test lulus | Ditambah test analitik, filter, dan 403 |
+| Dashboard Kepala | **Sudah ada** | Filter periode, delta, chart, KPI K1–K12 |
+| Endpoint analitik | **Sudah ada** | `/kepala/analitik/data`, `/drilldown/{metrik}`, `/export` |
+| Drill-down | **Sudah ada** | `DashboardAnalyticsService::drilldown()` + test |
+| Proyeksi | **Sudah ada** | `forecast()` (moving average / regresi linear) |
+| SPK & sensitivitas | **Sudah ada** | `sawSensitivity()` + halaman SPK Kepala |
+| Snapshot KPI | **Sudah ada** | Tabel `dashboard_snapshots` + `php artisan bi:snapshot` |
+| Hak akses | **Sudah ada** | `auth:petugas` + `kepala.petugas`; peran lain 403 |
+| Pengujian | **Sudah ada** | `KepalaPortalTest` dan `DashboardAnalyticsServiceTest`; jalankan `php artisan test` untuk jumlah terbaru |
 
-Dokumen ini menjadi acuan implementasi bertahap. Setelah disetujui dosen,
-pekerjaan dimulai dari **Fase 1** karena memberi dampak paling terlihat
-dengan risiko teknis paling kecil.
+Dokumen ini awalnya disusun sebagai proposal bertahap. Implementasi sudah
+dilakukan; bagian yang masih berupa rencana lanjutan ditandai sebagai
+pengembangan berikutnya, bukan kekurangan fitur utama.

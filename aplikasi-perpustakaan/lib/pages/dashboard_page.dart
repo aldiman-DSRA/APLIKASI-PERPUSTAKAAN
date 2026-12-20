@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../services/update_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/app_info.dart';
 import '../utils/formatters.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/day_picker_dialog.dart';
@@ -37,7 +39,6 @@ class _DashboardPageState extends State<DashboardPage>
   AppTab _tab = AppTab.home;
   late Member _member;
   bool _loading = true;
-  bool _refreshing = false;
   Timer? _pollTimer;
   String _error = '';
   Map<String, dynamic> _dash = <String, dynamic>{};
@@ -54,7 +55,11 @@ class _DashboardPageState extends State<DashboardPage>
   int _catalogLastPage = 1;
   int _catalogTotal = 0;
   bool _catalogLoadingMore = false;
-  int _searchSequence = 0;
+  bool _catalogBusy = false;
+  bool _catalogUserModified = false;
+  int _refreshSequence = 0;
+  int _catalogSequence = 0;
+  int _catalogLoadingMoreSequence = 0;
 
   @override
   void initState() {
@@ -104,15 +109,19 @@ class _DashboardPageState extends State<DashboardPage>
   }
 
   Future<void> _loadAll() async {
-    if (_refreshing) return;
-    _refreshing = true;
+    final int refreshSequence = ++_refreshSequence;
+    final int catalogSequence = _catalogSequence;
+    // Refresh/polling hanya boleh menyentuh katalog ketika katalog masih
+    // dikelola oleh refresh itu sendiri (belum ada search/filter/load-more).
+    final bool catalogOwnedByRefresh = !_catalogBusy && !_catalogUserModified;
     final bool initial =
         _dash.isEmpty &&
         _books.isEmpty &&
         _loans.isEmpty &&
         _fines.isEmpty &&
         _reservations.isEmpty;
-    if (initial) setState(() => _loading = true);
+    if (initial && mounted) setState(() => _loading = true);
+
     try {
       final List<dynamic> results = await Future.wait(<Future<dynamic>>[
         ApiService.dashboard(),
@@ -122,7 +131,7 @@ class _DashboardPageState extends State<DashboardPage>
         ApiService.reservations(),
         ApiService.me(),
       ]);
-      if (!mounted) return;
+      if (!mounted || refreshSequence != _refreshSequence) return;
 
       final ApiResult<Map<String, dynamic>> dash =
           results[0] as ApiResult<Map<String, dynamic>>;
@@ -136,8 +145,15 @@ class _DashboardPageState extends State<DashboardPage>
 
       setState(() {
         if (dash.ok && dash.data != null) _dash = dash.data!;
-        if (catalog.ok && catalog.data != null) {
-          _books = List<Book>.from(catalog.data!['items'] as List? ?? <Book>[]);
+        final bool catalogStillCurrent =
+            catalogOwnedByRefresh &&
+            catalogSequence == _catalogSequence &&
+            !_catalogBusy &&
+            !_catalogUserModified;
+        if (catalogStillCurrent && catalog.ok && catalog.data != null) {
+          _books = List<Book>.from(
+            catalog.data!['items'] as List? ?? <Book>[],
+          );
           _categories = List<dynamic>.from(
             catalog.data!['categories'] as List? ?? <dynamic>[],
           );
@@ -153,13 +169,11 @@ class _DashboardPageState extends State<DashboardPage>
         if (reservations.ok && reservations.data != null) {
           _reservations = reservations.data!;
         }
-        if (me.ok && me.data != null) {
-          _member = me.data!;
-        }
+        if (me.ok && me.data != null) _member = me.data!;
         _loading = false;
         final Iterable<ApiResult<dynamic>> gagal = <ApiResult<dynamic>>[
           dash,
-          catalog,
+          if (catalogStillCurrent) catalog,
           loans,
           fines,
           reservations,
@@ -171,57 +185,93 @@ class _DashboardPageState extends State<DashboardPage>
             .take(1)
             .join();
       });
-    } finally {
-      _refreshing = false;
+    } catch (_) {
+      if (!mounted || refreshSequence != _refreshSequence) return;
+      setState(() => _loading = false);
     }
   }
 
   Future<void> _loadCatalog({bool reset = true}) async {
+    if (!mounted) return;
     if (!reset && _catalogLoadingMore) return;
     if (!reset && _catalogPage >= _catalogLastPage) return;
 
-    final int sequence = ++_searchSequence;
+    final int sequence = ++_catalogSequence;
     final int nextPage = reset ? 1 : _catalogPage + 1;
-    if (!reset) setState(() => _catalogLoadingMore = true);
+    _catalogBusy = true;
 
-    final ApiResult<Map<String, dynamic>> result = await ApiService.catalog(
-      q: _searchQuery,
-      kategori: _kategori,
-      page: nextPage,
-    );
-    if (!mounted || sequence != _searchSequence) return;
-
-    if (result.ok && result.data != null) {
-      final List<Book> items = List<Book>.from(
-        result.data!['items'] as List? ?? <Book>[],
-      );
-      final Map<String, dynamic> meta = Map<String, dynamic>.from(
-        result.data!['meta'] as Map? ?? <String, dynamic>{},
-      );
-      setState(() {
-        _books = reset ? items : <Book>[..._books, ...items];
-        _categories = List<dynamic>.from(
-          result.data!['categories'] as List? ?? _categories,
-        );
-        _catalogPage = (meta['current_page'] as num?)?.toInt() ?? nextPage;
-        _catalogLastPage = (meta['last_page'] as num?)?.toInt() ?? nextPage;
-        _catalogTotal = (meta['total'] as num?)?.toInt() ?? _books.length;
-        _catalogLoadingMore = false;
-      });
+    if (reset) {
+      _catalogUserModified = _searchQuery.isNotEmpty || _kategori.isNotEmpty;
+      _catalogLoadingMore = false;
+      _catalogLoadingMoreSequence = 0;
     } else {
-      setState(() => _catalogLoadingMore = false);
-      _toast(result.message.isEmpty ? 'Gagal memuat katalog.' : result.message);
+      _catalogUserModified = true;
+      _catalogLoadingMoreSequence = sequence;
+      setState(() => _catalogLoadingMore = true);
+    }
+
+    try {
+      final ApiResult<Map<String, dynamic>> result = await ApiService.catalog(
+        q: _searchQuery,
+        kategori: _kategori,
+        page: nextPage,
+      );
+      if (!mounted || sequence != _catalogSequence) return;
+
+      if (result.ok && result.data != null) {
+        final List<Book> items = List<Book>.from(
+          result.data!['items'] as List? ?? <Book>[],
+        );
+        final Map<String, dynamic> meta = Map<String, dynamic>.from(
+          result.data!['meta'] as Map? ?? <String, dynamic>{},
+        );
+        setState(() {
+          _books = reset ? items : <Book>[..._books, ...items];
+          _categories = List<dynamic>.from(
+            result.data!['categories'] as List? ?? _categories,
+          );
+          _catalogPage = (meta['current_page'] as num?)?.toInt() ?? nextPage;
+          _catalogLastPage = (meta['last_page'] as num?)?.toInt() ?? nextPage;
+          _catalogTotal = (meta['total'] as num?)?.toInt() ?? _books.length;
+          _catalogLoadingMore = false;
+          _catalogLoadingMoreSequence = 0;
+        });
+      } else if (mounted) {
+        setState(() {
+          _catalogLoadingMore = false;
+          _catalogLoadingMoreSequence = 0;
+        });
+        _toast(result.message.isEmpty ? 'Gagal memuat katalog.' : result.message);
+      }
+    } catch (_) {
+      if (!mounted || sequence != _catalogSequence) return;
+      setState(() {
+        _catalogLoadingMore = false;
+        _catalogLoadingMoreSequence = 0;
+      });
+      _toast('Gagal memuat katalog.');
+    } finally {
+      _catalogBusy = false;
+      // Urutan usang tidak boleh mematikan indikator milik request yang baru.
+      if (mounted &&
+          sequence != _catalogSequence &&
+          sequence == _catalogLoadingMoreSequence) {
+        setState(() => _catalogLoadingMore = false);
+        _catalogLoadingMoreSequence = 0;
+      }
     }
   }
 
   void _search(String query) {
+    if (!mounted) return;
     setState(() => _searchQuery = query);
-    _loadCatalog();
+    unawaited(_loadCatalog());
   }
 
   void _selectCategory(String id) {
+    if (!mounted) return;
     setState(() => _kategori = id);
-    _loadCatalog();
+    unawaited(_loadCatalog());
   }
 
   Future<ApiResult<void>> _reserve(String bookId) async {
@@ -659,10 +709,13 @@ class _DashboardPageState extends State<DashboardPage>
   }
 
   Future<void> _about() async {
+    final PackageInfo? info = await packageInfoOrNull();
+    if (!mounted) return;
+    final String version = appVersionText(info);
     showAboutDialog(
       context: context,
       applicationName: 'SiPustaka',
-      applicationVersion: '1.0.0',
+      applicationVersion: version.isEmpty ? null : version,
       applicationIcon: const BrandMark(size: 44),
       children: const <Widget>[
         SizedBox(height: 8),

@@ -297,10 +297,11 @@ class SirkulasiTest extends TestCase
             'kondisi_buku' => 'Baik',
         ]);
 
+        // Terlambat 3 hari, toleransi drop box default 1 hari => denda 2 hari.
         $this->assertDatabaseHas('denda', [
             'jenis_denda' => 'Keterlambatan',
-            'hari_terlambat' => 3,
-            'total_denda' => 3000,
+            'hari_terlambat' => 2,
+            'total_denda' => 2000,
             'status_pembayaran' => 'Belum Lunas',
         ]);
 
@@ -416,9 +417,11 @@ class SirkulasiTest extends TestCase
             'id_detail_peminjaman' => $d1->id_detail_peminjaman,
             'kondisi_buku' => 'Rusak',
         ]);
+        // Terlambat 2 hari, toleransi drop box default 1 hari => denda 1 hari.
         $this->assertDatabaseHas('denda', [
             'jenis_denda' => 'Keterlambatan',
-            'total_denda' => 2000,
+            'hari_terlambat' => 1,
+            'total_denda' => 1000,
         ]);
         $this->assertDatabaseHas('denda', [
             'jenis_denda' => 'Kerusakan',
@@ -458,8 +461,51 @@ class SirkulasiTest extends TestCase
             'jenis_denda' => 'Kehilangan',
             'total_denda' => 75000,
         ]);
+        // Eksemplar hilang: total turun, stok tersedia tidak ikut naik.
         $this->assertSame(3, $buku2->fresh()->stok_tersedia);
         $this->assertSame(4, $buku2->fresh()->jumlah_total);
+    }
+
+    public function test_lost_book_reduces_total_even_when_total_equals_available_stock(): void
+    {
+        $petugas = $this->makePetugas();
+        $anggota = $this->makeAnggota();
+        $buku = $this->makeBuku(1);
+        $buku->update(['jumlah_total' => 1, 'stok_tersedia' => 1]);
+
+        $peminjaman = Peminjaman::create([
+            'id_peminjaman' => 'TRX-P-20260101-013',
+            'id_anggota' => $anggota->id_anggota,
+            'id_petugas' => $petugas->id_petugas,
+            'tanggal_pinjam' => now()->subDays(2)->toDateString(),
+            'tanggal_jatuh_tempo' => now()->addDays(5)->toDateString(),
+            'status_peminjaman' => 'Dipinjam',
+        ]);
+
+        $detail = DetailPeminjaman::create([
+            'id_detail_peminjaman' => 'DP-20260101-0013',
+            'id_peminjaman' => $peminjaman->id_peminjaman,
+            'id_buku' => $buku->id_buku,
+            'jumlah' => 1,
+        ]);
+
+        // Buku sedang dipinjam: stok sudah 0, total masih 1.
+        $buku->update(['stok_tersedia' => 0]);
+
+        $this->actingAs($petugas, 'petugas')
+            ->post('/petugas/sirkulasi/kembali', [
+                'id_detail_peminjaman' => $detail->id_detail_peminjaman,
+                'kondisi_buku' => 'Hilang',
+                'denda_kondisi' => 50000,
+            ])
+            ->assertSessionHas('status');
+
+        $this->assertSame(0, $buku->fresh()->stok_tersedia);
+        $this->assertSame(0, $buku->fresh()->jumlah_total);
+        $this->assertDatabaseHas('denda', [
+            'jenis_denda' => 'Kehilangan',
+            'total_denda' => 50000,
+        ]);
     }
 
     public function test_petugas_pinjam_and_approve_enforce_quota_and_renew_and_transaksi_filter(): void

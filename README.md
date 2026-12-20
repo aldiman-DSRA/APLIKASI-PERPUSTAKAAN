@@ -32,7 +32,8 @@ APLIKASI-PERPUSTAKAAN/
 - **Flutter** (Dart SDK `^3.13.5`)
 - **Dependencies**:
   - `http` (`^1.6.0`) - komunikasi REST API
-  - `shared_preferences` (`^2.5.3`) - penyimpanan token autentikasi lokal
+  - `shared_preferences` (`^2.5.3`) - preferensi non-sensitif (mis. notifikasi dibaca)
+  - `flutter_secure_storage` - token autentikasi di Android Keystore / Keychain
   - `qr_flutter` (`^4.1.0`) - render QR Code anggota
   - `mobile_scanner` (`^7.5.0`) - scan barcode/QR buku
   - `image_picker` - unggah foto KTM/KTP saat registrasi
@@ -153,15 +154,17 @@ flutter pub get
 flutter run
 ```
 
-Secara default (`lib/services/api_service.dart`), aplikasi mobile mengarah ke:
+Secara default (`lib/services/api_service.dart`), aplikasi mengarah ke **backend produksi Railway (HTTPS)**. Untuk development lokal, jalankan backend lalu tentukan URL lewat `--dart-define`:
+
 - **Android Emulator**: `http://10.0.2.2:8000/api`
 - **Web / Desktop**: `http://127.0.0.1:8000/api`
-
-Untuk mengarahkan ke IP atau host server lain (misalnya saat testing di perangkat fisik), gunakan `--dart-define`:
+- **Perangkat fisik**: `http://192.168.1.10:8000/api` (sesuaikan IP)
 
 ```bash
-flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000/api
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api
 ```
+
+Build **debug** mengizinkan HTTP agar emulator/perangkat fisik bisa terhubung; build **release** tetap HTTPS-only (`usesCleartextTraffic=false` di `AndroidManifest.xml`). Bila memakai tunnel HTTPS (mis. ngrok), gunakan URL `https://.../api` tanpa perlu override manifest.
 
 ---
 
@@ -195,4 +198,5 @@ Setelah menjalankan `php artisan db:seed` pada lingkungan SQLite lokal atau meng
 - **Railway**: panduan deploy dari nol ada di [`backend/RAILWAY.md`](backend/RAILWAY.md) (Root Directory `backend`, Dockerfile, port `10000`).
 - **Render**: gunakan `render.env.example` sebagai referensi variabel environment (jangan isi secret nyata di file yang di-commit); panduan ada di [`backend/RENDER.md`](backend/RENDER.md).
 - Database bisa MySQL/MariaDB atau PostgreSQL; contoh variabelnya ada di `render.env.example`.
+- Keamanan API: set `TRUSTED_PROXIES` (IP/CIDR proxy, **jangan `*`**), `CORS_ALLOWED_ORIGINS` (bila ada web frontend lintas origin), dan `SANCTUM_TOKEN_EXPIRATION_MINUTES` (default 43200 = 30 hari). Rincian ada di panduan Railway/Render.
 - Build image lokal: `docker build -t sipustaka ./backend` lalu jalankan dengan variabel `DB_*` yang sesuai.
