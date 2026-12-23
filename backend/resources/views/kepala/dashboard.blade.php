@@ -691,103 +691,85 @@
     </div>
 </section>
 
-</div>
 
-<div class="bi-grid-side">
-    <aside class="side-stack">
-        <section class="panel">
-            <div class="panel__head">
-                <div>
-                    <h2>Akses Cepat</h2>
-                    <p>Menu utama pimpinan</p>
-                </div>
+<div class="bi-bottom-grid">
+    <section class="panel">
+        <div class="panel__head">
+            <div>
+                <h2>Akses Cepat</h2>
+                <p>Tindakan utama pimpinan</p>
             </div>
-            <div class="config-list">
-                <a class="config-row" href="{{ route('kepala.analitik.export', ['periode' => $filter['periode'], 'dari' => $filter['dari'], 'sampai' => $filter['sampai']]) }}" target="_blank" rel="noopener">
-                    <div>
-                        <span>Export Ringkasan BI (PDF)</span>
+        </div>
+        <div class="panel__body">
+            <div class="quick-actions">
+                <a class="quick-action-btn" href="{{ route('kepala.analitik.export', ['periode' => $filter['periode'], 'dari' => $filter['dari'], 'sampai' => $filter['sampai']]) }}" target="_blank" rel="noopener">
+                    <span class="quick-action-btn__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+                    </span>
+                    <span class="quick-action-btn__text">
+                        <strong>Export Ringkasan BI (PDF)</strong>
                         <small>Cetak atau simpan ringkasan eksekutif</small>
-                    </div>
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="m9 18 6-6-6-6"/>
-                    </svg>
+                    </span>
+                    <span class="quick-action-btn__arrow" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </span>
                 </a>
-                <a class="config-row" href="{{ route('kepala.laporan') }}">
-                    <div>
-                        <span>Laporan &amp; Rekap</span>
+                <a class="quick-action-btn" href="{{ route('kepala.laporan') }}">
+                    <span class="quick-action-btn__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                    </span>
+                    <span class="quick-action-btn__text">
+                        <strong>Laporan &amp; Rekap</strong>
                         <small>Pantau dan unduh laporan operasional</small>
-                    </div>
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="m9 18 6-6-6-6"/>
-                    </svg>
+                    </span>
+                    <span class="quick-action-btn__arrow" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </span>
                 </a>
-                <a class="config-row" href="{{ route('kepala.spk.pengadaan.hasil') }}">
-                    <div>
-                        <span>Hasil SPK Terakhir</span>
+                <a class="quick-action-btn" href="{{ route('kepala.spk.pengadaan.hasil') }}">
+                    <span class="quick-action-btn__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
+                    </span>
+                    <span class="quick-action-btn__text">
+                        <strong>Hasil SPK Terakhir</strong>
                         <small>Lihat ranking prioritas pengadaan</small>
-                    </div>
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="m9 18 6-6-6-6"/>
-                    </svg>
+                    </span>
+                    <span class="quick-action-btn__arrow" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </span>
                 </a>
             </div>
-        </section>
+        </div>
+    </section>
 
-        <section class="panel">
-            <div class="panel__head">
-                <div>
-                    <h2>Ringkasan Data SPK</h2>
-                    <p>Periode {{ $periodeSpk }} bulan terakhir</p>
-                </div>
+    <section class="panel">
+        <div class="panel__head">
+            <div>
+                <h2>Aktivitas SPK Terakhir</h2>
+                <p>Riwayat perhitungan dan ekspor hasil prioritas pengadaan.</p>
             </div>
-            <div class="config-list">
+        </div>
+        <div class="config-list">
+            @forelse ($logPengadaan as $log)
                 <div class="config-row">
-                    <div><span>Judul dinilai</span><small>Alternatif pengadaan</small></div>
-                    <strong>{{ number_format($ringkasan['total_buku'], 0, ',', '.') }}</strong>
-                </div>
-                <div class="config-row">
-                    <div><span>Harga terdata</span><small>Estimasi median kategori</small></div>
-                    <strong>{{ number_format($ringkasan['buku_berharga'], 0, ',', '.') }}</strong>
-                </div>
-                <div class="config-row">
-                    <div><span>Peminjaman</span><small>Akumulasi periode</small></div>
-                    <strong>{{ number_format($ringkasan['total_peminjaman'], 0, ',', '.') }}</strong>
-                </div>
-                <div class="config-row">
-                    <div><span>Kerusakan/kehilangan</span><small>Eksemplar</small></div>
-                    <strong>{{ number_format($ringkasan['total_kerusakan'], 0, ',', '.') }}</strong>
-                </div>
-            </div>
-        </section>
-
-        <section class="panel">
-            <div class="panel__head">
-                <div>
-                    <h2>Aktivitas SPK Terakhir</h2>
-                    <p>Riwayat perhitungan dan ekspor hasil prioritas pengadaan.</p>
-                </div>
-            </div>
-            <div class="config-list">
-                @forelse ($logPengadaan as $log)
-                    <div class="config-row">
-                        <div>
-                            <span>{{ $log->judul }}</span>
-                            <small>{{ $log->created_at?->format('d M Y H:i') }} &bull; {{ $log->pelaku ?? '-' }}</small>
-                        </div>
-                        <span class="tag tag--info">{{ $log->kategori }}</span>
+                    <div>
+                        <span>{{ $log->judul }}</span>
+                        <small>{{ $log->created_at?->format('d M Y H:i') }} &bull; {{ $log->pelaku ?? '-' }}</small>
                     </div>
-                @empty
-                    <div class="config-row">
-                        <div>
-                            <span>Belum ada aktivitas SPK</span>
-                            <small>Jalankan perhitungan melalui menu SPK Pengadaan.</small>
-                        </div>
+                    <span class="tag tag--info">{{ $log->kategori }}</span>
+                </div>
+            @empty
+                <div class="config-row">
+                    <div>
+                        <span>Belum ada aktivitas SPK</span>
+                        <small>Jalankan perhitungan melalui menu SPK Pengadaan.</small>
                     </div>
-                @endforelse
-            </div>
-        </section>
-    </aside>
+                </div>
+            @endforelse
+        </div>
+    </section>
 </div>
+
 
 {{-- DRILL-DOWN MODAL --}}
 <div class="bi-modal-backdrop" id="bi-drill-modal" role="dialog" aria-modal="true" aria-labelledby="bi-drill-title">
