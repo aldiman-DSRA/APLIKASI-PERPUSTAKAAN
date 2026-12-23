@@ -726,7 +726,7 @@ class SirkulasiController extends Controller
 
     public function rejectLoan(string $peminjaman, ReservationService $reservations): RedirectResponse
     {
-        $result = DB::transaction(function () use ($peminjaman, $reservations) {
+        $result = DB::transaction(function () use ($peminjaman) {
             $record = Peminjaman::query()
                 ->with('details')
                 ->whereKey($peminjaman)

@@ -757,7 +757,7 @@ class _FooterInfo extends StatelessWidget {
       children: <Widget>[
         _item(Icons.account_balance_rounded, 'Perpustakaan Pusat UPB'),
         _dot(),
-        _item(Icons.schedule_rounded, 'Jam Buka: 08:00 - 20:00 WIB'),
+        _item(Icons.schedule_rounded, 'Jam Buka: 08:00 - 16:00 WIB'),
         _dot(),
         _item(Icons.help_outline_rounded, 'Bantuan'),
       ],

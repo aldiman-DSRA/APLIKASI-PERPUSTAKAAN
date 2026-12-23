@@ -21,6 +21,7 @@ class BukuIndukSeeder extends Seeder
         foreach ($required as $table) {
             if (! Schema::hasTable($table)) {
                 $this->command?->error("Tabel {$table} belum ada. Jalankan migrasi dulu.");
+
                 return;
             }
         }

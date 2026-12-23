@@ -132,9 +132,9 @@ Schema::table('buku', function (Blueprint $table) {
 Perubahan pendukung:
 
 1. Form **tambah/edit buku** di admin: input harga satuan.
-2. Seeder data demo: isi harga satuan agar halaman SPK langsung bisa dicoba.
-   Untuk database yang sudah berjalan, jalankan `php artisan db:seed --class=HargaBukuDemoSeeder --force`
-   (hanya mengisi enam buku demo yang harganya masih kosong).
+2. Harga satuan sudah tercantum langsung di `database/seeders/sipustaka_catalog_seed.sql`
+   (dan `sipustaka_seed.sql`), sehingga tidak perlu seeder terpisah agar halaman SPK bisa
+   dicoba. Untuk database yang sudah berjalan, isi harga lewat form **tambah/edit buku** di admin.
 3. Validasi: harga `>= 0`.
 
 ### 5.2 Opsi cepat tanpa migrasi
