@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('reservasi:expire')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('bi:snapshot')->monthlyOn(1, '01:00')->withoutOverlapping();

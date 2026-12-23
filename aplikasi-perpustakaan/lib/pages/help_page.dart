@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../config/app_config.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_ui.dart';
 
 class HelpPage extends StatelessWidget {
   const HelpPage({super.key});
 
-  static const String _email = 'perpustakaan@upb.ac.id';
-  static const String _telepon = '0287000000';
+  static const String _email = AppConfig.libraryEmail;
+  static const String _telepon = AppConfig.libraryPhone;
 
   static const List<(String, String)> _faq = <(String, String)>[
     (

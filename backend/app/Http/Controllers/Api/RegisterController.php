@@ -29,14 +29,12 @@ class RegisterController extends Controller
             'fakultas' => ['nullable', 'string', 'max:50'],
             'email' => ['required', 'email', 'max:100', 'unique:anggota,email'],
             'no_telepon' => ['nullable', 'string', 'max:15'],
-            'foto' => $request->hasFile('foto')
-                ? ['nullable', 'image', 'max:2048']
-                : ['nullable', 'string', 'max:255'],
+            'foto' => ['nullable', 'image', 'max:2048'],
         ];
 
         $validated = $request->validate($rules);
 
-        $foto = $validated['foto'] ?? null;
+        $foto = null;
         if ($request->hasFile('foto')) {
             $foto = $request->file('foto')->store('anggota', 'public');
         }
@@ -45,16 +43,8 @@ class RegisterController extends Controller
 
         $anggota = IdGenerator::withUniqueRetry(function () use ($validated, $foto, $tahun) {
             return DB::transaction(function () use ($validated, $foto, $tahun) {
-                $lastId = Anggota::query()
-                    ->where('id_anggota', 'like', "AGT-{$tahun}-%")
-                    ->lockForUpdate()
-                    ->orderByDesc('id_anggota')
-                    ->value('id_anggota');
-
-                $sequence = $lastId !== null ? ((int) substr($lastId, -4)) + 1 : 1;
-
                 return Anggota::create([
-                    'id_anggota' => sprintf('AGT-%s-%04d', $tahun, $sequence),
+                    'id_anggota' => IdGenerator::next('anggota', 'id_anggota', "AGT-{$tahun}-", 4),
                     'nim_nidn' => $validated['nim_nidn'],
                     'nama_lengkap' => $validated['nama_lengkap'],
                     'password_hash' => $validated['password'],

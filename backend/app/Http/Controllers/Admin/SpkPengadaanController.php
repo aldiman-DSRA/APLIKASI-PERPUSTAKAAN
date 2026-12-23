@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\HitungSpkRequest;
 use App\Models\LogAktivitas;
 use App\Services\Spk\PengadaanDataService;
 use App\Services\Spk\SawService;
+use App\Support\CsvSanitizer;
 use App\Support\LibrarySettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -78,14 +79,16 @@ class SpkPengadaanController extends Controller
 
         $request->session()->put('spk.hasil', $payload);
 
-        LibrarySettings::setMany([
-            'spk_c1_bobot' => $bobotPersen['c1'],
-            'spk_c2_bobot' => $bobotPersen['c2'],
-            'spk_c3_bobot' => $bobotPersen['c3'],
-            'spk_c4_bobot' => $bobotPersen['c4'],
-            'spk_c5_bobot' => $bobotPersen['c5'],
-            'spk_periode_bulan' => $request->input('periode') === 'custom' ? 12 : (int) $request->input('periode'),
-        ]);
+        if ($request->routeIs('admin.*')) {
+            LibrarySettings::setMany([
+                'spk_c1_bobot' => $bobotPersen['c1'],
+                'spk_c2_bobot' => $bobotPersen['c2'],
+                'spk_c3_bobot' => $bobotPersen['c3'],
+                'spk_c4_bobot' => $bobotPersen['c4'],
+                'spk_c5_bobot' => $bobotPersen['c5'],
+                'spk_periode_bulan' => $request->input('periode') === 'custom' ? 12 : (int) $request->input('periode'),
+            ]);
+        }
 
         LogAktivitas::catat(
             'spk',
@@ -155,7 +158,7 @@ class SpkPengadaanController extends Controller
             ]);
 
             foreach ($payload['rows'] as $row) {
-                fputcsv($handle, [
+                fputcsv($handle, CsvSanitizer::row([
                     $row['peringkat'],
                     $row['id_buku'],
                     $row['judul_buku'],
@@ -169,7 +172,7 @@ class SpkPengadaanController extends Controller
                     $row['harga_estimasi'] ? 'Estimasi median kategori' : ($row['harga_tersedia'] ? 'Data aktual' : 'Tidak diketahui'),
                     number_format((float) $row['skor'], 6, '.', ''),
                     $row['rekomendasi'],
-                ]);
+                ]));
             }
 
             fclose($handle);

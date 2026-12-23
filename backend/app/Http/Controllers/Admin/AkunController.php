@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\LogAktivitas;
 use App\Models\Petugas;
 use App\Support\IdGenerator;
 use Illuminate\Database\QueryException;
@@ -64,7 +65,7 @@ class AkunController extends Controller
             'password' => ['required', 'string', 'min:8'],
         ]);
 
-        Petugas::create([
+        $created = Petugas::create([
             'id_petugas' => IdGenerator::next('petugas', 'id_petugas', 'STF-', 3),
             'username' => $validated['username'],
             'nama_petugas' => $validated['nama_petugas'],
@@ -72,6 +73,15 @@ class AkunController extends Controller
             'no_telepon' => $validated['no_telepon'] ?? null,
             'password_hash' => Hash::make($validated['password']),
         ]);
+
+        $pelaku = auth('petugas')->user()?->nama_petugas ?? 'Admin';
+        LogAktivitas::catat(
+            'akun',
+            'Akun staf ditambahkan',
+            $pelaku.' membuat akun '.$created->username.' dengan peran '.$created->peran.'.',
+            $pelaku,
+            $created->id_petugas,
+        );
 
         return redirect()
             ->route('admin.akun')
@@ -117,11 +127,44 @@ class AkunController extends Controller
         $data = $validated;
         unset($data['password']);
 
-        if (! empty($validated['password'])) {
+        $oldRole = $petugas->peran;
+        $passwordChanged = ! empty($validated['password']);
+
+        if ($passwordChanged) {
             $data['password_hash'] = Hash::make($validated['password']);
         }
 
         $petugas->update($data);
+
+        if ($passwordChanged && config('session.driver') === 'database') {
+            try {
+                DB::table(config('session.table', 'sessions'))
+                    ->where('user_id', $petugas->id_petugas)
+                    ->when(
+                        auth('petugas')->id() === $petugas->id_petugas,
+                        fn ($query) => $query->where('id', '!=', $request->session()->getId()),
+                    )
+                    ->delete();
+            } catch (\Throwable) {
+                // Abaikan jika tabel sessions belum tersedia pada lingkungan pengujian.
+            }
+        }
+
+        $pelaku = auth('petugas')->user()?->nama_petugas ?? 'Admin';
+        $changes = [];
+        if ($oldRole !== $petugas->peran) {
+            $changes[] = 'peran '.$oldRole.' -> '.$petugas->peran;
+        }
+        if ($passwordChanged) {
+            $changes[] = 'password direset';
+        }
+        LogAktivitas::catat(
+            'akun',
+            'Akun staf diperbarui',
+            $pelaku.' memperbarui akun '.$petugas->username.($changes !== [] ? ' ('.implode(', ', $changes).')' : '').'.',
+            $pelaku,
+            $petugas->id_petugas,
+        );
 
         return redirect()
             ->route('admin.akun')
@@ -152,6 +195,9 @@ class AkunController extends Controller
                 ->with('error', 'Akun tidak dapat dihapus karena sudah memiliki riwayat transaksi.');
         }
 
+        $deletedId = $petugas->id_petugas;
+        $deletedUsername = $petugas->username;
+
         try {
             $petugas->delete();
         } catch (QueryException) {
@@ -159,6 +205,15 @@ class AkunController extends Controller
                 ->route('admin.akun')
                 ->with('error', 'Akun tidak dapat dihapus karena masih terhubung dengan data lain.');
         }
+
+        $pelaku = auth('petugas')->user()?->nama_petugas ?? 'Admin';
+        LogAktivitas::catat(
+            'akun',
+            'Akun staf dihapus',
+            $pelaku.' menghapus akun '.$deletedUsername.'.',
+            $pelaku,
+            $deletedId,
+        );
 
         return redirect()
             ->route('admin.akun')

@@ -27,6 +27,12 @@ class PublishAppRelease extends Command
 
         $isUrl = (bool) preg_match('#^https?://#i', $source);
 
+        if ($isUrl && ! preg_match('#^https://#i', $source)) {
+            $this->error('URL APK wajib memakai https:// untuk keamanan unduhan.');
+
+            return self::FAILURE;
+        }
+
         if (! $isUrl && (! File::exists($source) || ! File::isFile($source))) {
             $this->error("File APK tidak ditemukan: {$source}");
 

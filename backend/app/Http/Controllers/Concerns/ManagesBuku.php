@@ -134,7 +134,7 @@ trait ManagesBuku
     {
         $validated = $request->validate([
             'isbn' => ['nullable', 'string', 'max:20'],
-            'cover_url' => ['nullable', 'string', 'max:500', 'url'],
+            'cover_url' => ['nullable', 'string', 'max:500', 'url:http,https'],
             'judul_buku' => ['required', 'string', 'max:200'],
             'tahun_terbit' => ['nullable', 'integer', 'min:1900', 'max:'.(now()->year + 1)],
             'harga_satuan' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],

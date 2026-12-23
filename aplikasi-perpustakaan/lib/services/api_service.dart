@@ -258,10 +258,6 @@ class ApiService {
         Uri.parse('$baseUrl/register'),
       );
       request.headers['Accept'] = 'application/json';
-      final String? token = await getToken();
-      if (token != null && token.isNotEmpty) {
-        request.headers['Authorization'] = 'Bearer $token';
-      }
       request.fields.addAll(<String, String>{
         'nim_nidn': nimNidn,
         'nama_lengkap': namaLengkap,

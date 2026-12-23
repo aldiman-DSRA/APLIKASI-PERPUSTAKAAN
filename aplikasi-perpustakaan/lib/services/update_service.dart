@@ -144,17 +144,31 @@ class UpdateService {
                 ),
               FilledButton(
                 onPressed: () async {
-                  Navigator.of(dialogContext).pop();
-                  if (apkUrl.isEmpty) return;
-                  final Uri url = Uri.parse(apkUrl);
+                  if (!mandatory) {
+                    Navigator.of(dialogContext).pop();
+                  }
+                  final Uri? url = Uri.tryParse(apkUrl.trim());
+                  if (url == null || url.scheme.toLowerCase() != 'https') {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Tautan pembaruan tidak valid atau tidak aman.',
+                          ),
+                          backgroundColor: AppColors.ink,
+                        ),
+                      );
+                    }
+                    return;
+                  }
                   final bool ok = await launchUrl(
                     url,
                     mode: LaunchMode.externalApplication,
                   );
                   if (!ok && context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: const Text(
+                      const SnackBar(
+                        content: Text(
                           'Tidak dapat membuka tautan pembaruan. Periksa koneksi Anda.',
                         ),
                         backgroundColor: AppColors.ink,

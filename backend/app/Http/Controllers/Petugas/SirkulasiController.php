@@ -406,7 +406,7 @@ class SirkulasiController extends Controller
             }
 
             $hariIni = now()->startOfDay();
-            $jatuhTempo = $detail->peminjaman->tanggal_jatuh_tempo->startOfDay();
+            $jatuhTempo = $detail->peminjaman->tanggal_jatuh_tempo->copy()->startOfDay();
             $hariTerlambat = $jatuhTempo->lt($hariIni) ? (int) $jatuhTempo->diffInDays($hariIni) : 0;
             $toleransi = LibrarySettings::toleransiDropBox();
             $hariDenda = max(0, $hariTerlambat - $toleransi);
@@ -460,7 +460,10 @@ class SirkulasiController extends Controller
                     $buku->decrement('jumlah_total');
                 }
             } else {
-                $detail->buku->increment('stok_tersedia');
+                $buku = Buku::query()->whereKey($detail->id_buku)->lockForUpdate()->first();
+                if ($buku !== null) {
+                    $buku->increment('stok_tersedia');
+                }
                 $reservations->syncBook($detail->id_buku);
             }
 
@@ -770,6 +773,7 @@ class SirkulasiController extends Controller
         return match (LibrarySettings::metodePembayaran()) {
             'QRIS saja' => ['QRIS'],
             'Tunai saja' => ['Tunai'],
+            'Transfer bank' => ['Transfer bank'],
             default => ['Tunai', 'QRIS'],
         };
     }

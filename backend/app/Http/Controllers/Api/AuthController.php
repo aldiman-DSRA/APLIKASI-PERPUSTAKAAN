@@ -91,6 +91,11 @@ class AuthController extends Controller
         }
         $anggota->update(['password_hash' => $validated['password']]);
 
+        $currentTokenId = $anggota->currentAccessToken()?->id;
+        if ($currentTokenId !== null) {
+            $anggota->tokens()->where('id', '!=', $currentTokenId)->delete();
+        }
+
         return response()->json(['message' => 'Password berhasil diubah.']);
     }
 

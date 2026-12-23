@@ -9,6 +9,7 @@ use App\Models\Denda;
 use App\Models\LogAktivitas;
 use App\Models\Peminjaman;
 use App\Models\Pengembalian;
+use App\Support\CsvSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -157,10 +158,10 @@ class LaporanController extends Controller
         return response()->streamDownload(function () use ($data) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, $data['headers']);
+            fputcsv($handle, CsvSanitizer::row($data['headers']));
 
             foreach ($data['rows'] as $row) {
-                fputcsv($handle, $row);
+                fputcsv($handle, CsvSanitizer::row($row));
             }
 
             fclose($handle);
@@ -194,6 +195,9 @@ class LaporanController extends Controller
             'denda',
             'reservasi',
             'log_aktivitas',
+            'dashboard_snapshots',
+            'app_releases',
+            'id_sequences',
         ];
 
         $connection = DB::connection();
@@ -207,51 +211,58 @@ class LaporanController extends Controller
             return $quote.str_replace($quote, $quote.$quote, $identifier).$quote;
         };
 
-        $sql = [];
-        $sql[] = '-- SiPustaka Database Backup';
-        $sql[] = '-- Generated at: '.now()->toIso8601String();
-        $sql[] = '-- Driver: '.$driver;
-        $sql[] = '';
-
-        foreach ($tables as $table) {
-            try {
-                $rows = DB::table($table)->get();
-            } catch (\Throwable) {
-                continue;
-            }
-
-            if ($rows->isEmpty()) {
-                continue;
-            }
-
-            $sql[] = "-- Table: {$table} ({$rows->count()} rows)";
-
-            foreach ($rows as $row) {
-                $arr = (array) $row;
-                $cols = implode(', ', array_map($quoteIdentifier, array_keys($arr)));
-                $vals = implode(', ', array_map(function ($v) use ($pdo, $driver) {
-                    if ($v === null) {
-                        return 'NULL';
-                    }
-                    if (is_bool($v)) {
-                        return $driver === 'pgsql'
-                            ? ($v ? 'TRUE' : 'FALSE')
-                            : ($v ? '1' : '0');
-                    }
-                    if (is_int($v) || is_float($v)) {
-                        return (string) $v;
-                    }
-
-                    return $pdo->quote((string) $v);
-                }, array_values($arr)));
-
-                $sql[] = 'INSERT INTO '.$quoteIdentifier($table)." ({$cols}) VALUES ({$vals});";
-            }
-
-            $sql[] = '';
+        $handle = fopen($path, 'wb');
+        if ($handle === false) {
+            return redirect()
+                ->route('admin.laporan')
+                ->with('error', 'Gagal membuat file backup database.');
         }
 
-        File::put($path, implode("\n", $sql));
+        try {
+            fwrite($handle, "-- SiPustaka Database Backup\n");
+            fwrite($handle, '-- Generated at: '.now()->toIso8601String()."\n");
+            fwrite($handle, '-- Driver: '.$driver."\n\n");
+
+            foreach ($tables as $table) {
+                try {
+                    $rowCount = DB::table($table)->count();
+                } catch (\Throwable) {
+                    continue;
+                }
+
+                if ($rowCount === 0) {
+                    continue;
+                }
+
+                fwrite($handle, "-- Table: {$table} ({$rowCount} rows)\n");
+
+                foreach (DB::table($table)->cursor() as $row) {
+                    $arr = (array) $row;
+                    $cols = implode(', ', array_map($quoteIdentifier, array_keys($arr)));
+                    $vals = implode(', ', array_map(function ($v) use ($pdo, $driver) {
+                        if ($v === null) {
+                            return 'NULL';
+                        }
+                        if (is_bool($v)) {
+                            return $driver === 'pgsql'
+                                ? ($v ? 'TRUE' : 'FALSE')
+                                : ($v ? '1' : '0');
+                        }
+                        if (is_int($v) || is_float($v)) {
+                            return (string) $v;
+                        }
+
+                        return $pdo->quote((string) $v);
+                    }, array_values($arr)));
+
+                    fwrite($handle, 'INSERT INTO '.$quoteIdentifier($table)." ({$cols}) VALUES ({$vals});\n");
+                }
+
+                fwrite($handle, "\n");
+            }
+        } finally {
+            fclose($handle);
+        }
         $sizeLabel = $this->formatBytes((int) File::size($path));
 
         $pelaku = auth('petugas')->user()?->nama_petugas ?? 'Admin';

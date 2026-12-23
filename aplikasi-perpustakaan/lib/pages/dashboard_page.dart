@@ -68,23 +68,39 @@ class _DashboardPageState extends State<DashboardPage>
     _member = widget.member;
     _loadReadNotifications();
     _loadAll();
-    _pollTimer = Timer.periodic(const Duration(seconds: 30), (_) => _loadAll());
+    _startPolling();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       UpdateService.maybePrompt(context);
     });
   }
 
+  void _startPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(const Duration(seconds: 30), (_) => _loadAll());
+  }
+
+  void _stopPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = null;
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _pollTimer?.cancel();
+    _stopPolling();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _startPolling();
       unawaited(_loadAll());
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _stopPolling();
     }
   }
 

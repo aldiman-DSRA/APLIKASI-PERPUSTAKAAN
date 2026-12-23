@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Denda;
 use App\Models\Peminjaman;
 use App\Models\Pengembalian;
+use App\Support\CsvSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -77,7 +78,7 @@ class TransaksiController extends Controller
             fputcsv($handle, ['ID Transaksi', 'Nama Pemustaka', 'NIM/NIDN', 'Jenis', 'Buku', 'Jumlah', 'Tanggal', 'Status', 'Denda']);
 
             foreach ($rows as $row) {
-                fputcsv($handle, [
+                fputcsv($handle, CsvSanitizer::row([
                     $row['id'],
                     $row['nama'],
                     $row['nim'],
@@ -87,7 +88,7 @@ class TransaksiController extends Controller
                     $row['waktu'],
                     $row['status_label'],
                     $row['total_denda'] > 0 ? 'Rp'.number_format($row['total_denda'], 0, ',', '.') : '-',
-                ]);
+                ]));
             }
 
             fclose($handle);

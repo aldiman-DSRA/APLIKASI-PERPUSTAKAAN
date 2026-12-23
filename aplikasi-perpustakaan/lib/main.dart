@@ -84,9 +84,17 @@ class _BootPageState extends State<_BootPage> {
   @override
   void initState() {
     super.initState();
+    _sessionCheck = _restoreSession();
+  }
+
+  Future<ApiResult<Member>> _restoreSession() async {
+    final String? token = await ApiService.getToken();
+    if (token == null || token.isEmpty) {
+      return const ApiResult<Member>.fail('');
+    }
     // Boot sudah menampilkan LoginPage sendiri bila sesi tidak valid.
     // Menyalakan handler di sini akan menambah navigasi dan memicu loop.
-    _sessionCheck = ApiService.me(notifyUnauthorized: false);
+    return ApiService.me(notifyUnauthorized: false);
   }
 
   @override
