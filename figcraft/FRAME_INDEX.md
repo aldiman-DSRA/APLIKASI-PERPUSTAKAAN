@@ -24,6 +24,7 @@ Design tokens mengacu pada `Aturan_Desain_UI_UX_Website_Perpustakaan.md`.
 | 11 | `11_Master_Data.figcraft` | Master Data — Tabs | 4 tab (Kategori, Penerbit, Penulis, Lokasi Rak) dalam 1 halaman |
 | 11 | `11_Master_Data.figcraft` | Master Data — Form Modal | Modal tambah/edit tiap entitas master |
 | 12 | `12_Laporan.figcraft` | Laporan & Ekspor | Filter periode, 4 KPI ringkasan, tabel transaksi, ekspor PDF/Excel |
+| 17 | `17_SPK_Pengadaan.figcraft` | SPK Pengadaan Buku (SAW) | 6 frame (2 halaman): Form SPK, State Validasi Error & Periode Kustom, Hasil & Grafik Top 10, Detail Ranking & Matriks Normalisasi, User Flow, dan Design Tokens |
 
 ---
 
