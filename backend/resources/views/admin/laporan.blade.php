@@ -150,7 +150,7 @@
                             <span>{{ $item['deskripsi'] }}</span>
                         </div>
                         <div class="report-card__meta"><span>Terakhir: {{ $item['terakhir'] }}</span><span>CSV / PDF</span></div>
-                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <div class="action-row">
                             <a href="{{ route($area . '.laporan.export', ['jenis' => $item['jenis'], 'format' => 'csv', 'periode' => $periode]) }}" class="btn btn--soft btn--xs">Unduh CSV</a>
                             <a href="{{ route($area . '.laporan.export', ['jenis' => $item['jenis'], 'format' => 'pdf', 'periode' => $periode]) }}" target="_blank" class="btn btn--secondary btn--xs">Cetak PDF</a>
                         </div>

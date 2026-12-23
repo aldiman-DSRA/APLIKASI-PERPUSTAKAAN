@@ -231,7 +231,7 @@
     $top3 = array_slice($rows, 0, 3);
 @endphp
 
-<div class="bi-grid-2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:20px;">
+<div class="spk-chart-grid">
     <section class="panel">
         <div class="panel__head">
             <div>

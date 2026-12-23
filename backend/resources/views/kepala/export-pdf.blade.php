@@ -10,8 +10,10 @@
         .head h1 { margin: 0 0 4px; font-size: 18px; color: #2F5D46; }
         .meta { color: #55665D; font-size: 11px; }
         .actions { display: flex; gap: 8px; }
-        .btn { padding: 7px 13px; border-radius: 8px; border: 1px solid #DDE5DF; background: #2F5D46; color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; font-size: 11.5px; }
+        .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 7px 14px; border-radius: 8px; border: 1px solid #DDE5DF; background: #2F5D46; color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; font-size: 11.5px; line-height: 1.2; white-space: nowrap; }
         .btn--ghost { background: #fff; color: #1F3A2E; }
+        .head { gap: 16px; flex-wrap: wrap; }
         h2 { margin: 18px 0 8px; font-size: 13px; color: #2F5D46; border-left: 3px solid #E07B39; padding-left: 8px; }
         .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
         .kpi-box { border: 1px solid #DDE5DF; border-radius: 10px; padding: 10px 12px; background: #FAF4EC; }

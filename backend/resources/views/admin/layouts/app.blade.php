@@ -26,8 +26,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', $isKepalaArea ? 'Dashboard Pimpinan' : 'Dashboard Admin') - SiPustaka</title>
 
-    <link rel="stylesheet" href="{{ '/css/sipustaka-petugas.css' }}?v=4">
-    <link rel="stylesheet" href="{{ '/css/sipustaka-admin.css' }}?v=4">
+    <link rel="stylesheet" href="{{ '/css/sipustaka-petugas.css' }}?v=5">
+    <link rel="stylesheet" href="{{ '/css/sipustaka-admin.css' }}?v=5">
+    <link rel="stylesheet" href="{{ '/css/sipustaka-pages.css' }}?v=5">
     @stack('styles')
 </head>
 <body>
