@@ -22,7 +22,7 @@ use App\Http\Controllers\PublicCatalogController;
 use App\Support\PetugasNavbarFeed;
 use Illuminate\Support\Facades\Route;
 
-// ── Katalog daring publik (OPAC) — tanpa login ──
+// Katalog daring publik (OPAC) - tanpa login
 Route::get('/', [PublicCatalogController::class, 'index'])->name('opac.index');
 Route::get('/katalog', [PublicCatalogController::class, 'index'])->name('opac.katalog');
 Route::get('/katalog/{buku}', [PublicCatalogController::class, 'show'])->name('opac.show');

@@ -187,7 +187,7 @@ Setelah menjalankan `php artisan db:seed` pada lingkungan SQLite lokal atau meng
 - Desain UI/UX & Preview HTML: [`figcraft/FRAME_INDEX.md`](figcraft/FRAME_INDEX.md)
 - Aturan Desain UI/UX Web: [`docs/Aturan_Desain_UI_UX_Website_Perpustakaan.md`](docs/Aturan_Desain_UI_UX_Website_Perpustakaan.md)
 - Flowchart & ERD: [`docs/DOKUMENTASI_FLOWCHART_DAN_ERD.md`](docs/DOKUMENTASI_FLOWCHART_DAN_ERD.md)
-- DFD sistem: [`docs/DFD_SIPUSTAKA.md`](docs/DFD_SIPUSTAKA.md)
+- DFD sistem: [`docs/DFD_LENGKAP_SIPUSTAKA.md`](docs/DFD_LENGKAP_SIPUSTAKA.md)
 - Business intelligence dashboard pimpinan: [`docs/BI_DASHBOARD_PIMPINAN.md`](docs/BI_DASHBOARD_PIMPINAN.md)
 - Dokumen PRD: [`docs/PRD_-_Sistem_Informasi_Perpustakaan_Kampus__Web___Mobile_.docx`](docs/PRD_-_Sistem_Informasi_Perpustakaan_Kampus__Web___Mobile_.docx)
 

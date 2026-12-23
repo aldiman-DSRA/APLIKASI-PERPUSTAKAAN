@@ -147,6 +147,7 @@
                     <span>{{ $isKepalaArea ? 'Laporan & Rekap' : 'Laporan & Backup' }}</span>
                 </a>
 
+                @if ($isKepalaArea)
                 <a class="nav__item {{ request()->routeIs($area . '.spk.pengadaan.*') ? 'is-active' : '' }}"
                    href="{{ route($area . '.spk.pengadaan.index') }}"
                    @if(request()->routeIs($area . '.spk.pengadaan.*')) aria-current="page" @endif>
@@ -158,6 +159,7 @@
                     </svg>
                     <span>SPK Pengadaan</span>
                 </a>
+                @endif
             </nav>
 
             <div class="sidebar__foot">
