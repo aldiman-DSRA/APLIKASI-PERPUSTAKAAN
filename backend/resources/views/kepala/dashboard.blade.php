@@ -609,395 +609,91 @@
     </a>
 </section>
 
-{{-- LAPIS 1 & 2: TREN BULANAN + KOMPOSISI KATEGORI --}}
-<div class="bi-grid-main">
-    <section class="panel">
-        <div class="panel__head">
-            <div>
-                <h2>Tren Kinerja Bulanan</h2>
-                <p>Peminjaman, pengembalian, reservasi, dan denda timbul. Klik titik bulan untuk drill-down.</p>
-            </div>
-            <div class="bi-pills" role="group" aria-label="Tampilkan seri denda">
-                <button type="button" class="bi-pill is-active" data-trend-mode="volume">Volume Sirkulasi</button>
-                <button type="button" class="bi-pill" data-trend-mode="denda">Denda (Rp)</button>
-            </div>
-        </div>
-        @if (array_sum($trend['peminjaman']) + array_sum($trend['pengembalian']) + array_sum($trend['reservasi']) > 0)
-            <div class="bi-chart-box"><canvas id="chartTrend"></canvas></div>
-            <p class="bi-implication">
-                <strong>Implikasi keputusan:</strong> Pantau selisih garis peminjaman dan pengembalian untuk mendeteksi penumpukan beban sirkulasi musiman di kalender akademik.
-            </p>
-        @else
-            <div class="bi-empty">
-                <strong>Belum ada data tren pada periode ini</strong>
-                <span>Pilih rentang periode lebih panjang atau catat transaksi peminjaman terlebih dahulu.</span>
-            </div>
-        @endif
-    </section>
-
-    <section class="panel">
-        <div class="panel__head">
-            <div>
-                <h2>Komposisi Kategori Koleksi</h2>
-                <p>Porsi peminjaman per kategori. Klik irisan untuk daftar judul terkait.</p>
-            </div>
-        </div>
-        @if (count($categories) > 0)
-            <div class="bi-chart-box"><canvas id="chartCategory"></canvas></div>
-            <p class="bi-implication">
-                <strong>Implikasi keputusan:</strong> Kategori <strong>{{ $categories[0]['label'] }}</strong> menyerap <strong>{{ number_format($categories[0]['persen'], 1, ',', '.') }}%</strong> permintaan; prioritaskan penyediaan stok di klaster ini.
-            </p>
-        @else
-            <div class="bi-empty">
-                <strong>Belum ada komposisi kategori</strong>
-                <span>Belum terdapat peminjaman buku pada rentang tanggal terpilih.</span>
-            </div>
-        @endif
-    </section>
-</div>
-
-{{-- LAPIS 2: TOP 10 PARETO + SEGMENTASI PRODI/FAKULTAS --}}
+{{-- VISUALISASI UTAMA: GRAFIK BATANG, LINGKARAN, PERINGKAT --}}
 <div class="bi-grid-2">
     <section class="panel">
         <div class="panel__head">
             <div>
-                <h2>Top 10 Buku &amp; Analisis Pareto 80/20</h2>
-                <p>Kontribusi kumulatif judul terpopuler (K12: {{ $summary['top10_concentration'] !== null ? number_format($summary['top10_concentration'], 1, ',', '.').'%' : '–' }}).</p>
+                <h2>Grafik Batang Peminjaman per Kategori</h2>
+                <p>Jumlah peminjaman berdasarkan kategori buku pada periode {{ $periodeLabel }}.</p>
             </div>
-            <span class="tag tag--info">Pareto</span>
         </div>
-        @if (count($topBooks) > 0)
-            <div class="bi-chart-box bi-chart-box--tall"><canvas id="chartPareto"></canvas></div>
-            <p class="bi-implication">
-                <strong>Implikasi keputusan:</strong> 10 judul teratas menyumbang <strong>{{ number_format((float) ($summary['top10_concentration'] ?? 0), 1, ',', '.') }}%</strong> total pinjaman; cek ketersediaan rak judul peringkat atas sebelum puncak semester.
-            </p>
-        @else
-            <div class="bi-empty">
-                <strong>Belum ada data buku terpopuler</strong>
-                <span>Belum ada transaksi peminjaman buku pada periode terpilih.</span>
-            </div>
-        @endif
+        <div class="panel__body">
+            @if (count($categories) > 0)
+                <div class="bi-chart-box bi-chart-box--tall"><canvas id="chartCategoryBar"></canvas></div>
+            @else
+                <div class="bi-empty"><strong>Belum ada data kategori</strong><span>Belum terdapat peminjaman pada periode terpilih.</span></div>
+            @endif
+        </div>
     </section>
 
     <section class="panel">
         <div class="panel__head">
             <div>
-                <h2>Segmentasi Agregat Pemustaka</h2>
-                <p id="bi-segment-subtitle">Volume &amp; tingkat keterlambatan per {{ $filter['dimensi'] === 'fakultas' ? 'fakultas' : 'program studi' }} (tanpa NIM/nama).</p>
-            </div>
-            <div class="bi-pills" role="group" aria-label="Dimensi segmentasi">
-                <button type="button" class="bi-pill {{ $filter['dimensi'] === 'program_studi' ? 'is-active' : '' }}" data-segment-dim="program_studi">Prodi</button>
-                <button type="button" class="bi-pill {{ $filter['dimensi'] === 'fakultas' ? 'is-active' : '' }}" data-segment-dim="fakultas">Fakultas</button>
+                <h2>Grafik Lingkaran Komposisi Peminjaman</h2>
+                <p>Proporsi kontribusi peminjaman per kategori buku.</p>
             </div>
         </div>
-        <div id="bi-segment-body">
-            @if (count($segments) > 0)
-                <div class="bi-chart-box"><canvas id="chartSegment"></canvas></div>
-                <div class="table-wrap" style="padding: 0 21px 14px;">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Segmen</th>
-                                <th>Eksemplar</th>
-                                <th>Transaksi</th>
-                                <th>Overdue Aktif</th>
-                            </tr>
-                        </thead>
-                        <tbody id="bi-segment-rows">
-                            @foreach ($segments as $seg)
-                                <tr>
-                                    <td>
-                                        <a href="{{ route('kepala.analitik.drilldown', ['metrik' => 'segmen', 'dimensi' => $filter['dimensi'], 'segmen' => $seg['label'], 'periode' => $filter['periode'], 'dari' => $filter['dari'], 'sampai' => $filter['sampai']]) }}"
-                                           data-drilldown="segmen"
-                                           data-dimensi="{{ $filter['dimensi'] }}"
-                                           data-segmen="{{ $seg['label'] }}">
-                                            <strong>{{ $seg['label'] }}</strong>
-                                        </a>
-                                    </td>
-                                    <td>{{ number_format($seg['total'], 0, ',', '.') }}</td>
-                                    <td>{{ number_format($seg['transaksi'], 0, ',', '.') }}</td>
-                                    <td>
-                                        <span class="tag {{ $seg['overdue_rate'] >= 15 ? 'tag--accent' : 'tag--ok' }}">
-                                            {{ number_format($seg['overdue_rate'], 1, ',', '.') }}% ({{ $seg['overdue'] }}/{{ $seg['aktif'] }})
-                                        </span>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+        <div class="panel__body">
+            @if (count($categories) > 0)
+                <div class="bi-chart-box bi-chart-box--tall"><canvas id="chartCategoryPie"></canvas></div>
             @else
-                <div class="bi-empty">
-                    <strong>Belum ada data segmentasi</strong>
-                    <span>Data segmen akan muncul setelah anggota meminjam buku.</span>
-                </div>
+                <div class="bi-empty"><strong>Belum ada data komposisi</strong><span>Belum terdapat peminjaman pada periode terpilih.</span></div>
             @endif
         </div>
     </section>
 </div>
 
-{{-- LAPIS 2 & 3: HEATMAP JAM SIBUK + PROYEKSI PERMINTAAN --}}
-<div class="bi-grid-2">
-    <section class="panel">
-        <div class="panel__head">
-            <div>
-                <h2>Heatmap Hari &times; Jam Sibuk</h2>
-                <p>Aktivitas sirkulasi &amp; reservasi ({{ number_format($heatmap['total_events'], 0, ',', '.') }} kejadian tercatat). Klik sel untuk detail slot.</p>
-            </div>
-            @if ($heatmap['peak'])
-                <span class="tag tag--ok">Puncak: {{ $heatmap['peak']['hari'] }} {{ $heatmap['peak']['jam'] }}</span>
-            @endif
-        </div>
-        <div class="bi-heatmap-wrap">
-            <table class="bi-heatmap" aria-label="Matriks kepadatan layanan hari dan jam">
-                <thead>
-                    <tr>
-                        <th class="bi-heatmap__day">Hari</th>
-                        @foreach ($heatmap['hour_labels'] as $hrLabel)
-                            <th>{{ $hrLabel }}</th>
-                        @endforeach
-                    </tr>
-                </thead>
-                <tbody>
-                    @php
-                        $heatMax = max(1, (int) $heatmap['max_value']);
-                    @endphp
-                    @foreach ($heatmap['day_keys'] as $idx => $dayKey)
-                        <tr>
-                            <th class="bi-heatmap__day" scope="row">{{ $heatmap['days'][$idx] }}</th>
-                            @foreach ($heatmap['hours'] as $hour)
-                                @php
-                                    $val = (int) ($heatmap['matrix'][$dayKey][$hour] ?? 0);
-                                    $ratio = $val / $heatMax;
-                                    $alpha = $val === 0 ? 0.04 : round(0.18 + ($ratio * 0.78), 2);
-                                    $textColor = $alpha > 0.55 ? '#FFFFFF' : '#1F3A2E';
-                                @endphp
-                                <td class="bi-heatmap__cell"
-                                    style="background: rgba(47, 93, 70, {{ $alpha }}); color: {{ $textColor }};"
-                                    title="{{ $heatmap['day_names'][$dayKey] }} {{ sprintf('%02d:00', $hour) }}: {{ $val }} aktivitas"
-                                    data-drilldown="heatmap"
-                                    data-hari="{{ $dayKey }}"
-                                    data-jam="{{ $hour }}">
-                                    {{ $val > 0 ? $val : '' }}
-                                </td>
-                            @endforeach
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        <p class="bi-implication">
-            <strong>Implikasi keputusan:</strong>
-            @if ($heatmap['peak'])
-                Beban layanan tertinggi terjadi pada hari <strong>{{ $heatmap['peak']['hari'] }} pukul {{ $heatmap['peak']['jam'] }}</strong>; pastikan petugas meja sirkulasi terjadwal penuh pada slot tersebut.
-            @else
-                Belum ada log jam sirkulasi pada rentang ini; distribusi akan terisi otomatis saat petugas mencatat transaksi.
-            @endif
-        </p>
-    </section>
-
-    <section class="panel">
-        <div class="panel__head">
-            <div>
-                <h2>Proyeksi Peminjaman (Predictive)</h2>
-                <p id="bi-forecast-subtitle">{{ $forecast['metode_label'] }} &bull; Horizon {{ $filter['horizon'] }} bulan ke depan.</p>
-            </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <div class="bi-pills" role="group" aria-label="Metode proyeksi">
-                    <button type="button" class="bi-pill {{ $filter['metode'] === 'moving_average' ? 'is-active' : '' }}" data-forecast-method="moving_average">SMA</button>
-                    <button type="button" class="bi-pill {{ $filter['metode'] === 'linear_regression' ? 'is-active' : '' }}" data-forecast-method="linear_regression">Regresi</button>
-                </div>
-                <div class="bi-pills" role="group" aria-label="Horizon proyeksi">
-                    <button type="button" class="bi-pill {{ (int) $filter['horizon'] === 3 ? 'is-active' : '' }}" data-forecast-horizon="3">+3 bln</button>
-                    <button type="button" class="bi-pill {{ (int) $filter['horizon'] === 6 ? 'is-active' : '' }}" data-forecast-horizon="6">+6 bln</button>
-                </div>
-            </div>
-        </div>
-        <div id="bi-forecast-body">
-            @if ($forecast['tersedia'])
-                <div class="bi-chart-box"><canvas id="chartForecast"></canvas></div>
-                <p class="bi-implication" id="bi-forecast-note">
-                    <strong>Estimasi kebutuhan eksemplar:</strong> Proyeksi puncak membutuhkan sekitar <strong>{{ number_format($forecast['proyeksi_eksemplar'], 0, ',', '.') }} eksemplar</strong>/bulan
-                    (estimasi selisih tambahan stok: <strong>{{ number_format($forecast['estimasi_tambahan_eksemplar'], 0, ',', '.') }} eksemplar</strong>).
-                    <br><span style="color:var(--color-text-muted);">{{ $forecast['catatan'] }}</span>
-                </p>
-            @else
-                <div class="bi-empty">
-                    <strong>Proyeksi belum dapat dihitung</strong>
-                    <span>{{ $forecast['catatan'] }}</span>
-                </div>
-            @endif
-        </div>
-    </section>
-</div>
-
-{{-- INDIKATOR OPERASIONAL K4-K12 --}}
-<section class="panel" style="margin-bottom: 20px;">
-    <div class="panel__head">
+<section class="panel" style="margin-top:20px;">
+    <div class="panel__head panel__head--split">
         <div>
-            <h2>Indikator Kesehatan Operasional &amp; Koleksi</h2>
-            <p>Nilai ambang "sehat" bersifat indikatif sebagai asumsi evaluasi layanan, bukan standar mutlak.</p>
+            <h2>Prioritas Pengadaan Buku</h2>
+            <p>Peringkat prioritas pengadaan berdasarkan hasil SPK SAW (periode {{ $periodeSpk }} bulan).</p>
         </div>
+        <a class="btn btn--soft btn--xs" href="{{ route('kepala.spk.pengadaan.hasil') }}">Lihat detail SPK</a>
     </div>
-    <div class="bi-ratios-grid">
-        @foreach ($bi['ratios'] as $ratio)
-            @php
-                $badgeClass = match ($ratio['status']) {
-                    'sehat' => 'tag--ok',
-                    'waspada' => 'tag--accent',
-                    default => 'tag--info',
-                };
-                $statusLabel = match ($ratio['status']) {
-                    'sehat' => 'Sehat',
-                    'perhatian' => 'Perhatian',
-                    'waspada' => 'Waspada',
-                    default => 'Kosong',
-                };
-            @endphp
-            <article class="bi-ratio-card">
-                <div class="bi-ratio-card__top">
-                    <span class="bi-ratio-card__code">{{ $ratio['kode'] }}</span>
-                    <span class="tag {{ $badgeClass }}">{{ $statusLabel }}</span>
-                </div>
-                <div class="bi-ratio-card__val">
-                    @if ($ratio['nilai'] === null)
-                        –
-                    @elseif ($ratio['format'] === 'kali')
-                        {{ number_format((float) $ratio['nilai'], 2, ',', '.') }}x
-                    @else
-                        {{ number_format((float) $ratio['nilai'], 1, ',', '.') }}%
-                    @endif
-                </div>
-                <div class="bi-ratio-card__name">{{ $ratio['label'] }}</div>
-                <div class="bi-ratio-card__note">{{ $ratio['ambang'] }} &bull; {{ $ratio['catatan'] }}</div>
-            </article>
-        @endforeach
+    <div class="panel__body panel__body--flush">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Peringkat</th>
+                    <th>Judul Buku</th>
+                    <th>Kategori</th>
+                    <th>Skor SAW</th>
+                    <th>Stok</th>
+                    <th>Harga</th>
+                    <th>Rekomendasi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($prioritas as $row)
+                    <tr>
+                        <td><span class="tag {{ $row['peringkat'] <= 3 ? 'tag--ok' : 'tag--info' }}">#{{ $row['peringkat'] }}</span></td>
+                        <td>
+                            <div class="member-cell">
+                                <strong>{{ $row['judul_buku'] }}</strong>
+                                <span>ID: {{ $row['id_buku'] }}</span>
+                            </div>
+                        </td>
+                        <td>{{ $row['kategori'] }}</td>
+                        <td><span class="spk-score">{{ number_format((float) $row['skor'], 3, ',', '.') }}</span></td>
+                        <td>{{ number_format((int) $row['stok_tersedia'], 0, ',', '.') }}/{{ number_format((int) $row['jumlah_total'], 0, ',', '.') }}</td>
+                        <td>{{ $row['c5'] !== null ? 'Rp '.number_format((float) $row['c5'], 0, ',', '.') : '-' }}</td>
+                        <td style="font-size:10px;line-height:1.5;">{{ $row['rekomendasi'] }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="7" class="empty-state">Belum ada data prioritas pengadaan.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
 </section>
 
-{{-- LAPIS 4: PRESCRIPTIVE — SPK SAW & ANALISIS SENSITIVITAS --}}
-<div class="dashboard-grid admin-dashboard-grid">
-    <div class="admin-dashboard-main">
-        <section class="panel">
-            <div class="panel__head">
-                <div>
-                    <h2>Prioritas Pengadaan Buku (SPK SAW)</h2>
-                    <p>Top 5 rekomendasi SAW berdasarkan bobot aktif dan periode {{ $periodeSpk }} bulan terakhir.</p>
-                </div>
-                <div style="display:flex; gap:8px;">
-                    <a class="btn btn--soft btn--xs" href="#panel-sensitivitas">Analisis Sensitivitas</a>
-                    <a class="btn btn--soft btn--xs" href="{{ route('kepala.spk.pengadaan.index') }}">Lihat semua</a>
-                </div>
-            </div>
+</div>
 
-            <div class="table-wrap">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Rank</th>
-                            <th>Buku</th>
-                            <th>Skor SAW</th>
-                            <th>Rekomendasi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($prioritas as $row)
-                            <tr>
-                                <td><span class="tag {{ $row['peringkat'] <= 3 ? 'tag--ok' : 'tag--info' }}">#{{ $row['peringkat'] }}</span></td>
-                                <td>
-                                    <strong>{{ $row['judul_buku'] }}</strong><br>
-                                    <small>{{ $row['id_buku'] }} &bull; {{ $row['kategori'] }}</small>
-                                </td>
-                                <td><strong>{{ number_format((float) $row['skor'], 3, ',', '.') }}</strong></td>
-                                <td>{{ $row['rekomendasi'] }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4">
-                                    <div class="crud-empty">
-                                        <strong>Belum ada buku yang dapat dinilai</strong>
-                                        <span>Tambahkan data buku dan transaksi terlebih dahulu.</span>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <section class="panel" id="panel-sensitivitas">
-            <div class="panel__head">
-                <div>
-                    <h2>Analisis Sensitivitas Bobot SAW (Simulasi What-If)</h2>
-                    <p>Uji dampak perubahan bobot kriteria terhadap peringkat tanpa mengubah bobot tersimpan di sistem.</p>
-                </div>
-                <span class="tag tag--info" id="bi-sens-status">Bobot Aktif</span>
-            </div>
-
-            <div class="bi-sens-grid">
-                @foreach ($criteria as $key => $info)
-                    <div class="bi-sens-input">
-                        <label for="sens-{{ $key }}">{{ $info['kode'] }} {{ $info['nama'] }}</label>
-                        <small>{{ $info['jenis'] }} (aktif: {{ number_format($bobotAktif[$key], 0) }}%)</small>
-                        <input type="number" id="sens-{{ $key }}" min="0" max="100" step="1" value="{{ number_format($bobotAktif[$key], 0, '.', '') }}" data-sens-weight="{{ $key }}">
-                    </div>
-                @endforeach
-            </div>
-
-            <div class="bi-sens-bar">
-                <div>
-                    Total bobot simulasi: <strong id="bi-sens-total">{{ number_format(array_sum($bobotAktif), 0) }}%</strong>
-                    <span id="bi-sens-summary" style="color:var(--color-text-muted); margin-left:8px;">Sesuaikan angka lalu klik Simulasikan untuk melihat pergeseran peringkat.</span>
-                </div>
-                <div style="display:flex; gap:8px;">
-                    <button type="button" class="btn btn--secondary btn--xs" id="bi-sens-reset">Reset Bobot Aktif</button>
-                    <button type="button" class="btn btn--primary btn--xs" id="bi-sens-run">Simulasikan Ranking</button>
-                </div>
-            </div>
-
-            <div class="table-wrap" style="padding: 0 21px 18px;">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Rank Simulasi</th>
-                            <th>Rank Awal</th>
-                            <th>Pergeseran</th>
-                            <th>Judul Buku</th>
-                            <th>Skor Awal &rarr; Baru</th>
-                        </tr>
-                    </thead>
-                    <tbody id="bi-sens-rows">
-                        @forelse ($sensitivity['rows'] as $row)
-                            <tr>
-                                <td><strong>#{{ $row['peringkat_baru'] }}</strong></td>
-                                <td>#{{ $row['peringkat_awal'] }}</td>
-                                <td>
-                                    @if ($row['delta_peringkat'] > 0)
-                                        <span class="tag tag--ok">+{{ $row['delta_peringkat'] }} Naik</span>
-                                    @elseif ($row['delta_peringkat'] < 0)
-                                        <span class="tag tag--accent">{{ $row['delta_peringkat'] }} Turun</span>
-                                    @else
-                                        <span class="tag tag--info">Tetap</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    <strong>{{ $row['judul_buku'] }}</strong><br>
-                                    <small>{{ $row['kategori'] }}</small>
-                                </td>
-                                <td>{{ number_format($row['skor_awal'], 3, ',', '.') }} &rarr; <strong>{{ number_format($row['skor_baru'], 3, ',', '.') }}</strong></td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5">Belum ada data buku untuk disimulasikan.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </section>
-    </div>
-
+<div class="bi-grid-side">
     <aside class="side-stack">
         <section class="panel">
             <div class="panel__head">
@@ -1124,244 +820,56 @@
 <script>
 (function () {
     const initialBi = @json($bi);
-    const initialFilter = @json($filter);
-    const baseWeights = @json($bobotAktif);
-    const dataEndpoint = @json(route('kepala.analitik.data'));
-    const drillBaseUrl = @json(url('/kepala/analitik/drilldown'));
+    const state = { bi: initialBi };
 
-    const state = {
-        periode: initialFilter.periode,
-        dari: initialFilter.dari,
-        sampai: initialFilter.sampai,
-        dimensi: initialFilter.dimensi,
-        horizon: Number(initialFilter.horizon || 3),
-        metode: initialFilter.metode || 'moving_average',
-        trendMode: 'volume',
-        bi: initialBi
-    };
-
-    const periodeSelect = document.getElementById('bi-periode');
-    const customStart = document.getElementById('bi-custom-dates');
-    const customEnd = document.getElementById('bi-custom-dates-end');
-
-    if (periodeSelect) {
-        periodeSelect.addEventListener('change', function () {
-            const isCustom = periodeSelect.value === 'kustom';
-            customStart.style.display = isCustom ? '' : 'none';
-            customEnd.style.display = isCustom ? '' : 'none';
-        });
-    }
-
-    function fmtNum(val, decimals = 0) {
-        return Number(val || 0).toLocaleString('id-ID', {
-            minimumFractionDigits: decimals,
-            maximumFractionDigits: decimals
-        });
-    }
-
-    function escapeHtml(str) {
-        return String(str ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
-    }
-
-    // ── Drill-down modal helper ──
-    const modal = document.getElementById('bi-drill-modal');
-    const modalTitle = document.getElementById('bi-drill-title');
-    const modalSub = document.getElementById('bi-drill-subtitle');
-    const modalTable = document.getElementById('bi-drill-table');
-    const modalCount = document.getElementById('bi-drill-count');
-    const modalFullLink = document.getElementById('bi-drill-full');
-    const modalClose = document.getElementById('bi-drill-close');
-
-    function openDrilldown(metrik, extraParams = {}) {
-        const qs = new URLSearchParams({
-            periode: state.periode,
-            dari: state.dari || '',
-            sampai: state.sampai || '',
-            ...extraParams
-        });
-        const fullUrl = `${drillBaseUrl}/${encodeURIComponent(metrik)}?${qs.toString()}`;
-        qs.set('format', 'json');
-        const jsonUrl = `${drillBaseUrl}/${encodeURIComponent(metrik)}?${qs.toString()}`;
-
-        modalTitle.textContent = 'Memuat detail transaksi...';
-        modalSub.textContent = '';
-        modalTable.querySelector('thead').innerHTML = '';
-        modalTable.querySelector('tbody').innerHTML = '';
-        modalCount.textContent = '';
-        modalFullLink.setAttribute('href', fullUrl);
-        modal.classList.add('is-open');
-
-        fetch(jsonUrl, { headers: { 'Accept': 'application/json' } })
-            .then(res => res.json())
-            .then(payload => {
-                modalTitle.textContent = payload.title || 'Detail Analitik';
-                modalSub.textContent = payload.subtitle || '';
-                modalCount.textContent = `Menampilkan ${fmtNum(payload.total)} baris`;
-
-                const theadHtml = '<tr>' + (payload.headers || []).map(h => `<th>${escapeHtml(h)}</th>`).join('') + '</tr>';
-                modalTable.querySelector('thead').innerHTML = theadHtml;
-
-                if (!payload.rows || payload.rows.length === 0) {
-                    const cols = (payload.headers || []).length || 1;
-                    modalTable.querySelector('tbody').innerHTML = `<tr><td colspan="${cols}" style="text-align:center;color:var(--color-text-muted);padding:18px;">Tidak ada data yang cocok dengan filter ini.</td></tr>`;
-                    return;
-                }
-
-                modalTable.querySelector('tbody').innerHTML = payload.rows
-                    .map(row => '<tr>' + row.map(cell => `<td>${escapeHtml(cell)}</td>`).join('') + '</tr>')
-                    .join('');
-            })
-            .catch(() => {
-                window.location.href = fullUrl;
-            });
-    }
-
-    if (modalClose) {
-        modalClose.addEventListener('click', () => modal.classList.remove('is-open'));
-    }
-    if (modal) {
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) modal.classList.remove('is-open');
-        });
-    }
-
-    document.addEventListener('click', function (e) {
-        const trigger = e.target.closest('[data-drilldown]');
-        if (!trigger) return;
-        e.preventDefault();
-        const metrik = trigger.getAttribute('data-drilldown');
-        const extra = {};
-        if (trigger.dataset.dimensi) extra.dimensi = trigger.dataset.dimensi;
-        if (trigger.dataset.segmen) extra.segmen = trigger.dataset.segmen;
-        if (trigger.dataset.hari) extra.hari = trigger.dataset.hari;
-        if (trigger.dataset.jam) extra.jam = trigger.dataset.jam;
-        openDrilldown(metrik, extra);
-    });
-
-    if (typeof window.Chart === 'undefined') {
-        return;
-    }
-
+    if (typeof window.Chart === 'undefined') return;
     Chart.defaults.font.family = "'Poppins', 'Nunito', 'Inter', sans-serif";
     Chart.defaults.color = '#55665D';
 
-    let chartTrend = null;
-    let chartCategory = null;
-    let chartPareto = null;
-    let chartSegment = null;
-    let chartForecast = null;
+    const cats = (state.bi && state.bi.categories) ? state.bi.categories : [];
+    const labels = cats.map(c => c.label);
+    const values = cats.map(c => Number(c.total || 0));
+    const colors = ['#2F5D46', '#4E7F67', '#E07B39', '#3E6EC4', '#6B8F7D', '#D4A853', '#8FB39E', '#C96A2B', '#7DA6D8', '#A8C5B5'];
 
-    // ── 1. Trend Chart ──
-    function renderTrendChart() {
-        const canvas = document.getElementById('chartTrend');
-        if (!canvas) return;
-        const t = state.bi.trend;
-        if (chartTrend) chartTrend.destroy();
-
-        const datasets = state.trendMode === 'denda'
-            ? [{
-                label: 'Denda Timbul (Rp)',
-                data: t.denda,
-                borderColor: '#E07B39',
-                backgroundColor: 'rgba(224, 123, 57, 0.16)',
-                fill: true,
-                tension: 0.32,
-                pointRadius: 4
-            }]
-            : [
-                {
-                    label: 'Peminjaman',
-                    data: t.peminjaman,
-                    borderColor: '#2F5D46',
-                    backgroundColor: 'rgba(47, 93, 70, 0.12)',
-                    fill: true,
-                    tension: 0.32,
-                    pointRadius: 4
-                },
-                {
-                    label: 'Pengembalian',
-                    data: t.pengembalian,
-                    borderColor: '#7FA05F',
-                    backgroundColor: 'transparent',
-                    tension: 0.32,
-                    pointRadius: 3
-                },
-                {
-                    label: 'Reservasi',
-                    data: t.reservasi,
-                    borderColor: '#3E6EC4',
-                    backgroundColor: 'transparent',
-                    borderDash: [4, 4],
-                    tension: 0.32,
-                    pointRadius: 3
-                }
-            ];
-
-        chartTrend = new Chart(canvas, {
-            type: 'line',
-            data: { labels: t.labels, datasets },
+    const barCanvas = document.getElementById('chartCategoryBar');
+    if (barCanvas && labels.length) {
+        new Chart(barCanvas, {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [{
+                    label: 'Jumlah Peminjaman',
+                    data: values,
+                    backgroundColor: labels.map((_, i) => colors[i % colors.length]),
+                    borderRadius: 8,
+                    borderSkipped: false,
+                    maxBarThickness: 52,
+                }]
+            },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                interaction: { mode: 'index', intersect: false },
-                plugins: {
-                    legend: { position: 'top', align: 'end' },
-                    tooltip: {
-                        callbacks: {
-                            label: (ctx) => state.trendMode === 'denda'
-                                ? `${ctx.dataset.label}: Rp${fmtNum(ctx.parsed.y)}`
-                                : `${ctx.dataset.label}: ${fmtNum(ctx.parsed.y)}`
-                        }
-                    }
-                },
+                plugins: { legend: { display: false } },
                 scales: {
-                    y: { beginAtZero: true, grid: { color: 'rgba(221,229,223,0.6)' } },
+                    y: { beginAtZero: true, ticks: { precision: 0 } },
                     x: { grid: { display: false } }
-                },
-                onClick: (_, elements) => {
-                    if (!elements.length) return;
-                    const idx = elements[0].index;
-                    const bulan = t.keys[idx];
-                    if (bulan) {
-                        openDrilldown(state.trendMode === 'denda' ? 'denda' : 'peminjaman', { bulan });
-                    }
                 }
             }
         });
     }
 
-    document.querySelectorAll('[data-trend-mode]').forEach(btn => {
-        btn.addEventListener('click', function () {
-            document.querySelectorAll('[data-trend-mode]').forEach(b => b.classList.remove('is-active'));
-            btn.classList.add('is-active');
-            state.trendMode = btn.getAttribute('data-trend-mode');
-            renderTrendChart();
-        });
-    });
-
-    // ── 2. Category Donut ──
-    function renderCategoryChart() {
-        const canvas = document.getElementById('chartCategory');
-        if (!canvas) return;
-        const cats = state.bi.categories || [];
-        if (!cats.length) return;
-        if (chartCategory) chartCategory.destroy();
-
-        const palette = ['#2F5D46', '#7FA05F', '#E07B39', '#3E6EC4', '#6E4FC7', '#4B8B73', '#C9975B', '#8FA399'];
-
-        chartCategory = new Chart(canvas, {
+    const pieCanvas = document.getElementById('chartCategoryPie');
+    if (pieCanvas && labels.length) {
+        new Chart(pieCanvas, {
             type: 'doughnut',
             data: {
-                labels: cats.map(c => `${c.label} (${fmtNum(c.persen, 1)}%)`),
+                labels,
                 datasets: [{
-                    data: cats.map(c => c.total),
-                    backgroundColor: cats.map((_, i) => palette[i % palette.length]),
+                    data: values,
+                    backgroundColor: labels.map((_, i) => colors[i % colors.length]),
+                    borderColor: '#FFFFFF',
                     borderWidth: 2,
-                    borderColor: '#FFFFFF'
+                    hoverOffset: 6,
                 }]
             },
             options: {
@@ -1369,340 +877,11 @@
                 maintainAspectRatio: false,
                 cutout: '58%',
                 plugins: {
-                    legend: { position: 'right', labels: { boxWidth: 11, font: { size: 11 } } }
-                },
-                onClick: (_, elements) => {
-                    if (!elements.length) return;
-                    const cat = cats[elements[0].index];
-                    if (cat) openDrilldown('kategori', { id_kategori: cat.id_kategori });
+                    legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } }
                 }
             }
         });
     }
-
-    // ── 3. Top 10 Pareto ──
-    function renderParetoChart() {
-        const canvas = document.getElementById('chartPareto');
-        if (!canvas) return;
-        const books = state.bi.top_books || [];
-        if (!books.length) return;
-        if (chartPareto) chartPareto.destroy();
-
-        chartPareto = new Chart(canvas, {
-            data: {
-                labels: books.map(b => b.label.length > 26 ? b.label.slice(0, 24) + '…' : b.label),
-                datasets: [
-                    {
-                        type: 'bar',
-                        label: 'Eksemplar Dipinjam',
-                        data: books.map(b => b.total),
-                        backgroundColor: 'rgba(47, 93, 70, 0.85)',
-                        borderRadius: 6,
-                        yAxisID: 'y'
-                    },
-                    {
-                        type: 'line',
-                        label: 'Kumulatif (%)',
-                        data: books.map(b => b.kumulatif_persen),
-                        borderColor: '#E07B39',
-                        backgroundColor: '#E07B39',
-                        tension: 0.25,
-                        pointRadius: 3,
-                        yAxisID: 'y1'
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { position: 'top', align: 'end' },
-                    tooltip: {
-                        callbacks: {
-                            title: (items) => {
-                                const b = books[items[0].dataIndex];
-                                return b ? b.label : '';
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    y: { beginAtZero: true, title: { display: true, text: 'Pinjaman' } },
-                    y1: {
-                        beginAtZero: true,
-                        max: 100,
-                        position: 'right',
-                        grid: { drawOnChartArea: false },
-                        title: { display: true, text: 'Kumulatif %' }
-                    },
-                    x: { ticks: { font: { size: 10 } }, grid: { display: false } }
-                },
-                onClick: (_, elements) => {
-                    if (!elements.length) return;
-                    const book = books[elements[0].index];
-                    if (book) openDrilldown('buku', { id_buku: book.id_buku });
-                }
-            }
-        });
-    }
-
-    // ── 4. Segmentasi Prodi / Fakultas ──
-    function renderSegmentChart() {
-        const canvas = document.getElementById('chartSegment');
-        if (!canvas) return;
-        const segs = state.bi.segments || [];
-        if (!segs.length) return;
-        if (chartSegment) chartSegment.destroy();
-
-        chartSegment = new Chart(canvas, {
-            type: 'bar',
-            data: {
-                labels: segs.map(s => s.label),
-                datasets: [{
-                    label: 'Eksemplar Dipinjam',
-                    data: segs.map(s => s.total),
-                    backgroundColor: '#7FA05F',
-                    borderRadius: 6
-                }]
-            },
-            options: {
-                indexAxis: 'y',
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: {
-                    x: { beginAtZero: true },
-                    y: { grid: { display: false } }
-                },
-                onClick: (_, elements) => {
-                    if (!elements.length) return;
-                    const seg = segs[elements[0].index];
-                    if (seg) openDrilldown('segmen', { dimensi: state.dimensi, segmen: seg.label });
-                }
-            }
-        });
-    }
-
-    function updateSegmentTable() {
-        const tbody = document.getElementById('bi-segment-rows');
-        const sub = document.getElementById('bi-segment-subtitle');
-        if (sub) {
-            sub.textContent = `Volume & tingkat keterlambatan per ${state.dimensi === 'fakultas' ? 'fakultas' : 'program studi'} (tanpa NIM/nama).`;
-        }
-        if (!tbody) return;
-        const segs = state.bi.segments || [];
-        tbody.innerHTML = segs.map(seg => `
-            <tr>
-                <td>
-                    <a href="${drillBaseUrl}/segmen?dimensi=${encodeURIComponent(state.dimensi)}&segmen=${encodeURIComponent(seg.label)}&periode=${encodeURIComponent(state.periode)}"
-                       data-drilldown="segmen"
-                       data-dimensi="${escapeHtml(state.dimensi)}"
-                       data-segmen="${escapeHtml(seg.label)}">
-                        <strong>${escapeHtml(seg.label)}</strong>
-                    </a>
-                </td>
-                <td>${fmtNum(seg.total)}</td>
-                <td>${fmtNum(seg.transaksi)}</td>
-                <td><span class="tag ${seg.overdue_rate >= 15 ? 'tag--accent' : 'tag--ok'}">${fmtNum(seg.overdue_rate, 1)}% (${seg.overdue}/${seg.aktif})</span></td>
-            </tr>
-        `).join('');
-    }
-
-    // ── 5. Forecast Chart ──
-    function renderForecastChart() {
-        const canvas = document.getElementById('chartForecast');
-        if (!canvas) return;
-        const f = state.bi.forecast;
-        const ft = state.bi.forecast_trend;
-        if (!f || !f.tersedia) return;
-        if (chartForecast) chartForecast.destroy();
-
-        const histLabels = ft.labels || [];
-        const histVals = ft.peminjaman || [];
-        const allLabels = [...histLabels, ...f.labels];
-        const actualSeries = [...histVals, ...f.values.map(() => null)];
-        const projSeries = [
-            ...histVals.map((_, i) => i === histVals.length - 1 ? histVals[histVals.length - 1] : null),
-            ...f.values
-        ];
-
-        chartForecast = new Chart(canvas, {
-            type: 'line',
-            data: {
-                labels: allLabels,
-                datasets: [
-                    {
-                        label: 'Aktual Peminjaman',
-                        data: actualSeries,
-                        borderColor: '#2F5D46',
-                        backgroundColor: 'rgba(47, 93, 70, 0.1)',
-                        fill: true,
-                        tension: 0.3,
-                        pointRadius: 3
-                    },
-                    {
-                        label: `Proyeksi (${f.metode_label})`,
-                        data: projSeries,
-                        borderColor: '#E07B39',
-                        backgroundColor: 'rgba(224, 123, 57, 0.12)',
-                        borderDash: [6, 5],
-                        tension: 0.25,
-                        pointRadius: 4
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { position: 'top', align: 'end' } },
-                scales: {
-                    y: { beginAtZero: true },
-                    x: { grid: { display: false } }
-                }
-            }
-        });
-
-        const sub = document.getElementById('bi-forecast-subtitle');
-        if (sub) {
-            sub.textContent = `${f.metode_label} • Horizon ${state.horizon} bulan ke depan.`;
-        }
-        const note = document.getElementById('bi-forecast-note');
-        if (note) {
-            note.innerHTML = `<strong>Estimasi kebutuhan eksemplar:</strong> Proyeksi puncak membutuhkan sekitar <strong>${fmtNum(f.proyeksi_eksemplar)} eksemplar</strong>/bulan (estimasi selisih tambahan stok: <strong>${fmtNum(f.estimasi_tambahan_eksemplar)} eksemplar</strong>).<br><span style="color:var(--color-text-muted);">${escapeHtml(f.catatan)}</span>`;
-        }
-    }
-
-    function refreshAnalytics(extra = {}) {
-        const qs = new URLSearchParams({
-            periode: state.periode,
-            dari: state.dari || '',
-            sampai: state.sampai || '',
-            dimensi: state.dimensi,
-            horizon: String(state.horizon),
-            metode: state.metode,
-            ...extra
-        });
-
-        return fetch(`${dataEndpoint}?${qs.toString()}`, { headers: { 'Accept': 'application/json' } })
-            .then(r => r.json())
-            .then(payload => {
-                state.bi = payload.bi;
-                renderSegmentChart();
-                updateSegmentTable();
-                renderForecastChart();
-                return payload;
-            });
-    }
-
-    document.querySelectorAll('[data-segment-dim]').forEach(btn => {
-        btn.addEventListener('click', function () {
-            document.querySelectorAll('[data-segment-dim]').forEach(b => b.classList.remove('is-active'));
-            btn.classList.add('is-active');
-            state.dimensi = btn.getAttribute('data-segment-dim');
-            const hidden = document.getElementById('bi-input-dimensi');
-            if (hidden) hidden.value = state.dimensi;
-            refreshAnalytics();
-        });
-    });
-
-    document.querySelectorAll('[data-forecast-method]').forEach(btn => {
-        btn.addEventListener('click', function () {
-            document.querySelectorAll('[data-forecast-method]').forEach(b => b.classList.remove('is-active'));
-            btn.classList.add('is-active');
-            state.metode = btn.getAttribute('data-forecast-method');
-            const hidden = document.getElementById('bi-input-metode');
-            if (hidden) hidden.value = state.metode;
-            refreshAnalytics();
-        });
-    });
-
-    document.querySelectorAll('[data-forecast-horizon]').forEach(btn => {
-        btn.addEventListener('click', function () {
-            document.querySelectorAll('[data-forecast-horizon]').forEach(b => b.classList.remove('is-active'));
-            btn.classList.add('is-active');
-            state.horizon = Number(btn.getAttribute('data-forecast-horizon'));
-            const hidden = document.getElementById('bi-input-horizon');
-            if (hidden) hidden.value = String(state.horizon);
-            refreshAnalytics();
-        });
-    });
-
-    // ── 6. Analisis Sensitivitas Bobot SAW ──
-    const weightInputs = document.querySelectorAll('[data-sens-weight]');
-    const sensTotalEl = document.getElementById('bi-sens-total');
-    const sensSummaryEl = document.getElementById('bi-sens-summary');
-    const sensStatusEl = document.getElementById('bi-sens-status');
-    const sensRowsEl = document.getElementById('bi-sens-rows');
-    const sensRunBtn = document.getElementById('bi-sens-run');
-    const sensResetBtn = document.getElementById('bi-sens-reset');
-
-    function updateSensTotal() {
-        let sum = 0;
-        weightInputs.forEach(inp => { sum += Math.max(0, Number(inp.value || 0)); });
-        if (sensTotalEl) sensTotalEl.textContent = `${fmtNum(sum)}%`;
-    }
-
-    weightInputs.forEach(inp => inp.addEventListener('input', updateSensTotal));
-
-    function runSensitivitySimulation(isReset = false) {
-        const extra = {};
-        weightInputs.forEach(inp => {
-            const key = inp.getAttribute('data-sens-weight');
-            extra[`bobot_${key}`] = inp.value || '0';
-        });
-
-        refreshAnalytics(extra).then(payload => {
-            const sens = payload.saw_sensitivity;
-            if (!sens || !sensRowsEl) return;
-
-            if (sensStatusEl) {
-                sensStatusEl.textContent = isReset ? 'Bobot Aktif' : `Simulasi (${sens.changed_count} judul bergeser)`;
-            }
-            if (sensSummaryEl) {
-                sensSummaryEl.textContent = sens.changed_count > 0
-                    ? `${sens.changed_count} dari 10 judul teratas berubah peringkat.${sens.top_changed ? ' Peringkat #1 ikut berubah!' : ''}`
-                    : 'Peringkat 10 besar tetap stabil terhadap perubahan bobot ini.';
-            }
-
-            sensRowsEl.innerHTML = (sens.rows || []).map(row => {
-                let shiftTag = '<span class="tag tag--info">Tetap</span>';
-                if (row.delta_peringkat > 0) {
-                    shiftTag = `<span class="tag tag--ok">+${row.delta_peringkat} Naik</span>`;
-                } else if (row.delta_peringkat < 0) {
-                    shiftTag = `<span class="tag tag--accent">${row.delta_peringkat} Turun</span>`;
-                }
-                return `
-                    <tr>
-                        <td><strong>#${row.peringkat_baru}</strong></td>
-                        <td>#${row.peringkat_awal}</td>
-                        <td>${shiftTag}</td>
-                        <td><strong>${escapeHtml(row.judul_buku)}</strong><br><small>${escapeHtml(row.kategori)}</small></td>
-                        <td>${fmtNum(row.skor_awal, 3)} &rarr; <strong>${fmtNum(row.skor_baru, 3)}</strong></td>
-                    </tr>
-                `;
-            }).join('');
-        });
-    }
-
-    if (sensRunBtn) {
-        sensRunBtn.addEventListener('click', () => runSensitivitySimulation(false));
-    }
-    if (sensResetBtn) {
-        sensResetBtn.addEventListener('click', () => {
-            weightInputs.forEach(inp => {
-                const key = inp.getAttribute('data-sens-weight');
-                inp.value = Math.round(Number(baseWeights[key] || 0));
-            });
-            updateSensTotal();
-            runSensitivitySimulation(true);
-        });
-    }
-
-    renderTrendChart();
-    renderCategoryChart();
-    renderParetoChart();
-    renderSegmentChart();
-    renderForecastChart();
 })();
 </script>
 @endpush

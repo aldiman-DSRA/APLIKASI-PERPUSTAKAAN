@@ -226,11 +226,69 @@
     </div>
 </section>
 
+@php
+    $chartRows = array_slice($rows, 0, 10);
+    $top3 = array_slice($rows, 0, 3);
+@endphp
+
+<div class="bi-grid-2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:20px;">
+    <section class="panel">
+        <div class="panel__head">
+            <div>
+                <h2>Grafik Batang Skor SAW (Top 10)</h2>
+                <p>Perbandingan skor prioritas pengadaan antar judul buku.</p>
+            </div>
+        </div>
+        <div class="panel__body"><div style="height:340px;"><canvas id="chartSawBar"></canvas></div></div>
+    </section>
+
+    <section class="panel">
+        <div class="panel__head">
+            <div>
+                <h2>Grafik Lingkaran Porsi Skor (Top 10)</h2>
+                <p>Proporsi kontribusi skor SAW dari 10 judul teratas.</p>
+            </div>
+        </div>
+        <div class="panel__body"><div style="height:340px;"><canvas id="chartSawPie"></canvas></div></div>
+    </section>
+</div>
+
+<section class="panel" style="margin-bottom:20px;">
+    <div class="panel__head">
+        <div>
+            <h2>Ringkasan Peringkat Teratas</h2>
+            <p>Tiga rekomendasi pengadaan paling prioritas berdasarkan hasil SAW.</p>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Peringkat</th><th>Buku</th><th>Skor SAW</th><th>Rekomendasi</th></tr></thead>
+            <tbody>
+                @forelse ($top3 as $row)
+                    <tr>
+                        <td><span class="tag tag--ok">#{{ $row['peringkat'] }}</span></td>
+                        <td>
+                            <div class="spk-books">
+                                <strong>{{ $row['judul_buku'] }}</strong>
+                                <span>{{ $row['id_buku'] }} &bull; {{ $row['kategori'] }}</span>
+                            </div>
+                        </td>
+                        <td><span class="spk-score">{{ number_format((float) $row['skor'], 3, ',', '.') }}</span></td>
+                        <td><div class="spk-rekom">{{ $row['rekomendasi'] }}</div></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4" class="empty-state">Belum ada hasil peringkat.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</section>
+
 <section class="panel">
     <div class="panel__head">
         <div>
-            <h2>Ranking Prioritas Pengadaan</h2>
-            <p>Diurutkan dari skor SAW tertinggi. Skor tinggi menunjukkan kebutuhan dan kelayakan anggaran yang lebih baik.</p>
+            <h2>Ranking Prioritas Pengadaan (Detail)</h2>
+            <p>Diurutkan dari skor SAW tertinggi. Detail nilai C1-C5 ditampilkan untuk transparansi perhitungan.</p>
         </div>
         <span class="tag tag--ok">{{ count($rows) }} baris</span>
     </div>
@@ -343,5 +401,36 @@
         </div>
     </details>
 </section>
-@endsection
+@push('scripts')
+<script src="/js/chart.umd.min.js"></script>
+<script>
+(function () {
+    const rows = @json(array_slice($rows, 0, 10));
+    if (!rows.length || typeof window.Chart === 'undefined') return;
+    Chart.defaults.font.family = "'Poppins', 'Nunito', 'Inter', sans-serif";
+    Chart.defaults.color = '#55665D';
+    const labels = rows.map(r => (r.judul_buku || '').length > 28 ? (r.judul_buku || '').slice(0, 28) + '?' : (r.judul_buku || ''));
+    const values = rows.map(r => Number(r.skor || 0));
+    const colors = ['#2F5D46','#4E7F67','#E07B39','#3E6EC4','#6B8F7D','#D4A853','#8FB39E','#C96A2B','#7DA6D8','#A8C5B5'];
 
+    const bar = document.getElementById('chartSawBar');
+    if (bar) {
+        new Chart(bar, {
+            type: 'bar',
+            data: { labels, datasets: [{ label: 'Skor SAW', data: values, backgroundColor: labels.map((_,i)=>colors[i%colors.length]), borderRadius: 8, maxBarThickness: 48 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 1, ticks: { stepSize: 0.2 } }, x: { grid: { display: false } } } }
+        });
+    }
+
+    const pie = document.getElementById('chartSawPie');
+    if (pie) {
+        new Chart(pie, {
+            type: 'doughnut',
+            data: { labels, datasets: [{ data: values, backgroundColor: labels.map((_,i)=>colors[i%colors.length]), borderColor: '#FFFFFF', borderWidth: 2, hoverOffset: 6 }] },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '58%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } } } }
+        });
+    }
+})();
+</script>
+@endpush
+@endsection
